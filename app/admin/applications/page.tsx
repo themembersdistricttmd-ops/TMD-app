@@ -2,6 +2,16 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
+type ArtistApplication = {
+  id: string;
+  artist_name: string;
+  email: string;
+  bio: string | null;
+  status: string;
+  links: unknown;
+  created_at: string;
+};
+
 async function updateApplication(formData: FormData) {
   "use server";
   const db = await createClient();
@@ -36,7 +46,9 @@ async function updateApplication(formData: FormData) {
 
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error: queryError } = await searchParams;
-  const { data: applications, error } = await supabase.from("artist_applications").select("*").order("created_at", { ascending: false });
+  const db = await createClient();
+  const { data, error } = await db.from("artist_applications").select("*").order("created_at", { ascending: false });
+  const applications = (data ?? []) as ArtistApplication[];
   const messages: Record<string, string> = {
     load: "Could not load that application.",
     update: "Could not update the application status.",
