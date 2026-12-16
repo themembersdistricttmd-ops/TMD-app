@@ -1,0 +1,164 @@
+
+-- TMD: THE MEMBERS DISTRICT
+-- Initial owner administration database
+
+create extension if not exists pgcrypto;
+
+-- 1. Owner/admin access
+create table if not exists public.admin_users (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+-- 2. Artist applications
+create table if not exists public.artist_applications (
+  id uuid primary key default gen_random_uuid(),
+  artist_name text not null,
+  email text not null,
+  bio text default '',
+  links jsonb not null default '{}'::jsonb,
+  status text not null default 'pending'
+    check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now()
+);
+
+-- 3. Artist profiles
+create table if not exists public.artist_profiles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid unique references auth.users(id) on delete set null,
+  stage_name text not null,
+  bio text default '',
+  photo_url text,
+  status text not null default 'pending'
+    check (status in ('pending', 'active', 'suspended')),
+  created_at timestamptz not null default now()
+);
+
+-- 4. Music and video submissions
+create table if not exists public.submissions (
+  id uuid primary key default gen_random_uuid(),
+  artist_id uuid references public.artist_profiles(id) on delete set null,
+  title text not null,
+  submission_type text not null
+    check (submission_type in ('song', 'video')),
+  file_url text,
+  beat_license_confirmed boolean not null default false,
+  status text not null default 'pending'
+    check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now()
+);
+
+-- 5. Events
+create table if not exists public.events (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text default '',
+  location text default '',
+  event_date timestamptz,
+  status text not null default 'draft'
+    check (status in ('draft', 'published', 'cancelled')),
+  created_at timestamptz not null default now()
+);
+
+-- 6. Announcements
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  body text not null,
+  published boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- 7. VIP members
+create table if not exists public.vip_members (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  status text not null default 'active'
+    check (status in ('active', 'inactive')),
+  created_at timestamptz not null default now()
+);
+
+-- SECURITY: Check admin membership without exposing admin records.
+create or replace function public.is_tmd_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.admin_users
+    where user_id = (select auth.uid())
+  );
+$$;
+
+revoke all on function public.is_tmd_admin() from public;
+grant execute on function public.is_tmd_admin() to authenticated;
+
+-- Enable row-level security everywhere.
+alter table public.admin_users enable row level security;
+alter table public.artist_applications enable row level security;
+alter table public.artist_profiles enable row level security;
+alter table public.submissions enable row level security;
+alter table public.events enable row level security;
+alter table public.announcements enable row level security;
+alter table public.vip_members enable row level security;
+
+-- Admins can see their own admin membership.
+drop policy if exists "Admin can view own membership"
+on public.admin_users;
+
+create policy "Admin can view own membership"
+on public.admin_users
+for select to authenticated
+using (user_id = (select auth.uid()));
+
+-- Public can submit an application, but cannot approve it.
+drop policy if exists "Public can submit artist applications"
+on public.artist_applications;
+
+create policy "Public can submit artist applications"
+on public.artist_applications
+for insert to anon, authenticated
+with check (status = 'pending');
+
+-- Admin-only management of applications.
+drop policy if exists "Admins manage applications"
+on public.artist_applications;
+
+create policy "Admins manage applications"
+on public.artist_applications
+for all to authenticated
+using ((select public.is_tmd_admin()))
+with check ((select public.is_tmd_admin()));
+
+-- Admin-only management of all other platform data.
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array[
+    'artist_profiles',
+    'submissions',
+    'events',
+    'announcements',
+    'vip_members'
+  ]
+  loop
+    execute format(
+      'drop policy if exists %I on public.%I',
+      'Admins manage ' || table_name,
+      table_name
+    );
+
+    execute format(
+      'create policy %I on public.%I
+       for all to authenticated
+       using ((select public.is_tmd_admin()))
+       with check ((select public.is_tmd_admin()))',
+      'Admins manage ' || table_name,
+      table_name
+    );
+  end loop;
+end $$;
