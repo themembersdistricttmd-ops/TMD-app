@@ -1,25 +1,25 @@
 import Link from "next/link";
 
+const pillars = [
+  { n: "01", title: "The roster", text: "Meet the artists building the culture.", href: "/explore" },
+  { n: "02", title: "Music & visuals", text: "Discover releases, videos and episodes.", href: "/explore" },
+  { n: "03", title: "Real-world culture", text: "Find events, pop-ups and listening sessions.", href: "/explore" },
+  { n: "04", title: "The District", text: "A home for fans, members and creators.", href: "/explore" },
+];
+
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col bg-[#090909] px-5 py-8 text-white md:px-10">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between">
-        <Link href="/" className="text-2xl font-black tracking-[0.25em]">TMD</Link>
-        <nav className="flex items-center gap-3 text-sm">
-          <Link href="/explore" className="rounded-full border border-zinc-700 px-4 py-2 text-zinc-200 hover:border-white">Explore District</Link>
-          <Link href="/apply" className="rounded-full bg-white px-4 py-2 font-semibold text-black">Artist application</Link>
-        </nav>
+    <main className="min-h-screen bg-[#080808] text-white">
+      <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-6 sm:px-8">
+        <Link href="/" className="text-2xl font-black tracking-[.28em]">TMD</Link>
+        <nav className="flex items-center gap-2 text-xs sm:gap-3 sm:text-sm"><Link href="/explore" className="rounded-full border border-white/20 px-4 py-2 hover:border-white">Explore</Link><Link href="/apply" className="rounded-full bg-white px-4 py-2 font-bold text-black">Artist application</Link></nav>
       </header>
-      <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center py-24 text-center">
-        <p className="text-xs font-semibold tracking-[0.45em] text-zinc-500">PRIVATE BETA</p>
-        <h1 className="mt-6 text-5xl font-black leading-tight tracking-tight sm:text-7xl">WELCOME TO<br />THE DISTRICT.</h1>
-        <p className="mt-7 max-w-2xl text-base leading-8 text-zinc-400 sm:text-lg">More Than Music. This is TMD — a home for artists, fans, and everybody building the culture.</p>
-        <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <Link href="/explore" className="rounded-full bg-white px-7 py-3 font-semibold text-black hover:bg-zinc-200">Enter the District</Link>
-          <Link href="/apply" className="rounded-full border border-zinc-700 px-7 py-3 font-semibold text-white hover:border-white">Apply to join TMD</Link>
-        </div>
+      <section className="relative mx-auto flex min-h-[68vh] max-w-7xl items-center overflow-hidden px-5 py-20 sm:px-8">
+        <div className="absolute right-[-10%] top-[5%] h-[34rem] w-[34rem] rounded-full border border-white/[.06]"/><div className="absolute right-[2%] top-[17%] h-[24rem] w-[24rem] rounded-full border border-amber-100/[.08]"/>
+        <div className="relative max-w-4xl"><p className="text-[10px] font-bold tracking-[.5em] text-amber-200">PRIVATE BETA · THE MEMBERS DISTRICT</p><h1 className="mt-7 text-5xl font-black leading-[.94] tracking-[-.05em] sm:text-8xl">MORE THAN<br/>MUSIC.<br/><span className="text-zinc-500">THIS IS TMD.</span></h1><p className="mt-7 max-w-xl text-base leading-8 text-zinc-400 sm:text-lg">A home for artists, fans and everybody building the culture. Discover the roster, follow the movement and be part of what comes next.</p><div className="mt-9 flex flex-wrap gap-3"><Link href="/explore" className="rounded-full bg-white px-7 py-3.5 text-sm font-bold text-black">Enter the District ↗</Link><Link href="/apply" className="rounded-full border border-white/25 px-7 py-3.5 text-sm font-semibold">Apply to join TMD</Link></div></div>
       </section>
-      <footer className="text-center text-xs tracking-widest text-zinc-600">TMD — THE MEMBERS DISTRICT</footer>
+      <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-8"><div className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2">{pillars.map(p=><Link key={p.n} href={p.href} className="group bg-[#101010] p-7 transition hover:bg-[#191919] sm:p-9"><p className="text-xs tracking-[.3em] text-amber-200">{p.n}</p><h2 className="mt-5 text-2xl font-bold">{p.title}</h2><p className="mt-2 text-sm text-zinc-500">{p.text}</p><p className="mt-7 text-xs text-zinc-300 group-hover:text-white">Explore the District ↗</p></Link>)}</div></section>
+      <footer className="border-t border-white/10 px-5 py-8 text-center text-[10px] tracking-[.35em] text-zinc-600">TMD — THE MEMBERS DISTRICT · MORE THAN MUSIC</footer>
     </main>
   );
 }
