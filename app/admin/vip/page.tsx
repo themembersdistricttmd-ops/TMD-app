@@ -33,7 +33,7 @@ async function manageVip(formData: FormData) {
 }
 
 export default async function VipPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const supabase = await requireAdmin();
+  const supabase = await createClient();
   const { error } = await searchParams;
   const { data: members, error: loadError } = await supabase.from("vip_members").select("*").order("created_at", { ascending: false });
   return (
