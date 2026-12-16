@@ -2,67 +2,21 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#101010",
-        color: "white",
-        padding: "32px 20px",
-        fontFamily: "Arial, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <h1>TMD</h1>
-        <Link
-          href="/admin/login"
-          style={{
-            color: "white",
-            border: "1px solid white",
-            padding: "10px 16px",
-            borderRadius: "6px",
-            textDecoration: "none",
-          }}
-        >
-          Owner Login
-        </Link>
+    <main className="flex min-h-screen flex-col bg-[#090909] px-5 py-8 text-white md:px-10">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between">
+        <Link href="/" className="text-2xl font-black tracking-[0.25em]">TMD</Link>
+        <nav className="flex items-center gap-3 text-sm">
+          <Link href="/apply" className="rounded-full bg-white px-4 py-2 font-semibold text-black">Artist application</Link>
+          <Link href="/admin/login" className="rounded-full border border-zinc-700 px-4 py-2 text-zinc-300 hover:border-white hover:text-white">Owner login</Link>
+        </nav>
       </header>
-
-      <section
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          textAlign: "center",
-          padding: "60px 0",
-        }}
-      >
-        <p style={{ color: "#aaa", letterSpacing: "4px" }}>
-          PRIVATE BETA
-        </p>
-
-        <h2 style={{ fontSize: "clamp(36px, 8vw, 64px)" }}>
-          Welcome to the District
-        </h2>
-
-        <p style={{ color: "#bbb", maxWidth: "550px", lineHeight: 1.7 }}>
-          More Than Music. This is TMD. A home for artists, the fans
-          and everybody building the culture.
-        </p>
+      <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center py-24 text-center">
+        <p className="text-xs font-semibold tracking-[0.45em] text-zinc-500">PRIVATE BETA</p>
+        <h1 className="mt-6 text-5xl font-black leading-tight tracking-tight sm:text-7xl">WELCOME TO<br />THE DISTRICT.</h1>
+        <p className="mt-7 max-w-2xl text-base leading-8 text-zinc-400 sm:text-lg">More Than Music. This is TMD — a home for artists, fans, and everybody building the culture.</p>
+        <Link href="/apply" className="mt-10 rounded-full bg-white px-7 py-3 font-semibold text-black hover:bg-zinc-200">Apply to join TMD</Link>
       </section>
-
-      <footer style={{ textAlign: "center", color: "#777" }}>
-        TMD — The Members District
-      </footer>
+      <footer className="text-center text-xs tracking-widest text-zinc-600">TMD — THE MEMBERS DISTRICT</footer>
     </main>
   );
 }
