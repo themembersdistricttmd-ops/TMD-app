@@ -50,29 +50,29 @@ body::before {
     radial-gradient(ellipse at 58% 88%, rgba(54, 220, 224, .20), transparent 42%);
   filter: blur(42px) hue-rotate(0deg);
   transform: translate3d(0, 0, 0) scale(1);
-  animation: tmd-ambient-cycle 30s ease-in-out infinite alternate;
+  animation: tmd-ambient-cycle 32s ease-in-out infinite;
 }
 
 @keyframes tmd-ambient-cycle {
-  0% {
+  0%, 100% {
     filter: blur(42px) hue-rotate(0deg);
-    opacity: .38;
-    transform: translate3d(-1.5%, -1%, 0) scale(1);
-  }
-  35% {
-    filter: blur(48px) hue-rotate(28deg);
-    opacity: .58;
-    transform: translate3d(1%, 1.5%, 0) scale(1.035);
-  }
-  70% {
-    filter: blur(44px) hue-rotate(-22deg);
     opacity: .48;
-    transform: translate3d(-.5%, 1%, 0) scale(1.02);
+    transform: translate3d(-1%, -.5%, 0) scale(1);
   }
-  100% {
-    filter: blur(50px) hue-rotate(12deg);
+  25% {
+    filter: blur(48px) hue-rotate(95deg);
     opacity: .62;
-    transform: translate3d(1.5%, -1%, 0) scale(1.045);
+    transform: translate3d(1%, 1%, 0) scale(1.035);
+  }
+  50% {
+    filter: blur(44px) hue-rotate(185deg);
+    opacity: .54;
+    transform: translate3d(-.5%, 1.2%, 0) scale(1.02);
+  }
+  75% {
+    filter: blur(50px) hue-rotate(270deg);
+    opacity: .64;
+    transform: translate3d(1.2%, -.8%, 0) scale(1.045);
   }
 }
 
