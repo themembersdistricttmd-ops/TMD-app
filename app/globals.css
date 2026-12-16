@@ -2,105 +2,114 @@
 
 :root {
   color-scheme: dark;
-  --tmd-bg: #0b1020;
-  --tmd-surface: #111a2e;
-  --tmd-surface-raised: #17233b;
-  --tmd-accent: #5b9cff;
-  --tmd-accent-bright: #83b5ff;
-  --tmd-border: rgba(167, 190, 230, 0.14);
+  --tmd-night: #070a12;
+  --tmd-graphite: #101522;
+  --tmd-panel: rgba(19, 27, 43, 0.82);
+  --tmd-panel-raised: rgba(27, 37, 58, 0.88);
+  --tmd-ice: #a8d9ff;
+  --tmd-blue: #62b5ff;
+  --tmd-violet: #a78bfa;
+  --tmd-cyan: #5ce1e6;
+  --tmd-border: rgba(177, 204, 240, 0.15);
+  --tmd-muted: #9aa8bd;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
-html,
-body {
+html, body {
   margin: 0;
   min-height: 100%;
-  background: var(--tmd-bg);
-  color: #f7f9ff;
+  background: var(--tmd-night);
+  color: #f5f7fc;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  background-image:
+    radial-gradient(ellipse at 8% 12%, rgba(36, 117, 190, .18), transparent 36%),
+    radial-gradient(ellipse at 92% 24%, rgba(112, 75, 190, .16), transparent 34%),
+    radial-gradient(ellipse at 50% 100%, rgba(35, 126, 151, .10), transparent 42%);
+  background-attachment: fixed;
 }
 
-/* One consistent visual system across the public site and member experience. */
+/* Midnight cabin ambience: layered cool light, deep graphite surfaces, soft edges. */
 main {
-  background-color: var(--tmd-bg) !important;
+  min-height: 100vh;
+  background-color: transparent !important;
+  background-image:
+    radial-gradient(ellipse at 4% 10%, rgba(35, 126, 205, .12), transparent 34%),
+    radial-gradient(ellipse at 96% 18%, rgba(126, 87, 205, .11), transparent 32%),
+    linear-gradient(180deg, rgba(7, 10, 18, .94), rgba(9, 13, 23, .98)) !important;
 }
 
 header {
-  background-color: rgba(11, 16, 32, 0.94) !important;
+  background: rgba(8, 12, 21, .82) !important;
   border-color: var(--tmd-border) !important;
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
 }
 
 nav[aria-label] {
-  background-color: var(--tmd-bg) !important;
+  background: rgba(8, 12, 21, .88) !important;
   border-color: var(--tmd-border) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
-[class*="bg-[#"] {
-  background-color: var(--tmd-surface) !important;
-}
-
+/* Replace the old amber/gold hero lighting with blue-violet ambient strips. */
 [class*="radial-gradient"] {
   background-image:
-    radial-gradient(ellipse at 82% 16%, rgba(74, 137, 230, 0.24), transparent 46%),
-    linear-gradient(120deg, #172642, #0b1020 72%) !important;
+    radial-gradient(ellipse at 82% 12%, rgba(83, 174, 255, .28), transparent 42%),
+    radial-gradient(ellipse at 12% 92%, rgba(137, 101, 230, .18), transparent 40%),
+    linear-gradient(118deg, #18243a 0%, #101725 48%, #090d17 100%) !important;
 }
 
-[class*="text-amber-"] {
-  color: var(--tmd-accent-bright) !important;
+[class*="text-amber-"] { color: var(--tmd-ice) !important; }
+[class*="border-amber-"] { border-color: rgba(111, 183, 255, .34) !important; }
+[class*="bg-amber-"] { background-color: rgba(58, 115, 174, .17) !important; }
+
+/* Give content tiles a refined, softly illuminated glass finish. */
+main article,
+main [class*="rounded-2xl"][class*="border"],
+main [class*="rounded-[2rem]"][class*="border"] {
+  border-color: var(--tmd-border);
 }
 
-[class*="border-amber-"] {
-  border-color: rgba(91, 156, 255, 0.32) !important;
-}
-
-[class*="bg-amber-"] {
-  background-color: rgba(48, 91, 153, 0.2) !important;
+main article {
+  background-color: rgba(17, 24, 39, .68);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 16px 44px rgba(0,0,0,.16);
+  backdrop-filter: blur(14px);
 }
 
 [class~="bg-white"] {
-  background-color: var(--tmd-accent) !important;
+  background: linear-gradient(135deg, #c5e7ff, #79bdff) !important;
+  box-shadow: 0 0 22px rgba(91, 174, 255, .18);
 }
 
-[class~="text-black"] {
-  color: #071326 !important;
+[class~="text-black"] { color: #07111f !important; }
+
+button, a { -webkit-tap-highlight-color: transparent; }
+
+button, a[class*="rounded-full"] {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
+button:hover, a[class*="rounded-full"]:hover {
+  box-shadow: 0 0 20px rgba(91, 174, 255, .12);
 }
 
-button,
-a[class*="rounded-full"] {
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
-}
-
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--tmd-accent-bright);
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--tmd-ice);
   outline-offset: 3px;
 }
 
-::selection {
-  color: #071326;
-  background: #83b5ff;
-}
+::selection { color: #07111f; background: #a8d9ff; }
 
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
+::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb {
-  border: 3px solid var(--tmd-bg);
+  border: 3px solid var(--tmd-night);
   border-radius: 999px;
-  background: #344969;
+  background: linear-gradient(180deg, #3f78a8, #65539b);
 }
