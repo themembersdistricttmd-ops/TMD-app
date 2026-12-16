@@ -125,6 +125,13 @@ export default function ExploreDistrictPage() {
         {loading && <p className="py-12 text-center text-sm text-zinc-500">Loading your District…</p>}
 
         {!loading && tab==="home" && <div className="mt-9 space-y-10">
+          <Link href="/wayne35" className="group block overflow-hidden rounded-2xl border border-amber-200/25 bg-[radial-gradient(ellipse_at_85%_20%,rgba(180,140,80,.22),transparent_45%),linear-gradient(110deg,#211d17,#090909_70%)] p-6 transition hover:border-amber-200/50 sm:p-8">
+            <p className="text-[10px] font-bold tracking-[.35em] text-amber-200">TMD FEATURED ARTIST</p>
+            <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+              <div><h2 className="text-3xl font-black tracking-tight sm:text-4xl">WAYNE35</h2><p className="mt-2 max-w-xl text-sm leading-6 text-zinc-300">Recording artist, songwriter, and Founder &amp; CEO of The Members District.</p></div>
+              <span className="rounded-full bg-white px-5 py-3 text-xs font-bold text-black group-hover:bg-zinc-200">View artist profile ↗</span>
+            </div>
+          </Link>
           <section><div className="flex items-end justify-between gap-4"><div><p className="text-[10px] tracking-[0.3em] text-zinc-500">YOUR DISTRICT</p><h2 className="mt-2 text-2xl font-bold sm:text-3xl">Welcome in.</h2></div><span className="rounded-full border border-white/15 px-3 py-1 text-[10px] text-zinc-400">MEMBER PREVIEW</span></div>
             {home ? <div className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-amber-200/20 bg-gradient-to-r from-amber-950/30 to-white/[0.03] p-5 sm:flex-row sm:items-center"><div><p className="text-[10px] tracking-[0.3em] text-amber-200">YOUR HOME ARTIST</p><h3 className="mt-2 text-2xl font-black">{home.stage_name}</h3><p className="mt-1 text-sm text-zinc-400">{home.bio || "Your artist, front and center."}</p></div><Link href={`/artists/${home.id}`} className="rounded-full bg-white px-5 py-2 text-center text-xs font-bold text-black">Visit artist</Link></div> : <p className="mt-4 text-sm text-zinc-500">Choose a Home Artist from any artist card to personalize your District.</p>}
           </section>
