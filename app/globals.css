@@ -144,6 +144,44 @@ main article {
 
 [class~="text-black"] { color: #07111f !important; }
 
+/* Visible cabin-light color wash: keep controls readable while their edge lighting cycles. */
+button,
+a[class*="rounded-full"] {
+  animation: tmd-control-ambient 42s linear infinite;
+  border-color: rgba(168, 217, 255, .42);
+}
+
+@keyframes tmd-control-ambient {
+  0%, 100% {
+    border-color: rgba(98, 181, 255, .62);
+    box-shadow: 0 0 9px rgba(47, 139, 255, .16), inset 0 0 7px rgba(47, 139, 255, .06);
+  }
+  16.67% {
+    border-color: rgba(92, 225, 230, .68);
+    box-shadow: 0 0 12px rgba(92, 225, 230, .20), inset 0 0 8px rgba(92, 225, 230, .07);
+  }
+  33.33% {
+    border-color: rgba(167, 139, 250, .72);
+    box-shadow: 0 0 13px rgba(167, 139, 250, .22), inset 0 0 8px rgba(167, 139, 250, .07);
+  }
+  50% {
+    border-color: rgba(101, 116, 255, .76);
+    box-shadow: 0 0 14px rgba(101, 116, 255, .24), inset 0 0 8px rgba(101, 116, 255, .08);
+  }
+  66.67% {
+    border-color: rgba(255, 121, 198, .72);
+    box-shadow: 0 0 14px rgba(255, 121, 198, .22), inset 0 0 8px rgba(255, 121, 198, .07);
+  }
+  83.33% {
+    border-color: rgba(143, 91, 255, .72);
+    box-shadow: 0 0 13px rgba(143, 91, 255, .22), inset 0 0 8px rgba(143, 91, 255, .07);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, a[class*="rounded-full"] { animation: none; }
+}
+
 button, a { -webkit-tap-highlight-color: transparent; }
 
 button, a[class*="rounded-full"] {
