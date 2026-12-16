@@ -12,7 +12,7 @@ export default function Home() {
     <main className="min-h-screen bg-[#080808] text-white">
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-6 sm:px-8">
         <Link href="/" className="text-2xl font-black tracking-[.28em]">TMD</Link>
-        <nav className="flex items-center gap-2 text-xs sm:gap-3 sm:text-sm"><Link href="/founder" className="hidden rounded-full px-3 py-2 text-zinc-300 hover:text-white sm:inline">Our Founder</Link><Link href="/explore" className="rounded-full border border-white/20 px-4 py-2 hover:border-white">Explore</Link><Link href="/apply" className="rounded-full bg-white px-4 py-2 font-bold text-black">Artist application</Link></nav>
+        <nav className="flex items-center gap-2 text-xs sm:gap-3 sm:text-sm"><Link href="/founder" className="rounded-full px-2 py-2 text-zinc-300 hover:text-white">Founder</Link><Link href="/explore" className="rounded-full border border-white/20 px-4 py-2 hover:border-white">Explore</Link><Link href="/apply" className="rounded-full bg-white px-4 py-2 font-bold text-black">Artist application</Link></nav>
       </header>
       <section className="relative mx-auto flex min-h-[68vh] max-w-7xl items-center overflow-hidden px-5 py-20 sm:px-8">
         <div className="absolute right-[-10%] top-[5%] h-[34rem] w-[34rem] rounded-full border border-white/[.06]"/><div className="absolute right-[2%] top-[17%] h-[24rem] w-[24rem] rounded-full border border-amber-100/[.08]"/>
