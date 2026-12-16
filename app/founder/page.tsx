@@ -34,21 +34,23 @@ export default function FounderPage() {
             <div className="absolute -right-12 -top-12 h-64 w-64 rounded-full border border-amber-100/10" />
             <div className="absolute -right-2 -top-2 h-44 w-44 rounded-full border border-amber-100/10" />
             <div className="relative">
-              <p className="text-[10px] font-bold uppercase tracking-[.35em] text-amber-200">Founder & CEO</p>
+              <p className="text-[10px] font-bold uppercase tracking-[.35em] text-amber-200">Founder & CEO · Artist</p>
+              <h2 className="mt-5 text-5xl font-black tracking-[-.05em] sm:text-6xl">WAYNE35<span className="text-amber-200">.</span></h2>
+              <p className="mt-2 text-xs font-bold uppercase tracking-[.3em] text-zinc-400">Founder of The Members District</p>
               <div className="mt-8 h-px w-12 bg-amber-200" />
-              <h2 className="mt-6 text-4xl font-black leading-[.95] tracking-tight">The dream<br />came first.</h2>
+              <h3 className="mt-6 text-3xl font-black leading-[.95] tracking-tight">The dream<br />came first.</h3>
             </div>
-            <div className="relative mt-14">
+            <div className="relative mt-10">
               <p className="text-sm leading-7 text-zinc-300">“Just a kid from Midtown Kansas City with dreams bigger than everything around him.”</p>
               <p className="mt-4 text-[10px] font-bold uppercase tracking-[.3em] text-amber-200">The beginning of the story</p>
             </div>
           </aside>
 
           <article className="rounded-[2rem] border border-white/10 bg-white/[.035] p-7 sm:p-10 lg:p-12">
-            <p className="text-[10px] font-bold uppercase tracking-[.35em] text-amber-200">The backstory</p>
+            <p className="text-[10px] font-bold uppercase tracking-[.35em] text-amber-200">The backstory · Wayne35</p>
             <h2 className="mt-5 max-w-2xl text-3xl font-black leading-tight tracking-tight sm:text-4xl">From Midtown Kansas City to Los Angeles.</h2>
             <p className="mt-7 text-base leading-8 text-zinc-300">
-              A Kansas City, Missouri native, the founder of The Members District moved to Los Angeles shortly after high school with a vision bigger than the environment he came from: to become a professional recording artist, build his own brand, and create a movement that could reach both the streets and the radio.
+              A Kansas City, Missouri native, Wayne35 moved to Los Angeles shortly after high school with a vision bigger than the environment he came from: to become a professional recording artist, build his own brand, and create a movement that could reach both the streets and the radio.
             </p>
             <p className="mt-5 text-base leading-8 text-zinc-400">
               Just a kid from Midtown Kansas City with ambitions beyond his surroundings, he enrolled at the Los Angeles Film School to study music. Although he eventually stepped away from school, he never stepped away from the vision. He taught himself how to produce, create, and develop his sound—pushing his abilities further through determination, independence, and a commitment to the craft.
@@ -95,7 +97,7 @@ export default function FounderPage() {
 
       <footer className="relative border-t border-white/10 px-5 py-9 text-center">
         <p className="text-sm font-black tracking-[.35em]">TMD<span className="text-amber-300">.</span></p>
-        <p className="mt-2 text-[9px] uppercase tracking-[.35em] text-zinc-600">The Members District · More than music</p>
+        <p className="mt-2 text-[9px] uppercase tracking-[.35em] text-zinc-600">Wayne35 · Founder & CEO · The Members District</p>
       </footer>
     </main>
   );
