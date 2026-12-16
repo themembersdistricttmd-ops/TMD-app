@@ -90,12 +90,33 @@ body::before {
 
 /* Midnight cabin ambience: layered cool light, deep graphite surfaces, soft edges. */
 main {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
-  background-color: transparent !important;
-  background-image:
-    radial-gradient(ellipse at 4% 10%, rgba(35, 126, 205, .12), transparent 34%),
-    radial-gradient(ellipse at 96% 18%, rgba(126, 87, 205, .11), transparent 32%),
-    linear-gradient(180deg, rgba(7, 10, 18, .94), rgba(9, 13, 23, .98)) !important;
+  overflow: hidden;
+  background-color: #070a12 !important;
+  background-image: none !important;
+}
+
+main::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(47, 139, 255, .34), transparent 38%),
+    radial-gradient(ellipse at 82% 24%, rgba(143, 91, 255, .30), transparent 40%),
+    radial-gradient(ellipse at 56% 86%, rgba(54, 220, 224, .25), transparent 42%);
+  filter: blur(34px) hue-rotate(0deg);
+  opacity: .82;
+  transform: translate3d(0, 0, 0) scale(1);
+  animation: tmd-ambient-cycle 42s ease-in-out infinite;
+}
+
+main > * {
+  position: relative;
+  z-index: 1;
 }
 
 header {
@@ -138,8 +159,18 @@ main article {
 }
 
 [class~="bg-white"] {
-  background: linear-gradient(135deg, #c5e7ff, #79bdff) !important;
-  box-shadow: 0 0 22px rgba(91, 174, 255, .18);
+  background: linear-gradient(135deg, #c5e7ff, #79bdff);
+  box-shadow: 0 0 22px rgba(91, 174, 255, .22);
+  animation: tmd-button-color-cycle 42s ease-in-out infinite;
+}
+
+@keyframes tmd-button-color-cycle {
+  0%, 100% { background: linear-gradient(135deg, #9bd0ff, #579eff); }
+  16.67% { background: linear-gradient(135deg, #a3f3f0, #45cbd6); }
+  33.33% { background: linear-gradient(135deg, #c8b4ff, #8b69ed); }
+  50% { background: linear-gradient(135deg, #aeb8ff, #6574ff); }
+  66.67% { background: linear-gradient(135deg, #ffc0e3, #f06bb6); }
+  83.33% { background: linear-gradient(135deg, #c5a5ff, #9654ed); }
 }
 
 [class~="text-black"] { color: #07111f !important; }
@@ -179,7 +210,7 @@ a[class*="rounded-full"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button, a[class*="rounded-full"] { animation: none; }
+  button, a[class*="rounded-full"], [class~="bg-white"] { animation: none; }
 }
 
 button, a { -webkit-tap-highlight-color: transparent; }
