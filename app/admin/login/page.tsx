@@ -1,47 +1,50 @@
+import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 
-"use client";
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const params = await searchParams;
 
-import { useState } from "react";
+  async function login(formData: FormData) {
+    "use server";
 
-export default function AdminLogin() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+    const email = String(formData.get("email") || "").trim();
+    const password = String(formData.get("password") || "");
 
-  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
+    const supabase = await createClient();
 
-    try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-          },
-          body: JSON.stringify({ email, password }),
-        }
-      );
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.msg || data.message || "Login failed.");
-      }
-
-      sessionStorage.setItem("tmd_access_token", data.access_token);
-      sessionStorage.setItem("tmd_refresh_token", data.refresh_token);
-
-      window.location.href = "/admin";
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to log in.");
-    } finally {
-      setLoading(false);
+    if (error) {
+      redirect("/admin/login?error=invalid");
     }
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      redirect("/admin/login?error=invalid");
+    }
+
+    const { data: admin } = await supabase
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!admin) {
+      await supabase.auth.signOut();
+      redirect("/admin/login?error=unauthorized");
+    }
+
+    redirect("/admin");
   }
 
   return (
@@ -50,6 +53,7 @@ export default function AdminLogin() {
         <h1 className="text-4xl font-bold tracking-widest text-center">
           TMD
         </h1>
+
         <p className="text-center text-gray-400 mt-2 mb-10">
           THE MEMBERS DISTRICT
         </p>
@@ -58,18 +62,30 @@ export default function AdminLogin() {
           <h2 className="text-2xl font-semibold mb-2">
             Owner Login
           </h2>
+
           <p className="text-gray-400 mb-8">
             Authorized TMD administration only.
           </p>
 
-          <form onSubmit={handleLogin} className="space-y-5">
+          {params.error === "invalid" && (
+            <p className="text-red-400 mb-4">
+              Login failed. Check your credentials and try again.
+            </p>
+          )}
+
+          {params.error === "unauthorized" && (
+            <p className="text-red-400 mb-4">
+              This account is not authorized for TMD administration.
+            </p>
+          )}
+
+          <form action={login} className="space-y-5">
             <div>
               <label className="block text-sm mb-2">Email</label>
               <input
+                name="email"
                 type="email"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3"
                 placeholder="Admin email"
               />
@@ -78,25 +94,19 @@ export default function AdminLogin() {
             <div>
               <label className="block text-sm mb-2">Password</label>
               <input
+                name="password"
                 type="password"
                 required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3"
                 placeholder="Password"
               />
             </div>
 
-            {error && (
-              <p className="text-red-400 text-sm">{error}</p>
-            )}
-
             <button
               type="submit"
-              disabled={loading}
-              className="w-full bg-white text-black font-bold rounded-lg p-3 disabled:opacity-50"
+              className="w-full bg-white text-black font-bold rounded-lg p-3"
             >
-              {loading ? "Signing in..." : "Sign In"}
+              Sign In
             </button>
           </form>
         </div>
