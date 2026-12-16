@@ -10,6 +10,8 @@
   --tmd-blue: #62b5ff;
   --tmd-violet: #a78bfa;
   --tmd-cyan: #5ce1e6;
+  --tmd-pink: #ff79c6;
+  --tmd-indigo: #6574ff;
   --tmd-border: rgba(177, 204, 240, 0.15);
   --tmd-muted: #9aa8bd;
 }
@@ -50,7 +52,7 @@ body::before {
     radial-gradient(ellipse at 58% 88%, rgba(54, 220, 224, .20), transparent 42%);
   filter: blur(42px) hue-rotate(0deg);
   transform: translate3d(0, 0, 0) scale(1);
-  animation: tmd-ambient-cycle 32s ease-in-out infinite;
+  animation: tmd-ambient-cycle 42s ease-in-out infinite;
 }
 
 @keyframes tmd-ambient-cycle {
@@ -59,20 +61,30 @@ body::before {
     opacity: .48;
     transform: translate3d(-1%, -.5%, 0) scale(1);
   }
-  25% {
-    filter: blur(48px) hue-rotate(95deg);
+  16.67% {
+    filter: blur(48px) hue-rotate(55deg);
     opacity: .62;
     transform: translate3d(1%, 1%, 0) scale(1.035);
   }
-  50% {
-    filter: blur(44px) hue-rotate(185deg);
-    opacity: .54;
+  33.33% {
+    filter: blur(44px) hue-rotate(110deg);
+    opacity: .56;
     transform: translate3d(-.5%, 1.2%, 0) scale(1.02);
   }
-  75% {
-    filter: blur(50px) hue-rotate(270deg);
+  50% {
+    filter: blur(50px) hue-rotate(165deg);
     opacity: .64;
     transform: translate3d(1.2%, -.8%, 0) scale(1.045);
+  }
+  66.67% {
+    filter: blur(46px) hue-rotate(220deg);
+    opacity: .58;
+    transform: translate3d(-1%, .8%, 0) scale(1.025);
+  }
+  83.33% {
+    filter: blur(49px) hue-rotate(285deg);
+    opacity: .66;
+    transform: translate3d(.8%, -1%, 0) scale(1.04);
   }
 }
 
