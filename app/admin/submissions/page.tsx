@@ -5,20 +5,6 @@ import { revalidatePath } from "next/cache";
 export default async function SubmissionsPage() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/admin/login");
-
-  const { data: admin } = await supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (!admin) redirect("/admin/login");
-
   async function updateSubmission(formData: FormData) {
     "use server";
 
