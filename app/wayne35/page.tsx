@@ -49,6 +49,17 @@ export default function Wayne35ArtistPage() {
           </div>
         </section>
 
+        <section className="mt-10 overflow-hidden rounded-[1.75rem] border border-violet-300/20 bg-[#101326] p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[10px] font-bold tracking-[.3em] text-violet-200">WAYNE35 · NEXT CHAPTER</p>
+            <span className="inline-flex rounded-full border border-violet-200/30 bg-violet-300/10 px-3 py-1.5 text-[9px] font-bold tracking-[.2em] text-violet-100">IN THE WORKS</span>
+          </div>
+          <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">A new album is on the way.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-zinc-300">
+            Wayne35 is working on a new album. This is where the journey will unfold—project details, tracklist, artwork, previews, and release information will be added as they are ready to share.
+          </p>
+          <p className="mt-5 text-[10px] font-semibold tracking-[.22em] text-zinc-500">MORE DETAILS COMING AS THE PROJECT TAKES SHAPE</p>
+        </section>
         <section className="mt-10 rounded-2xl border border-amber-200/20 bg-gradient-to-br from-amber-950/25 to-white/[0.02] p-6 sm:p-8">
           <p className="text-[10px] tracking-[.3em] text-amber-200">WHAT'S NEXT</p>
           <h2 className="mt-3 text-2xl font-bold">Upcoming projects</h2>
