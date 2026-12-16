@@ -81,9 +81,12 @@ export default async function AdminDashboard() {
             Administration
           </h1>
 
-          <p className="text-gray-400 mt-3">
-            Welcome back, {user.email}.
-          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-gray-400">Welcome back, {user.email}.</p>
+            <form action={signOut}>
+              <button type="submit" className="rounded-lg border border-gray-700 px-4 py-2 text-sm hover:border-white">Sign out</button>
+            </form>
+          </div>
         </header>
 
         <h2 className="text-xl font-semibold mb-5">
