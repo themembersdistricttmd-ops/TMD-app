@@ -4,101 +4,143 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type Artist = { id: string; stage_name?: string; bio?: string | null; status?: string | null };
-type EventItem = { id: string; title?: string; description?: string | null; location?: string | null; event_date?: string | null };
-type Announcement = { id: string; title?: string; body?: string; created_at?: string };
+type Artist = { id: string; stage_name: string; bio: string | null; photo_url: string | null };
+type EventItem = { id: string; title: string; description: string | null; location: string | null; event_date: string | null };
+type Announcement = { id: string; title: string; body: string; created_at: string };
+type Submission = { id: string; artist_id: string | null; title: string; submission_type: "song" | "video"; file_url: string | null; created_at: string };
+type Popup = { id: string; title: string; description: string | null; location: string | null; event_date: string | null; image_url: string | null };
+type Merch = { id: string; title: string; description: string | null; price: number | null; image_url: string | null; product_url: string | null };
+type Tab = "home" | "artists" | "music" | "videos" | "events" | "popups" | "gear" | "updates";
 
-type Tab = "artists" | "events" | "announcements" | "popups";
+const tabs: { id: Tab; label: string }[] = [
+  { id: "home", label: "For You" }, { id: "artists", label: "Artists" }, { id: "music", label: "Music" },
+  { id: "videos", label: "Videos" }, { id: "events", label: "Events" }, { id: "popups", label: "Pop-ups" },
+  { id: "gear", label: "Gear" }, { id: "updates", label: "Updates" },
+];
 
 export default function ExploreDistrictPage() {
-  const [tab, setTab] = useState<Tab>("artists");
+  const [tab, setTab] = useState<Tab>("home");
   const [artists, setArtists] = useState<Artist[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadNote, setLoadNote] = useState("");
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [popups, setPopups] = useState<Popup[]>([]);
+  const [merch, setMerch] = useState<Merch[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
-  const [interested, setInterested] = useState(false);
+  const [homeArtist, setHomeArtist] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    try {
+      setSaved(JSON.parse(localStorage.getItem("tmd:saved") || "[]"));
+      setHomeArtist(localStorage.getItem("tmd:home-artist") || "");
+    } catch { /* Local preferences can be reset without affecting account data. */ }
     let active = true;
-    async function loadDistrict() {
+    async function load() {
       try {
-        const supabase = createClient();
-        const [artistResult, eventResult, announcementResult] = await Promise.all([
-          supabase.from("artist_profiles").select("id,stage_name,bio,status").eq("status", "active").order("created_at", { ascending: false }),
-          supabase.from("events").select("id,title,description,location,event_date").eq("status", "published").order("event_date", { ascending: true }),
-          supabase.from("announcements").select("id,title,body,created_at").eq("published", true).order("created_at", { ascending: false }),
+        const db = createClient();
+        const results = await Promise.all([
+          db.from("artist_profiles").select("id,stage_name,bio,photo_url").eq("status", "active").order("created_at", { ascending: false }),
+          db.from("events").select("id,title,description,location,event_date").eq("status", "published").order("event_date", { ascending: true }),
+          db.from("announcements").select("id,title,body,created_at").eq("published", true).order("created_at", { ascending: false }),
+          db.from("submissions").select("id,artist_id,title,submission_type,file_url,created_at").eq("status", "approved").order("created_at", { ascending: false }),
+          db.from("pop_ups").select("id,title,description,location,event_date,image_url").eq("status", "published").order("event_date", { ascending: true }),
+          db.from("merch_items").select("id,title,description,price,image_url,product_url").eq("status", "published").order("created_at", { ascending: false }),
         ]);
         if (!active) return;
-        if (!artistResult.error) setArtists(artistResult.data || []);
-        if (!eventResult.error) setEvents(eventResult.data || []);
-        if (!announcementResult.error) setAnnouncements(announcementResult.data || []);
-        if (artistResult.error || eventResult.error || announcementResult.error) {
-          setLoadNote("Some District sections are waiting on their database setup. You can still explore the preview.");
-        }
+        if (results[0].error) throw results[0].error;
+        setArtists(results[0].data || []);
+        setEvents(results[1].data || []);
+        setAnnouncements(results[2].data || []);
+        setSubmissions(results[3].data || []);
+        if (results[4].error || results[5].error) setNotice("Pop-up and gear shelves are ready for TMD listings. Apply the latest TMD database update to activate them.");
+        setPopups(results[4].data || []);
+        setMerch(results[5].data || []);
       } catch {
-        if (active) setLoadNote("Connect the TMD data service to load live District content.");
-      } finally {
-        if (active) setLoading(false);
-      }
+        if (active) setNotice("Some District shelves are waiting for the database update. The rest of the experience is still available.");
+      } finally { if (active) setLoading(false); }
     }
-    loadDistrict();
+    load();
     return () => { active = false; };
   }, []);
 
-  const tabs = useMemo(() => [
-    { id: "artists" as const, label: "Artists" },
-    { id: "events" as const, label: "Events" },
-    { id: "announcements" as const, label: "Announcements" },
-    { id: "popups" as const, label: "Pop-ups" },
-  ], []);
+  const home = useMemo(() => artists.find(a => a.id === homeArtist), [artists, homeArtist]);
+  const songs = submissions.filter(s => s.submission_type === "song" && s.file_url);
+  const videos = submissions.filter(s => s.submission_type === "video" && s.file_url);
 
   function toggleSaved(id: string) {
-    setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+    setSaved(current => {
+      const next = current.includes(id) ? current.filter(x => x !== id) : [...current, id];
+      localStorage.setItem("tmd:saved", JSON.stringify(next));
+      return next;
+    });
   }
+  function chooseHomeArtist(id: string) {
+    setHomeArtist(id);
+    localStorage.setItem("tmd:home-artist", id);
+  }
+  const artistName = (id: string | null) => artists.find(a => a.id === id)?.stage_name || "TMD Artist";
 
   return (
-    <main className="min-h-screen bg-[#090909] text-white">
-      <header className="border-b border-white/10 px-5 py-5 md:px-10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+    <main className="min-h-screen bg-[#080808] text-white">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#080808]/95 px-4 py-4 backdrop-blur-xl sm:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
           <Link href="/" className="text-2xl font-black tracking-[0.25em]">TMD</Link>
-          <Link href="/apply" className="rounded-full border border-white/20 px-4 py-2 text-sm hover:border-white">Join the District</Link>
+          <div className="flex items-center gap-2"><span className="hidden rounded-full border border-amber-300/30 px-3 py-1 text-[10px] font-semibold tracking-[0.2em] text-amber-200 sm:inline">PRIVATE BETA</span><Link href="/apply" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">Join TMD</Link></div>
         </div>
       </header>
-      <section className="mx-auto max-w-6xl px-5 pb-16 pt-12 md:px-10">
-        <p className="text-xs font-semibold tracking-[0.4em] text-zinc-500">THE MEMBERS DISTRICT</p>
-        <div className="mt-4 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div><h1 className="text-4xl font-black tracking-tight sm:text-6xl">Explore the District.</h1><p className="mt-4 max-w-2xl text-zinc-400">Artists, events, announcements and culture—all in one place.</p></div>
-          <span className="w-fit rounded-full border border-amber-500/40 px-3 py-1 text-xs text-amber-200">Private beta preview</span>
+
+      <section className="mx-auto max-w-7xl px-4 pb-16 pt-9 sm:px-8 sm:pt-14">
+        <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[radial-gradient(ellipse_at_80%_20%,rgba(120,90,50,.28),transparent_45%),linear-gradient(120deg,#202020,#090909_65%)] p-7 sm:p-12">
+          <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full border border-white/10 sm:h-96 sm:w-96" />
+          <div className="relative max-w-2xl">
+            <p className="text-[10px] font-bold tracking-[0.45em] text-amber-200/80">THE MEMBERS DISTRICT</p>
+            <h1 className="mt-5 text-4xl font-black leading-[.98] tracking-tight sm:text-6xl">MORE THAN<br/>MUSIC. THIS IS TMD.</h1>
+            <p className="mt-5 max-w-xl text-sm leading-7 text-zinc-300 sm:text-base">Your District. Your artists. Your culture. Discover the music, people and experiences moving the community.</p>
+            <div className="mt-7 flex flex-wrap gap-3"><button onClick={() => setTab("artists")} className="rounded-full bg-white px-6 py-3 text-sm font-bold text-black">Discover artists</button><button onClick={() => setTab("events")} className="rounded-full border border-white/25 px-6 py-3 text-sm font-semibold">Find experiences</button></div>
+          </div>
+          <div className="relative mt-9 grid grid-cols-3 gap-2 border-t border-white/10 pt-5 sm:mt-12 sm:max-w-xl sm:gap-5">
+            {[{n:artists.length,l:"ARTISTS"},{n:events.length,l:"EVENTS"},{n:songs.length+videos.length,l:"RELEASES & VIDEOS"}].map(x=><div key={x.l}><p className="text-2xl font-black sm:text-3xl">{loading?"—":x.n}</p><p className="mt-1 text-[9px] tracking-[0.2em] text-zinc-500 sm:text-[10px]">{x.l}</p></div>)}
+          </div>
         </div>
 
-        <nav aria-label="District sections" className="mt-10 flex gap-2 overflow-x-auto border-b border-white/10 pb-3">
-          {tabs.map(item => <button key={item.id} onClick={() => setTab(item.id)} className={`shrink-0 rounded-full px-4 py-2 text-sm transition ${tab === item.id ? "bg-white text-black" : "bg-white/5 text-zinc-300 hover:bg-white/10"}`}>{item.label}</button>)}
+        <nav aria-label="District sections" className="sticky top-[65px] z-20 -mx-4 mt-7 flex gap-2 overflow-x-auto border-b border-white/10 bg-[#080808] px-4 pb-3 sm:top-[73px] sm:mx-0 sm:px-0">
+          {tabs.map(item=><button key={item.id} onClick={()=>setTab(item.id)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${tab===item.id?"bg-white text-black":"bg-white/[0.06] text-zinc-300 hover:bg-white/10"}`}>{item.label}</button>)}
         </nav>
+        {notice && <p className="mt-5 rounded-xl border border-amber-900/50 bg-amber-950/20 p-3 text-xs text-amber-100">{notice}</p>}
+        {loading && <p className="py-12 text-center text-sm text-zinc-500">Loading your District…</p>}
 
-        {loadNote && <p className="mt-5 rounded-xl border border-amber-900/60 bg-amber-950/20 p-4 text-sm text-amber-100">{loadNote}</p>}
-        {loading && <p className="mt-8 text-sm text-zinc-500">Loading the District…</p>}
+        {!loading && tab==="home" && <div className="mt-9 space-y-10">
+          <section><div className="flex items-end justify-between gap-4"><div><p className="text-[10px] tracking-[0.3em] text-zinc-500">YOUR DISTRICT</p><h2 className="mt-2 text-2xl font-bold sm:text-3xl">Welcome in.</h2></div><span className="rounded-full border border-white/15 px-3 py-1 text-[10px] text-zinc-400">MEMBER PREVIEW</span></div>
+            {home ? <div className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-amber-200/20 bg-gradient-to-r from-amber-950/30 to-white/[0.03] p-5 sm:flex-row sm:items-center"><div><p className="text-[10px] tracking-[0.3em] text-amber-200">YOUR HOME ARTIST</p><h3 className="mt-2 text-2xl font-black">{home.stage_name}</h3><p className="mt-1 text-sm text-zinc-400">{home.bio || "Your artist, front and center."}</p></div><Link href={`/artists/${home.id}`} className="rounded-full bg-white px-5 py-2 text-center text-xs font-bold text-black">Visit artist</Link></div> : <p className="mt-4 text-sm text-zinc-500">Choose a Home Artist from any artist card to personalize your District.</p>}
+          </section>
+          <Shelf title="Your followed artists" detail="Set a Home Artist from Discover to make this space yours." count={saved.filter(id=>artists.some(a=>a.id===id)).length}>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{artists.slice(0,3).map(a=><ArtistCard key={a.id} artist={a} saved={saved.includes(a.id)} onSave={()=>toggleSaved(a.id)} onHome={()=>chooseHomeArtist(a.id)} isHome={homeArtist===a.id}/>)}</div>
+          </Shelf>
+          <Shelf title="Fresh from the District" detail="Approved releases and videos from the TMD roster." count={songs.length+videos.length}><div className="grid gap-3 sm:grid-cols-2">{submissions.slice(0,4).map(s=><ContentCard key={s.id} item={s} artist={artistName(s.artist_id)}/>)}</div></Shelf>
+          <Shelf title="Coming together" detail="Shows, pop-ups and real-world District moments." count={events.length+popups.length}><div className="grid gap-3 sm:grid-cols-2">{events.slice(0,2).map(e=><EventCard key={e.id} event={e}/>) }{popups.slice(0,2).map(p=><PopupCard key={p.id} popup={p}/>)}</div></Shelf>
+          <Shelf title="The District bulletin" detail="Official word from TMD." count={announcements.length}><div className="grid gap-3 sm:grid-cols-2">{announcements.slice(0,2).map(a=><article key={a.id} className="rounded-2xl border border-white/10 p-5"><p className="text-[9px] tracking-[.25em] text-amber-200">TMD UPDATE</p><h3 className="mt-2 font-bold">{a.title}</h3><p className="mt-2 text-sm leading-6 text-zinc-400">{a.body}</p></article>)}</div></Shelf>
+        </div>}
 
-        {!loading && tab === "artists" && <section className="mt-8">
-          <div className="mb-5 flex items-end justify-between"><div><h2 className="text-2xl font-bold">Meet the artists</h2><p className="mt-1 text-sm text-zinc-500">Discover the people building the culture.</p></div><span className="text-xs text-zinc-500">{artists.length} profiles</span></div>
-          {artists.length === 0 ? <EmptyState title="Artist profiles are getting ready." detail="Approved TMD artists will appear here with their bios, music and videos." /> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{artists.map(artist => <article key={artist.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"><div className="flex h-36 items-end rounded-xl bg-gradient-to-br from-zinc-700 via-zinc-900 to-black p-4"><span className="text-xs tracking-[0.3em] text-zinc-400">TMD ARTIST</span></div><h3 className="mt-4 text-xl font-bold">{artist.stage_name || "TMD Artist"}</h3><p className="mt-2 min-h-12 text-sm text-zinc-400">{artist.bio || "Artist profile on The Members District."}</p><button onClick={() => toggleSaved(artist.id)} className="mt-4 rounded-full border border-white/20 px-4 py-2 text-sm hover:border-white">{saved.includes(artist.id) ? "Saved ✓" : "Save artist"}</button></article>)}</div>}
-        </section>}
-
-        {!loading && tab === "events" && <section className="mt-8">
-          <h2 className="text-2xl font-bold">District events</h2><p className="mt-1 text-sm text-zinc-500">Find the next place to connect.</p>
-          {events.length === 0 ? <EmptyState title="The next event is on the way." detail="Published TMD events will show up here with dates, locations and details." /> : <div className="mt-5 grid gap-4 md:grid-cols-2">{events.map(event => <article key={event.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6"><p className="text-xs tracking-[0.25em] text-zinc-500">TMD EVENT</p><h3 className="mt-3 text-2xl font-bold">{event.title || "District event"}</h3><p className="mt-3 text-sm text-zinc-400">{event.description}</p><p className="mt-4 text-sm text-zinc-300">{event.event_date ? new Date(event.event_date).toLocaleString() : "Date to be announced"}{event.location ? " · " + event.location : ""}</p><button onClick={() => toggleSaved(event.id)} className="mt-5 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black">{saved.includes(event.id) ? "Interested ✓" : "I'm interested"}</button></article>)}</div>}
-        </section>}
-
-        {!loading && tab === "announcements" && <section className="mt-8"><h2 className="text-2xl font-bold">From TMD</h2><p className="mt-1 text-sm text-zinc-500">News and updates from the District.</p>{announcements.length === 0 ? <EmptyState title="No announcements just yet." detail="Official TMD updates will appear here." /> : <div className="mt-5 grid gap-3">{announcements.map(item => <article key={item.id} className="rounded-2xl border border-white/10 p-5"><h3 className="text-xl font-semibold">{item.title}</h3><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-400">{item.body}</p></article>)}</div>}</section>}
-
-        {!loading && tab === "popups" && <section className="mt-8"><p className="text-xs tracking-[0.3em] text-zinc-500">LIMITED DROPS · IRL EXPERIENCES</p><h2 className="mt-3 text-2xl font-bold">TMD Pop-ups</h2><p className="mt-2 max-w-xl text-zinc-400">Pop-up experiences, exclusive drops and District meetups will live here.</p><div className="mt-6 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-zinc-800 via-zinc-950 to-black p-7 sm:p-10"><span className="text-xs tracking-[0.35em] text-zinc-400">THE DISTRICT, OUT IN THE WORLD</span><h3 className="mt-6 max-w-xl text-3xl font-black sm:text-5xl">Something is coming to your neighborhood.</h3><p className="mt-4 max-w-lg text-sm leading-6 text-zinc-400">Be first to hear about TMD pop-ups, community link-ups and limited releases.</p><button onClick={() => setInterested(value => !value)} className="mt-7 rounded-full bg-white px-6 py-3 text-sm font-bold text-black">{interested ? "You're on the preview list ✓" : "Keep me in the loop"}</button><p className="mt-3 text-xs text-zinc-500">Preview interaction only; sign-up storage will be connected before launch.</p></div></section>}
+        {!loading && tab==="artists" && <section className="mt-8"><SectionTitle title="The roster" detail="TMD-approved artists. Find your people and set your Home Artist."/><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{artists.map(a=><ArtistCard key={a.id} artist={a} saved={saved.includes(a.id)} onSave={()=>toggleSaved(a.id)} onHome={()=>chooseHomeArtist(a.id)} isHome={homeArtist===a.id}/>)}</div>{artists.length===0&&<Empty title="The roster is being built." detail="Approved TMD artist profiles will appear here as the roster is published."/>}</section>}
+        {!loading && tab==="music" && <section className="mt-8"><SectionTitle title="Music from the District" detail="Approved songs and releases from TMD artists."/><div className="mt-5 grid gap-3 sm:grid-cols-2">{songs.map(s=><ContentCard key={s.id} item={s} artist={artistName(s.artist_id)}/>)}</div>{songs.length===0&&<Empty title="The first drop is loading." detail="Approved music submissions will appear here."/>}</section>}
+        {!loading && tab==="videos" && <section className="mt-8"><SectionTitle title="Watch the District" detail="Videos, episodes and visuals from the roster."/><div className="mt-5 grid gap-3 sm:grid-cols-2">{videos.map(s=><ContentCard key={s.id} item={s} artist={artistName(s.artist_id)}/>)}</div>{videos.length===0&&<Empty title="The screen is yours soon." detail="Approved video submissions will appear here."/>}</section>}
+        {!loading && tab==="events" && <section className="mt-8"><SectionTitle title="District events" detail="Shows, listening parties and community link-ups."/><div className="mt-5 grid gap-3 sm:grid-cols-2">{events.map(e=><EventCard key={e.id} event={e}/>)}</div>{events.length===0&&<Empty title="The next link-up is on the way." detail="Published TMD events will appear here."/>}</section>}
+        {!loading && tab==="popups" && <section className="mt-8"><SectionTitle title="Out in the world" detail="Limited drops, neighborhood pop-ups and District meetups."/><div className="mt-5 grid gap-3 sm:grid-cols-2">{popups.map(p=><PopupCard key={p.id} popup={p}/>)}</div>{popups.length===0&&<Empty title="Something is coming." detail="TMD pop-ups will appear here once published by the team."/>}</section>}
+        {!loading && tab==="gear" && <section className="mt-8"><SectionTitle title="District gear" detail="Drops, merch and pieces from the TMD world."/><div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{merch.map(m=><article key={m.id} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">{m.image_url?<img src={m.image_url} alt={m.title} className="h-56 w-full object-cover"/>:<div className="flex h-56 items-center justify-center bg-gradient-to-br from-zinc-800 to-black text-4xl font-black tracking-widest text-zinc-600">TMD</div>}<div className="p-5"><h3 className="text-lg font-bold">{m.title}</h3><p className="mt-2 text-sm text-zinc-400">{m.description}</p><div className="mt-4 flex items-center justify-between"><span className="font-semibold">{m.price==null?"Coming soon":`$${Number(m.price).toFixed(2)}`}</span>{m.product_url&&<a href={m.product_url} target="_blank" rel="noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">Shop drop</a>}</div></div></article>)}</div>{merch.length===0&&<Empty title="The gear shelf is being curated." detail="TMD releases and merchandise will be listed here."/>}</section>}
+        {!loading && tab==="updates" && <section className="mt-8"><SectionTitle title="From TMD" detail="Announcements and official District news."/><div className="mt-5 grid gap-3 sm:grid-cols-2">{announcements.map(a=><article key={a.id} className="rounded-2xl border border-white/10 p-5"><p className="text-[9px] tracking-[.25em] text-amber-200">OFFICIAL UPDATE</p><h3 className="mt-2 text-lg font-bold">{a.title}</h3><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-400">{a.body}</p></article>)}</div>{announcements.length===0&&<Empty title="No new announcements." detail="Official TMD updates will appear here."/>}</section>}
+        <div className="mt-14 rounded-3xl border border-white/10 bg-gradient-to-r from-zinc-900 to-black p-7 sm:p-9"><p className="text-[10px] tracking-[.3em] text-amber-200">MORE THAN MUSIC</p><h2 className="mt-3 text-3xl font-black">You belong in the District.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-zinc-400">Join the community, discover the roster and stay close to every release and real-world experience.</p><Link href="/apply" className="mt-6 inline-flex rounded-full bg-white px-6 py-3 text-sm font-bold text-black">Get involved with TMD</Link></div>
       </section>
-      <footer className="border-t border-white/10 px-5 py-8 text-center text-xs tracking-[0.25em] text-zinc-600">TMD — THE MEMBERS DISTRICT</footer>
+      <footer className="border-t border-white/10 px-5 py-8 text-center text-[10px] tracking-[.3em] text-zinc-600">TMD — THE MEMBERS DISTRICT</footer>
     </main>
   );
 }
 
-function EmptyState({ title, detail }: { title: string; detail: string }) {
-  return <div className="mt-5 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-12 text-center"><h3 className="text-lg font-semibold">{title}</h3><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-500">{detail}</p></div>;
-}
+function SectionTitle({title,detail}:{title:string;detail:string}){return <><h2 className="text-2xl font-bold sm:text-3xl">{title}</h2><p className="mt-2 text-sm text-zinc-500">{detail}</p></>}
+function Shelf({title,detail,count,children}:{title:string;detail:string;count:number;children:React.ReactNode}){return <section><div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-xl font-bold">{title}</h2><p className="mt-1 text-xs text-zinc-500">{detail}</p></div><span className="text-xs text-zinc-600">{count}</span></div>{children}</section>}
+function ArtistCard({artist,saved,onSave,onHome,isHome}:{artist:Artist;saved:boolean;onSave:()=>void;onHome:()=>void;isHome:boolean}){return <article className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]"><div className="relative flex h-36 items-end bg-[radial-gradient(ellipse_at_70%_20%,rgba(180,140,80,.25),transparent_55%),linear-gradient(135deg,#303030,#080808)] p-4">{artist.photo_url&&<img src={artist.photo_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60"/>}<span className="relative rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[9px] tracking-[.25em]">TMD APPROVED</span></div><div className="p-5"><h3 className="text-xl font-bold">{artist.stage_name}</h3><p className="mt-2 min-h-10 text-sm leading-5 text-zinc-400">{artist.bio||"Artist on The Members District."}</p><div className="mt-4 flex flex-wrap gap-2"><Link href={`/artists/${artist.id}`} className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">View profile</Link><button onClick={onSave} className="rounded-full border border-white/20 px-4 py-2 text-xs">{saved?"Following ✓":"Follow"}</button><button onClick={onHome} className="rounded-full border border-amber-200/30 px-4 py-2 text-xs text-amber-100">{isHome?"Home Artist ✓":"Make Home Artist"}</button></div></div></article>}
+function ContentCard({item,artist}:{item:Submission;artist:string}){return <article className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4"><div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-zinc-700 to-black text-lg">{item.submission_type==="song"?"♫":"▶"}</div><div className="min-w-0 flex-1"><p className="text-[9px] tracking-[.2em] text-zinc-500">{item.submission_type==="song"?"TMD MUSIC":"TMD VIDEO"}</p><h3 className="truncate font-semibold">{item.title}</h3><p className="mt-1 text-xs text-zinc-500">{artist}</p></div><a href={item.file_url||"#"} target="_blank" rel="noreferrer" className="rounded-full border border-white/20 px-3 py-2 text-xs">Open</a></article>}
+function EventCard({event}:{event:EventItem}){return <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"><p className="text-[9px] tracking-[.25em] text-amber-200">DISTRICT EVENT</p><h3 className="mt-3 text-xl font-bold">{event.title}</h3><p className="mt-2 text-sm text-zinc-400">{event.description}</p><p className="mt-4 text-xs text-zinc-300">{event.event_date?new Date(event.event_date).toLocaleString():"Date to be announced"}{event.location?" · "+event.location:""}</p></article>}
+function PopupCard({popup}:{popup:Popup}){return <article className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">{popup.image_url?<img src={popup.image_url} alt={popup.title} className="h-44 w-full object-cover"/>:<div className="h-44 bg-[radial-gradient(ellipse_at_70%_20%,rgba(180,140,80,.25),transparent_55%),linear-gradient(135deg,#303030,#080808)]"/>}<div className="p-5"><p className="text-[9px] tracking-[.25em] text-amber-200">POP-UP EXPERIENCE</p><h3 className="mt-2 text-xl font-bold">{popup.title}</h3><p className="mt-2 text-sm text-zinc-400">{popup.description}</p><p className="mt-4 text-xs text-zinc-300">{popup.event_date?new Date(popup.event_date).toLocaleString():"Date to be announced"}{popup.location?" · "+popup.location:""}</p></div></article>}
+function Empty({title,detail}:{title:string;detail:string}){return <div className="rounded-2xl border border-dashed border-white/15 px-6 py-12 text-center"><h3 className="text-lg font-semibold">{title}</h3><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-500">{detail}</p></div>}
