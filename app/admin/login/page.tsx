@@ -1,3 +1,4 @@
+
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
@@ -16,32 +17,35 @@ export default async function AdminLoginPage({
 
     const supabase = await createClient();
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
     if (error) {
-      redirect("/admin/login?error=invalid");
+      redirect(
+        `/admin/login?error=${encodeURIComponent(error.message)}`
+      );
     }
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      redirect("/admin/login?error=invalid");
+    if (!data.user) {
+      redirect("/admin/login?error=No user returned from Supabase");
     }
 
-    const { data: admin } = await supabase
+    const { data: admin, error: adminError } = await supabase
       .from("admin_users")
       .select("user_id")
-      .eq("user_id", user.id)
+      .eq("user_id", data.user.id)
       .maybeSingle();
 
-    if (!admin) {
+    if (adminError || !admin) {
       await supabase.auth.signOut();
-      redirect("/admin/login?error=unauthorized");
+
+      redirect(
+        `/admin/login?error=${encodeURIComponent(
+          adminError?.message || "This account is not authorized as a TMD admin."
+        )}`
+      );
     }
 
     redirect("/admin");
@@ -59,24 +63,18 @@ export default async function AdminLoginPage({
         </p>
 
         <div className="border border-gray-800 rounded-xl p-8">
-          <h2 className="text-2xl font-semibold mb-2">
-            Owner Login
-          </h2>
+          <h2 className="text-2xl font-semibold mb-2">Owner Login</h2>
 
           <p className="text-gray-400 mb-8">
             Authorized TMD administration only.
           </p>
 
-          {params.error === "invalid" && (
-            <p className="text-red-400 mb-4">
-              Login failed. Check your credentials and try again.
-            </p>
-          )}
-
-          {params.error === "unauthorized" && (
-            <p className="text-red-400 mb-4">
-              This account is not authorized for TMD administration.
-            </p>
+          {params.error && (
+            <div className="bg-red-950 border border-red-800 rounded-lg p-3 mb-5">
+              <p className="text-red-300 text-sm">
+                Login error: {params.error}
+              </p>
+            </div>
           )}
 
           <form action={login} className="space-y-5">
@@ -86,6 +84,7 @@ export default async function AdminLoginPage({
                 name="email"
                 type="email"
                 required
+                autoComplete="username"
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3"
                 placeholder="Admin email"
               />
@@ -97,6 +96,7 @@ export default async function AdminLoginPage({
                 name="password"
                 type="password"
                 required
+                autoComplete="current-password"
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3"
                 placeholder="Password"
               />
