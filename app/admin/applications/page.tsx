@@ -72,7 +72,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
                 <span className="rounded-full border border-zinc-700 px-3 py-1 text-xs uppercase tracking-wider text-zinc-300">{application.status}</span>
               </div>
               <p className="mt-4 whitespace-pre-wrap text-sm text-zinc-300">{application.bio || "No bio provided."}</p>
-              {application.links && <pre className="mt-3 overflow-x-auto whitespace-pre-wrap text-xs text-zinc-500">{JSON.stringify(application.links, null, 2)}</pre>}
+              {application.links !== null && application.links !== undefined ? <pre className="mt-3 overflow-x-auto whitespace-pre-wrap text-xs text-zinc-500">{JSON.stringify(application.links, null, 2)}</pre> : null}
               <p className="mt-3 text-xs text-zinc-500">Submitted {new Date(application.created_at).toLocaleDateString()}</p>
               {application.status === "pending" && <form action={updateApplication} className="mt-5 flex gap-3">
                 <input type="hidden" name="id" value={application.id} />
