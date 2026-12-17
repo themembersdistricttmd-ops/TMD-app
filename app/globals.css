@@ -191,3 +191,76 @@ button:hover, a:hover { text-shadow: 0 0 13px rgba(54, 168, 255, .28); }
 }
 .tmd-create-nav-item .tmd-create-nav-icon svg { width: 22px; height: 22px; }
 .tmd-create-nav-item { gap: 2px; }
+
+
+/* iOS-inspired Liquid Glass floating navigation */
+.tmd-bottom-nav {
+  inset-inline: 12px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  min-height: 70px;
+  padding: 7px 8px;
+  border: 1px solid rgba(115, 190, 255, .34);
+  border-radius: 23px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.105), rgba(255,255,255,.018) 38%, rgba(3,8,18,.30)),
+    rgba(7, 15, 29, .58);
+  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  backdrop-filter: blur(34px) saturate(190%);
+  box-shadow:
+    0 14px 38px rgba(0,0,0,.52),
+    0 0 30px rgba(0,119,255,.16),
+    inset 0 1px 0 rgba(255,255,255,.20),
+    inset 0 -1px 0 rgba(76,170,255,.14);
+  overflow: hidden;
+  isolation: isolate;
+}
+.tmd-bottom-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(224,245,255,.72), rgba(54,168,255,.48), transparent);
+  opacity: .85;
+}
+.tmd-bottom-nav::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% -35%, rgba(73,174,255,.22), transparent 62%),
+    linear-gradient(115deg, rgba(255,255,255,.035), transparent 42%, rgba(45,143,255,.055));
+}
+.tmd-bottom-nav-item {
+  position: relative;
+  z-index: 1;
+  gap: 4px;
+  border-radius: 15px;
+  color: rgba(213,226,244,.70);
+  text-shadow: 0 1px 8px rgba(0,0,0,.35);
+}
+.tmd-bottom-nav-item.is-active {
+  color: #8feaff;
+  text-shadow: 0 0 13px rgba(53,228,255,.72);
+}
+.tmd-bottom-nav-item.is-active .tmd-bottom-nav-icon {
+  filter: drop-shadow(0 0 8px rgba(53,228,255,.82));
+}
+.tmd-create-nav-item .tmd-create-nav-icon {
+  border: 1px solid rgba(190,232,255,.48);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #37b6ff, #0865df 72%);
+  box-shadow:
+    0 0 12px rgba(22,140,255,.62),
+    0 0 27px rgba(22,140,255,.30),
+    inset 0 1px 0 rgba(255,255,255,.42);
+}
+@media (max-width: 380px) {
+  .tmd-bottom-nav { inset-inline: 7px; }
+  .tmd-bottom-nav-item { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tmd-bottom-nav, .tmd-bottom-nav-item { transition: none !important; }
+}
