@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Member = { user_id: string; username: string | null; display_name: string; avatar_url: string | null; bio: string | null };
-type Post = { id: string; author_id: string; body: string; media_url: string | null; created_at: string };
+type Post = { id: string; author_id: string; body: string; media_url: string | null; category: string; created_at: string };
+const categories = ["Community", "Music", "Fashion", "Sports", "Events", "Business"] as const;
 type Story = { id: string; author_id: string; body: string; created_at: string; expires_at: string };
 type Comment = { id: string; post_id: string; author_id: string; body: string; created_at: string };
 type FeedPost = Post & { member?: Member; likes: number; liked: boolean; comments: Comment[] };
@@ -29,6 +30,9 @@ export default function Home() {
   const [posting, setPosting] = useState(false);
   const [message, setMessage] = useState("");
   const [activeTab, setActiveTab] = useState<"for-you" | "following">("for-you");
+  const [category, setCategory] = useState<string>("Community");
+  const [categoryFilter, setCategoryFilter] = useState<string>("All");
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
 
   const loadFeed = useCallback(async () => {
     const db = getDb();
@@ -36,7 +40,7 @@ export default function Home() {
     setLoading(true);
     const [{ data: auth }, { data: postRows, error: postError }, { data: storyRows }] = await Promise.all([
       db.auth.getUser(),
-      db.from("posts").select("id,author_id,body,media_url,created_at").eq("status", "published").order("created_at", { ascending: false }).limit(40),
+      db.from("posts").select("id,author_id,body,media_url,category,created_at").eq("status", "published").order("created_at", { ascending: false }).limit(40),
       db.from("story_items").select("id,author_id,body,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(24),
     ]);
     const currentUser = auth.user?.id || null;
@@ -47,7 +51,7 @@ export default function Home() {
       return;
     }
     const postIds = (postRows || []).map(p => p.id);
-    const authorIds = Array.from(new Set([...(postRows || []).map(p => p.author_id), ...(storyRows || []).map(s => s.author_id)]));
+    const authorIds = Array.from(new Set([...(postRows || []).map(p => p.author_id), ...(storyRows || []).map(s => s.author_id), ...(commentRows || []).map(c => c.author_id)]));
     const [{ data: profileRows }, { data: likesRows }, { data: commentRows }, { data: followsRows }] = await Promise.all([
       authorIds.length ? db.from("member_profiles").select("user_id,username,display_name,avatar_url,bio").in("user_id", authorIds) : Promise.resolve({ data: [] as Member[] }),
       postIds.length ? db.from("post_likes").select("post_id,user_id").in("post_id", postIds) : Promise.resolve({ data: [] as {post_id:string;user_id:string}[] }),
@@ -58,6 +62,7 @@ export default function Home() {
     (profileRows || []).forEach(m => { profileMap[m.user_id] = m; });
     setMembers(profileMap);
     const followed = new Set((followsRows || []).map(f => f.followed_id));
+    setFollowingIds(Array.from(followed));
     const likes = likesRows || [];
     const comments = commentRows || [];
     setPosts((postRows || []).map(p => ({
@@ -80,7 +85,7 @@ export default function Home() {
     const body = draft.trim();
     if (!body || posting) return;
     setPosting(true); setMessage("");
-    const { error } = await db.from("posts").insert({ author_id: userId, body, status: "published" });
+    const { error } = await db.from("posts").insert({ author_id: userId, body, status: "published", category });
     if (error) setMessage("Your post wasn't published. " + error.message);
     else { setDraft(""); await loadFeed(); }
     setPosting(false);
@@ -133,6 +138,7 @@ export default function Home() {
   }
 
   const storyMembers = useMemo(() => Array.from(new Set(stories.map(s => s.author_id))).map(id => ({ id, member: members[id], stories: stories.filter(s => s.author_id === id) })), [stories, members]);
+  const visiblePosts = useMemo(() => posts.filter(post => categoryFilter === "All" || post.category === categoryFilter), [posts, categoryFilter]);
 
   return (
     <main className="tmd-app-shell min-h-screen text-white">
@@ -165,15 +171,22 @@ export default function Home() {
           <section className="mb-5 rounded-2xl border border-white/10 bg-white/[.035] p-4">
             <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-400/50 to-pink-400/40 font-black">T</div><div><p className="text-sm font-semibold">{userId ? "What's happening?" : "Join the conversation"}</p><p className="text-[11px] text-zinc-500">{userId ? "Share something with the District." : "Sign in to post, react and comment."}</p></div></div>
             <textarea value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} rows={3} placeholder={userId ? "What's on your mind?" : "Your voice belongs here…"} disabled={!userId} onFocus={()=>{if(!userId) window.location.assign("/join");}} className="mt-4 w-full resize-none rounded-xl border border-white/10 bg-black/25 p-3 text-sm outline-none placeholder:text-zinc-600 focus:border-violet-300/50 disabled:cursor-pointer disabled:opacity-70"/>
+            <div className="mt-3 flex flex-wrap gap-2" aria-label="Choose a post category">
+              {categories.map(item => <button key={item} type="button" onClick={() => setCategory(item)} className={category === item ? "rounded-full border border-violet-300/50 bg-violet-400/15 px-3 py-1.5 text-[10px] font-semibold text-violet-100" : "rounded-full border border-white/10 px-3 py-1.5 text-[10px] text-zinc-400"}>{item}</button>)}
+            </div>
             <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-zinc-500">{draft.length}/2000</span><button onClick={publishPost} disabled={!userId || !draft.trim() || posting} className="rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-400 px-5 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-40">{posting ? "Posting…" : "Share with the District"}</button></div>
           </section>
 
           <div className="mb-4 flex gap-2 border-b border-white/10 pb-3"><button onClick={()=>setActiveTab("for-you")} className={activeTab==="for-you"?"rounded-full bg-white px-4 py-2 text-xs font-bold text-slate-950":"rounded-full border border-white/10 px-4 py-2 text-xs text-zinc-300"}>For You</button><button onClick={()=>setActiveTab("following")} className={activeTab==="following"?"rounded-full bg-white px-4 py-2 text-xs font-bold text-slate-950":"rounded-full border border-white/10 px-4 py-2 text-xs text-zinc-300"}>Following</button></div>
+          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+            {["All", ...categories].map(item => <button key={item} onClick={() => setCategoryFilter(item)} className={categoryFilter === item ? "shrink-0 rounded-full bg-violet-300/20 px-3 py-2 text-[10px] font-semibold text-violet-100" : "shrink-0 rounded-full border border-white/10 px-3 py-2 text-[10px] text-zinc-400"}>{item}</button>)}
+          </div>
 
           {message && <p role="status" className="mb-4 rounded-xl border border-violet-300/20 bg-violet-400/10 p-3 text-xs text-violet-100">{message}</p>}
-          {loading ? <div className="rounded-2xl border border-white/10 p-10 text-center text-sm text-zinc-500">Loading the District feed…</div> : posts.length === 0 ? <div className="rounded-2xl border border-dashed border-white/15 p-10 text-center"><p className="text-lg font-bold">The District is just getting started.</p><p className="mt-2 text-sm text-zinc-500">Be one of the first members to share something here. No fake activity—just real people and real updates.</p></div> : <div className="space-y-4">{posts.map(post=><article key={post.id} className="rounded-2xl border border-white/10 bg-[#101321]/85 p-4 shadow-xl shadow-black/10 sm:p-5">
-            <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-violet-500/50 to-pink-500/40 text-sm font-bold">{post.member?.avatar_url ? <img src={post.member.avatar_url} alt="" className="h-full w-full object-cover"/> : (post.member?.display_name || "M").slice(0,1).toUpperCase()}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{post.member?.display_name || "District Member"}</p><p className="text-[10px] text-zinc-500">@{post.member?.username || "member"} · {new Date(post.created_at).toLocaleString()}</p></div>{userId && userId !== post.author_id && <button onClick={()=>toggleFollow(post.author_id)} className="rounded-full border border-violet-300/30 px-3 py-1.5 text-[10px] text-violet-100">Follow</button>}</div>
-            <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-zinc-200">{post.body}</p>
+          {loading ? <div className="rounded-2xl border border-white/10 p-10 text-center text-sm text-zinc-500">Loading the District feed…</div> : visiblePosts.length === 0 ? <div className="rounded-2xl border border-dashed border-white/15 p-10 text-center"><p className="text-lg font-bold">The District is just getting started.</p><p className="mt-2 text-sm text-zinc-500">Be one of the first members to share something here. No fake activity—just real people and real updates.</p></div> : <div className="space-y-4">{visiblePosts.map(post=><article key={post.id} className="rounded-2xl border border-white/10 bg-[#101321]/85 p-4 shadow-xl shadow-black/10 sm:p-5">
+            <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-violet-500/50 to-pink-500/40 text-sm font-bold">{post.member?.avatar_url ? <img src={post.member.avatar_url} alt="" className="h-full w-full object-cover"/> : (post.member?.display_name || "M").slice(0,1).toUpperCase()}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{post.member?.display_name || "District Member"}</p><p className="text-[10px] text-zinc-500">@{post.member?.username || "member"} · {new Date(post.created_at).toLocaleString()}</p></div>{userId && userId !== post.author_id && <button onClick={()=>toggleFollow(post.author_id)} className="rounded-full border border-violet-300/30 px-3 py-1.5 text-[10px] text-violet-100">{followingIds.includes(post.author_id) ? "Following" : "Follow"}</button>}</div>
+            <div className="mt-4"><span className="rounded-full border border-violet-300/20 bg-violet-400/10 px-2.5 py-1 text-[9px] font-semibold text-violet-100">{post.category || "Community"}</span></div>
+            <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-zinc-200">{post.body}</p>
             <div className="mt-4 flex items-center gap-4 border-t border-white/10 pt-3"><button onClick={()=>toggleLike(post)} className={post.liked?"text-pink-300":"text-zinc-400"}>♥ {post.liked?"Liked":"Like"} · {post.likes}</button><button onClick={()=>setCommentOpen(commentOpen===post.id?null:post.id)} className="text-zinc-400">Comment · {post.comments.length}</button></div>
             {commentOpen===post.id && <div className="mt-3 space-y-3">{post.comments.map(c=><div key={c.id} className="rounded-xl bg-black/25 p-3"><p className="text-[10px] font-semibold text-violet-200">{(c as Comment & {member?:Member}).member?.display_name || "Member"}</p><p className="mt-1 text-xs text-zinc-300">{c.body}</p></div>)}<div className="flex gap-2"><input value={commentDrafts[post.id]||""} onChange={e=>setCommentDrafts(s=>({...s,[post.id]:e.target.value}))} maxLength={1000} placeholder="Add to the conversation…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs"/><button onClick={()=>addComment(post.id)} className="rounded-xl bg-white/10 px-4 py-2 text-xs">Send</button></div></div>}
           </article>)}</div>}
@@ -188,15 +201,7 @@ export default function Home() {
         </aside>
       </div>
 
-      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#080b14]/90 px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-xl items-center justify-around">
-          <Link href="/" className="flex min-w-14 flex-col items-center gap-1 text-violet-200"><span className="text-xl">⌂</span><span className="text-[9px]">Home</span></Link>
-          <Link href="/explore" className="flex min-w-14 flex-col items-center gap-1 text-zinc-400"><span className="text-xl">⌕</span><span className="text-[9px]">Explore</span></Link>
-          <button onClick={()=>document.querySelector("textarea")?.focus()} className="flex min-w-14 flex-col items-center gap-1 text-zinc-400"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-400 to-fuchsia-400 text-xl font-black text-slate-950">+</span><span className="text-[9px]">Create</span></button>
-          <Link href="/founder" className="flex min-w-14 flex-col items-center gap-1 text-zinc-400"><span className="text-xl">✧</span><span className="text-[9px]">District</span></Link>
-          <Link href={userId?"/profile":"/join"} className="flex min-w-14 flex-col items-center gap-1 text-zinc-400"><span className="text-xl">◉</span><span className="text-[9px]">Profile</span></Link>
-        </div>
-      </nav>
+
     </main>
   );
 }
