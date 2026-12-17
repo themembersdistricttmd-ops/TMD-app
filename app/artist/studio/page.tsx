@@ -18,7 +18,7 @@ export default async function ArtistStudioPage() {
     <p className="mt-8 text-[10px] font-black tracking-[.32em] text-sky-300">THE MEMBERS DISTRICT · ARTIST ACCESS</p>
     <h1 className="mt-2 text-3xl font-black sm:text-4xl">Artist Studio</h1>
     <p className="mt-2 text-sm text-zinc-400">Welcome, {artist.stage_name}. Submit music and visuals directly to TMD for review.</p>
-    <div className="mt-7 rounded-2xl border border-sky-300/20 bg-sky-300/[.06] p-5"><p className="text-sm font-bold text-sky-100">Your publishing lane</p><p className="mt-2 text-sm leading-6 text-zinc-300">Uploads enter TMD review as pending submissions. Only TMD can approve and publish content to the District. Your artist access does not grant member posting or story permissions.</p></div>
+    <div className="mt-7 rounded-2xl border border-sky-300/20 bg-sky-300/[.06] p-5"><p className="text-sm font-bold text-sky-100">Your publishing lane</p><p className="mt-2 text-sm leading-6 text-zinc-300">Uploads enter TMD review as pending submissions. Only TMD can approve and publish content to the District. Your artist access does not grant member posting or story permissions.</p></div>\n    <a href="/artist/studio/earnings" className="mt-4 inline-flex rounded-full border border-sky-300/25 px-5 py-3 text-xs font-black text-sky-100 hover:bg-sky-400/10">Open Creator Earnings →</a>
     <ArtistSubmissionForm artistId={artist.id}/>
     <section className="mt-10"><div className="flex items-center justify-between"><h2 className="text-xl font-bold">Your submissions</h2><span className="text-xs text-zinc-500">{submissions?.length ?? 0} total</span></div>
       {!submissions?.length&&<p className="mt-4 text-sm text-zinc-500">Your submitted music and videos will appear here.</p>}
