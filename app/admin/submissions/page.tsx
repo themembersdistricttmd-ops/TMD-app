@@ -51,6 +51,12 @@ export default async function SubmissionsPage() {
     .select("*")
     .order("created_at", { ascending: false });
 
+  const submissionsWithLinks = await Promise.all((submissions ?? []).map(async (item) => {
+    if (!item.file_url) return { ...item, signed_file_url: null };
+    const { data } = await supabase.storage.from("tmd-artist-submissions").createSignedUrl(item.file_url, 60 * 30);
+    return { ...item, signed_file_url: data?.signedUrl ?? null };
+  }));
+
   return (
     <main style={{
       minHeight: "100vh",
@@ -69,7 +75,7 @@ export default async function SubmissionsPage() {
         <p>No submissions yet.</p>
       )}
 
-      {submissions?.map((item) => (
+      {submissionsWithLinks.map((item) => (
         <section
           key={item.id}
           style={{
@@ -87,10 +93,10 @@ export default async function SubmissionsPage() {
             {item.beat_license_confirmed ? "Yes" : "No"}
           </p>
 
-          {item.file_url && (
+          {item.signed_file_url && (
             <p>
               <a
-                href={item.file_url}
+                href={item.signed_file_url}
                 target="_blank"
                 rel="noreferrer"
               >
