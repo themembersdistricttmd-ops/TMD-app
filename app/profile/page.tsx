@@ -72,8 +72,8 @@ export default function MemberProfilePage() {
 
     {loading?<p className="py-10 text-center text-sm text-zinc-500">Loading your profile…</p>:<>
       <section className="mt-5 rounded-2xl border border-sky-400/20 bg-[#091321]/90 p-5">
-        <p className="text-sm font-black">Share a status</p><p className="mt-1 text-xs text-zinc-500">Let the District know what you're working on, making, watching, or thinking about.</p>
-        <textarea value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} rows={4} placeholder="What's happening?" className="mt-4 w-full resize-y rounded-xl border border-white/10 bg-black/30 p-4 text-sm text-white outline-none focus:border-sky-400/60"/>
+        <p className="text-sm font-black">How you feeling?</p><p className="mt-1 text-xs text-zinc-500">Let the District know what you're working on, making, watching, or thinking about.</p>
+        <textarea value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} rows={4} placeholder="Tell the District what’s on your mind…" className="mt-4 w-full resize-y rounded-xl border border-white/10 bg-black/30 p-4 text-sm text-white outline-none focus:border-sky-400/60"/>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><select value={category} onChange={e=>setCategory(e.target.value)} className="rounded-full border border-white/10 bg-[#07101d] px-3 py-2 text-xs text-zinc-200">{["Community","Music","Art","Sports","Fashion","Crafts","Gaming","Business","Events"].map(x=><option key={x}>{x}</option>)}</select><button onClick={publishStatus} disabled={posting||!draft.trim()} className="rounded-full bg-sky-400 px-5 py-2.5 text-xs font-black text-slate-950 disabled:opacity-40">{posting?"Posting…":"Publish update"}</button></div>
       </section>
 
