@@ -147,3 +147,47 @@ button:hover, a:hover { text-shadow: 0 0 13px rgba(54, 168, 255, .28); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
   body::before { animation: none !important; }
 }
+
+
+/* Midnight / electric-blue pass: replace legacy purple, pink and warm accents app-wide. */
+:root {
+  --tmd-black: #03060b;
+  --tmd-night: #050a13;
+  --tmd-panel: rgba(7, 13, 24, .96);
+  --tmd-panel-raised: rgba(10, 19, 34, .98);
+  --tmd-line: rgba(54, 168, 255, .24);
+  --tmd-blue: #168cff;
+  --tmd-blue-bright: #36a8ff;
+  --tmd-cyan: #35e4ff;
+}
+[class*="text-violet-"], [class*="text-fuchsia-"], [class*="text-pink-"], [class*="text-indigo-"] {
+  color: var(--tmd-blue-bright) !important;
+}
+[class*="bg-violet-"], [class*="bg-fuchsia-"], [class*="bg-pink-"], [class*="bg-indigo-"] {
+  background-color: rgba(22, 140, 255, .15) !important;
+}
+[class*="border-violet-"], [class*="border-fuchsia-"], [class*="border-pink-"], [class*="border-indigo-"] {
+  border-color: rgba(54, 168, 255, .34) !important;
+}
+[class*="from-violet-"], [class*="from-fuchsia-"], [class*="from-pink-"], [class*="from-indigo-"],
+[class*="via-violet-"], [class*="via-fuchsia-"], [class*="via-pink-"], [class*="via-indigo-"],
+[class*="to-violet-"], [class*="to-fuchsia-"], [class*="to-pink-"], [class*="to-indigo-"] {
+  --tw-gradient-from: rgba(22, 140, 255, .22) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgba(3, 6, 11, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+[class*="rgba(139,92,246"], [class*="rgba(168,85,247"], [class*="rgba(217,70,239"] {
+  background-image: radial-gradient(ellipse at 80% 15%, rgba(22, 140, 255, .22), transparent 44%), linear-gradient(125deg, #081426, #03060b 72%) !important;
+}
+.tmd-create-nav-item .tmd-create-nav-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(145deg, #168cff, #0754c7);
+  box-shadow: 0 0 10px rgba(22, 140, 255, .55), 0 0 24px rgba(22, 140, 255, .28);
+}
+.tmd-create-nav-item .tmd-create-nav-icon svg { width: 22px; height: 22px; }
+.tmd-create-nav-item { gap: 2px; }
