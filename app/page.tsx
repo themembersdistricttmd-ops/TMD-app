@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Member = { user_id: string; username: string | null; display_name: string; avatar_url: string | null; bio: string | null };
 type Post = { id: string; author_id: string; body: string; media_url: string | null; category: string; created_at: string };
-const categories = ["Community", "Music", "Fashion", "Sports", "Events", "Business"] as const;
+const categories = ["All", "Music", "Art", "Sports", "Fashion", "Crafts", "Gaming", "Business", "Events", "Community"] as const;
 type Story = { id: string; author_id: string; body: string; created_at: string; expires_at: string };
 type Comment = { id: string; post_id: string; author_id: string; body: string; created_at: string };
 type FeedPost = Post & { member?: Member; likes: number; liked: boolean; comments: Comment[] };
@@ -144,66 +144,28 @@ export default function Home() {
 
   return (
     <main className="tmd-app-shell min-h-screen text-white">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#090b14]/85 px-4 py-3 backdrop-blur-2xl sm:px-8">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <Link href="/" className="text-2xl font-black tracking-[.28em]">TMD<span className="text-violet-300">.</span></Link>
-          <div className="flex items-center gap-2"><span className="hidden rounded-full border border-violet-300/30 px-3 py-1 text-[9px] font-bold tracking-[.2em] text-violet-200 sm:inline">PRIVATE BETA</span><Link href="/explore" className="rounded-full border border-white/15 px-3 py-2 text-xs text-zinc-200">Explore</Link><Link href={userId ? "/profile" : "/join"} className="rounded-full bg-white px-4 py-2 text-xs font-bold text-slate-950">{userId ? "Profile" : "Join TMD"}</Link></div>
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#050a13]/90 px-4 py-4 backdrop-blur-2xl">
+        <div className="mx-auto flex max-w-3xl items-center justify-between">
+          <div><p className="text-[10px] font-black tracking-[.32em] text-sky-300">THE MEMBERS DISTRICT</p><h1 className="mt-1 text-2xl font-black tracking-tight">For You</h1></div>
+          <Link href="/create" className="rounded-full border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-xs font-bold text-sky-200">＋ Create</Link>
         </div>
       </header>
-
-      <div className="mx-auto grid max-w-6xl gap-7 px-4 pb-28 pt-6 lg:grid-cols-[minmax(0,1fr)_300px] sm:px-8">
-        <section className="min-w-0">
-          <div className="mb-5 flex items-end justify-between"><div><p className="text-[10px] font-bold tracking-[.35em] text-violet-200">THE MEMBERS DISTRICT</p><h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Your District.</h1><p className="mt-1 text-sm text-zinc-400">Your artists. Your people. Your culture.</p></div><span className="rounded-full border border-white/10 px-3 py-1.5 text-[9px] tracking-[.2em] text-zinc-400">BETA FEED</span></div>
-
-          <section className="mb-5 rounded-2xl border border-white/10 bg-white/[.035] p-3 sm:p-4">
-            <div className="mb-3 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-500/50 to-pink-500/40 text-sm font-black">T</div>
-              <div><p className="text-sm font-semibold">District Stories</p><p className="text-[11px] text-zinc-500">Short updates that disappear after 24 hours</p></div>
-            </div>
-            <div className="flex gap-3 overflow-x-auto pb-2">
-              <div className="w-20 shrink-0 text-center">
-                <button onClick={() => userId ? document.getElementById("story-composer")?.focus() : window.location.assign("/join")} className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-dashed border-violet-300/60 bg-violet-400/10 text-2xl text-violet-200">+</button>
-                <p className="mt-2 truncate text-[10px] text-zinc-400">Add story</p>
-              </div>
-              {storyMembers.map(group => <div key={group.id} className="w-20 shrink-0 text-center"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-fuchsia-400 p-1"><div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-slate-800 text-sm font-bold">{group.member?.avatar_url ? <img src={group.member.avatar_url} alt="" className="h-full w-full object-cover"/> : (group.member?.display_name || "M").slice(0,1).toUpperCase()}</div></div><p className="mt-2 truncate text-[10px] text-zinc-300">{group.member?.display_name || "Member"}</p><p className="truncate text-[9px] text-zinc-500">{group.stories[group.stories.length-1]?.body}</p></div>)}
-            </div>
-            {userId && <div className="mt-2 flex gap-2"><input id="story-composer" value={storyDraft} onChange={e=>setStoryDraft(e.target.value)} maxLength={280} placeholder="Share a quick District update…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs outline-none focus:border-violet-300/50"/><button onClick={publishStory} className="rounded-xl bg-violet-400/20 px-4 py-2 text-xs font-semibold text-violet-100">Post</button></div>}
-          </section>
-
-          <section id="create-post" className="mb-5 rounded-2xl border border-white/10 bg-white/[.035] p-4">
-            <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-400/50 to-pink-400/40 font-black">T</div><div><p className="text-sm font-semibold">{userId ? "What's happening?" : "Join the conversation"}</p><p className="text-[11px] text-zinc-500">{userId ? "Share something with the District." : "Sign in to post, react and comment."}</p></div></div>
-            <textarea value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} rows={3} placeholder={userId ? "What's on your mind?" : "Your voice belongs here…"} disabled={!userId} onFocus={()=>{if(!userId) window.location.assign("/join");}} className="mt-4 w-full resize-none rounded-xl border border-white/10 bg-black/25 p-3 text-sm outline-none placeholder:text-zinc-600 focus:border-violet-300/50 disabled:cursor-pointer disabled:opacity-70"/>
-            <div className="mt-3 flex flex-wrap gap-2" aria-label="Choose a post category">
-              {categories.map(item => <button key={item} type="button" onClick={() => setCategory(item)} className={category === item ? "rounded-full border border-violet-300/50 bg-violet-400/15 px-3 py-1.5 text-[10px] font-semibold text-violet-100" : "rounded-full border border-white/10 px-3 py-1.5 text-[10px] text-zinc-400"}>{item}</button>)}
-            </div>
-            <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-zinc-500">{draft.length}/2000</span><button onClick={publishPost} disabled={!userId || !draft.trim() || posting} className="rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-400 px-5 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-40">{posting ? "Posting…" : "Share with the District"}</button></div>
-          </section>
-
-          <div className="mb-4 flex gap-2 border-b border-white/10 pb-3"><button onClick={()=>setActiveTab("for-you")} className={activeTab==="for-you"?"rounded-full bg-white px-4 py-2 text-xs font-bold text-slate-950":"rounded-full border border-white/10 px-4 py-2 text-xs text-zinc-300"}>For You</button><button onClick={()=>setActiveTab("following")} className={activeTab==="following"?"rounded-full bg-white px-4 py-2 text-xs font-bold text-slate-950":"rounded-full border border-white/10 px-4 py-2 text-xs text-zinc-300"}>Following</button></div>
-          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-            {["All", ...categories].map(item => <button key={item} onClick={() => setCategoryFilter(item)} className={categoryFilter === item ? "shrink-0 rounded-full bg-violet-300/20 px-3 py-2 text-[10px] font-semibold text-violet-100" : "shrink-0 rounded-full border border-white/10 px-3 py-2 text-[10px] text-zinc-400"}>{item}</button>)}
-          </div>
-
-          {message && <p role="status" className="mb-4 rounded-xl border border-violet-300/20 bg-violet-400/10 p-3 text-xs text-violet-100">{message}</p>}
-          {loading ? <div className="rounded-2xl border border-white/10 p-10 text-center text-sm text-zinc-500">Loading the District feed…</div> : visiblePosts.length === 0 ? <div className="rounded-2xl border border-dashed border-white/15 p-10 text-center"><p className="text-lg font-bold">The District is just getting started.</p><p className="mt-2 text-sm text-zinc-500">Be one of the first members to share something here. No fake activity—just real people and real updates.</p></div> : <div className="space-y-4">{visiblePosts.map(post=><article key={post.id} className="rounded-2xl border border-white/10 bg-[#101321]/85 p-4 shadow-xl shadow-black/10 sm:p-5">
-            <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-violet-500/50 to-pink-500/40 text-sm font-bold">{post.member?.avatar_url ? <img src={post.member.avatar_url} alt="" className="h-full w-full object-cover"/> : (post.member?.display_name || "M").slice(0,1).toUpperCase()}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{post.member?.display_name || "District Member"}</p><p className="text-[10px] text-zinc-500">@{post.member?.username || "member"} · {new Date(post.created_at).toLocaleString()}</p></div>{userId && userId !== post.author_id && <button onClick={()=>toggleFollow(post.author_id)} className="rounded-full border border-violet-300/30 px-3 py-1.5 text-[10px] text-violet-100">{followingIds.includes(post.author_id) ? "Following" : "Follow"}</button>}</div>
-            <div className="mt-4"><span className="rounded-full border border-violet-300/20 bg-violet-400/10 px-2.5 py-1 text-[9px] font-semibold text-violet-100">{post.category || "Community"}</span></div>
-            <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-zinc-200">{post.body}</p>
-            <div className="mt-4 flex items-center gap-4 border-t border-white/10 pt-3"><button onClick={()=>toggleLike(post)} className={post.liked?"text-pink-300":"text-zinc-400"}>♥ {post.liked?"Liked":"Like"} · {post.likes}</button><button onClick={()=>setCommentOpen(commentOpen===post.id?null:post.id)} className="text-zinc-400">Comment · {post.comments.length}</button></div>
-            {commentOpen===post.id && <div className="mt-3 space-y-3">{post.comments.map(c=><div key={c.id} className="rounded-xl bg-black/25 p-3"><p className="text-[10px] font-semibold text-violet-200">{(c as Comment & {member?:Member}).member?.display_name || "Member"}</p><p className="mt-1 text-xs text-zinc-300">{c.body}</p></div>)}<div className="flex gap-2"><input value={commentDrafts[post.id]||""} onChange={e=>setCommentDrafts(s=>({...s,[post.id]:e.target.value}))} maxLength={1000} placeholder="Add to the conversation…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs"/><button onClick={()=>addComment(post.id)} className="rounded-xl bg-white/10 px-4 py-2 text-xs">Send</button></div></div>}
-          </article>)}</div>}
-        </section>
-
-        <aside className="hidden space-y-5 lg:block">
-          <section className="overflow-hidden rounded-2xl border border-violet-300/20 bg-gradient-to-br from-violet-950/50 via-[#121426] to-[#090b14] p-5">
-            <p className="text-[9px] font-bold tracking-[.3em] text-violet-200">FIRST OFFICIAL TMD ARTIST</p><h2 className="mt-3 text-2xl font-black">WAYNE35</h2><p className="mt-2 text-xs leading-5 text-zinc-400">Kansas City roots. Long Beach connection. Artist and founder of The Members District.</p><Link href="/wayne35" className="mt-4 inline-flex rounded-full bg-white px-4 py-2 text-xs font-bold text-slate-950">Visit artist page ↗</Link>
-          </section>
-          <section className="overflow-hidden rounded-2xl border border-fuchsia-300/20 bg-gradient-to-br from-fuchsia-950/30 to-[#101321] p-5"><p className="text-[9px] font-bold tracking-[.3em] text-fuchsia-200">FEATURED PROJECT</p><h2 className="mt-3 text-2xl font-black">BigSHITTY🌍</h2><p className="mt-2 text-xs leading-5 text-zinc-400">Wayne35's upcoming album project. Follow the journey as it develops.</p><span className="mt-4 inline-flex rounded-full border border-fuchsia-300/30 px-3 py-1.5 text-[9px] font-bold tracking-[.2em] text-fuchsia-100">IN DEVELOPMENT</span><Link href="/wayne35" className="mt-4 block text-xs text-fuchsia-200">Explore the project →</Link></section>
-          <section className="rounded-2xl border border-white/10 bg-white/[.03] p-5"><p className="text-[9px] font-bold tracking-[.3em] text-zinc-400">DISTRICT DESTINATIONS</p><div className="mt-4 space-y-3 text-sm"><Link href="/explore" className="block text-zinc-300 hover:text-white">⌕ Explore artists & culture</Link><Link href="/founder" className="block text-zinc-300 hover:text-white">✦ Meet the founder</Link><Link href="/apply" className="block text-zinc-300 hover:text-white">＋ Artist applications</Link></div></section>
-        </aside>
+      <div className="mx-auto max-w-3xl px-3 pb-32 pt-4 sm:px-5">
+        <div className="mb-4 flex items-center justify-between gap-3"><div className="flex gap-2">
+          <button onClick={()=>setActiveTab("for-you")} className={activeTab==="for-you"?"rounded-full bg-sky-400 px-4 py-2 text-xs font-black text-slate-950":"rounded-full border border-white/10 px-4 py-2 text-xs text-zinc-300"}>For You</button>
+          <button onClick={()=>setActiveTab("following")} className={activeTab==="following"?"rounded-full bg-sky-400 px-4 py-2 text-xs font-black text-slate-950":"rounded-full border border-white/10 px-4 py-2 text-xs text-zinc-300"}>Following</button>
+        </div><span className="text-[10px] font-semibold tracking-widest text-zinc-500">COMMUNITY FEED</span></div>
+        <div className="mb-5 flex gap-2 overflow-x-auto pb-2">{categories.map(item=><button key={item} onClick={()=>setCategoryFilter(item)} className={categoryFilter===item?"shrink-0 rounded-full border border-sky-300/50 bg-sky-400/15 px-3 py-2 text-[11px] font-bold text-sky-200":"shrink-0 rounded-full border border-white/10 bg-white/[.03] px-3 py-2 text-[11px] text-zinc-400"}>{item}</button>)}</div>
+        {message&&<p role="status" className="mb-4 rounded-xl border border-sky-300/20 bg-sky-400/10 p-3 text-xs text-sky-100">{message}</p>}
+        {loading?<div className="rounded-2xl border border-white/10 p-12 text-center text-sm text-zinc-500">Loading your feed…</div>:visiblePosts.length===0?<div className="rounded-2xl border border-dashed border-sky-400/25 bg-sky-400/[.035] p-10 text-center"><p className="text-lg font-black">Your feed is warming up.</p><p className="mt-2 text-sm leading-6 text-zinc-400">Follow artists and members, explore different interests, and the District will fill with real posts from the community.</p><Link href="/explore" className="mt-5 inline-flex rounded-full bg-sky-500 px-5 py-2.5 text-xs font-black text-white">Find your people</Link></div>:
+        <div className="space-y-4">{visiblePosts.map(post=><article key={post.id} className="overflow-hidden rounded-2xl border border-sky-400/15 bg-[#091321]/90 shadow-[0_10px_40px_rgba(0,0,0,.28)]">
+          <div className="flex items-center gap-3 px-4 pt-4"><div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-sky-400/30 bg-sky-500/15 text-sm font-black text-sky-200">{post.member?.avatar_url?<img src={post.member.avatar_url} alt="" className="h-full w-full object-cover"/>:(post.member?.display_name||"M").slice(0,1).toUpperCase()}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{post.member?.display_name||"District Member"}</p><p className="truncate text-[10px] text-zinc-500">@{post.member?.username||"member"} · {new Date(post.created_at).toLocaleString()}</p></div><span className="rounded-full border border-sky-400/20 bg-sky-400/10 px-2.5 py-1 text-[9px] font-bold text-sky-200">{post.category||"Community"}</span>{userId&&userId!==post.author_id&&<button onClick={()=>toggleFollow(post.author_id)} className="rounded-full border border-sky-300/35 px-3 py-1.5 text-[10px] font-bold text-sky-200">{followingIds.includes(post.author_id)?"Following":"Follow"}</button>}</div>
+          <p className="whitespace-pre-wrap break-words px-4 py-4 text-[15px] leading-7 text-zinc-100">{post.body}</p>
+          {post.media_url&&<div className="border-y border-white/5 bg-black/30">{/\.(mp4|webm|mov)(\?|$)/i.test(post.media_url)?<video src={post.media_url} controls playsInline className="max-h-[620px] w-full object-contain"/>:<img src={post.media_url} alt="Post media" className="max-h-[620px] w-full object-contain"/>}</div>}
+          <div className="flex items-center gap-6 border-t border-sky-400/10 px-4 py-3"><button onClick={()=>toggleLike(post)} className={post.liked?"font-bold text-sky-300":"text-zinc-400"}>♥ {post.liked?"Liked":"Like"} · {post.likes}</button><button onClick={()=>setCommentOpen(commentOpen===post.id?null:post.id)} className="text-zinc-400">◯ Comment · {post.comments.length}</button><button onClick={()=>{if(navigator.share) navigator.share({text:post.body}).catch(()=>{}); else navigator.clipboard?.writeText(post.body);}} className="ml-auto text-zinc-500">Share</button></div>
+          {commentOpen===post.id&&<div className="space-y-3 border-t border-white/5 bg-black/20 p-4">{post.comments.map(comment=><div key={comment.id} className="rounded-xl bg-white/[.04] p-3"><p className="text-[10px] font-bold text-sky-200">{(comment as Comment & {member?:Member}).member?.display_name||"Member"}</p><p className="mt-1 text-sm text-zinc-300">{comment.body}</p></div>)}<div className="flex gap-2"><input value={commentDrafts[post.id]||""} onChange={e=>setCommentDrafts(s=>({...s,[post.id]:e.target.value}))} maxLength={1000} placeholder="Add a comment…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#030912] px-3 py-2.5 text-sm"/><button onClick={()=>addComment(post.id)} className="rounded-xl bg-sky-500 px-4 text-xs font-black text-white">Send</button></div></div>}
+        </article>)}</div>}
       </div>
-
-
     </main>
   );
 }
