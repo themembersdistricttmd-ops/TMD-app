@@ -1,4 +1,5 @@
 import "./globals.css";
+import TMDNavigation from "@/components/TMDNavigation";
 
 export const metadata = {
   title: "TMD — The Members District",
@@ -12,7 +13,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <TMDNavigation />
+      </body>
     </html>
   );
 }
