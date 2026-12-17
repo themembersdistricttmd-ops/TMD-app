@@ -17,6 +17,7 @@ export default function JoinPage() {
     e.preventDefault(); setBusy(true); setNotice(""); setError("");
     try {
       const db = createClient();
+      if (!db) throw new Error("TMD sign-in is not active yet. Connect the Supabase URL and public key in Vercel first.");
       if (mode === "signup") {
         const { data, error } = await db.auth.signUp({ email, password, options: { data: { display_name: name.trim(), username: username.trim().toLowerCase() } } });
         if (error) throw error;
