@@ -450,3 +450,19 @@ button:not([class*="bg-"]), a:not([class*="bg-"]) { -webkit-tap-highlight-color:
   .tmd-camera-shutter { width:60px;height:60px; }
   .tmd-camera-shutter span { width:43px;height:43px; }
 }
+
+
+/* TMD social camera: clean, familiar controls; remove decorative glow and orb treatments. */
+.tmd-camera-shell { background:#05070b !important; }
+.tmd-camera-topbar { background:rgba(5,7,11,.94) !important; border-bottom:1px solid rgba(255,255,255,.10) !important; box-shadow:none !important; }
+.tmd-camera-icon-btn { width:40px;height:40px;border:0 !important;border-radius:50% !important;background:rgba(255,255,255,.12) !important;color:#fff !important;box-shadow:none !important;backdrop-filter:none !important; }
+.tmd-camera-icon-btn.is-active { color:#fff !important;background:rgba(255,255,255,.22) !important;box-shadow:none !important; }
+.tmd-camera-stage { background:#000 !important; }
+.tmd-camera-viewfinder,.tmd-camera-viewfinder::before,.tmd-camera-viewfinder::after { display:none !important; }
+.tmd-camera-console { background:#05070b !important;border-top:1px solid rgba(255,255,255,.10) !important;box-shadow:none !important; }
+.tmd-camera-control-dock { border:0 !important;background:transparent !important;box-shadow:none !important;backdrop-filter:none !important; }
+.tmd-camera-shutter { width:68px;height:68px;border:3px solid #fff !important;background:transparent !important;box-shadow:none !important; }
+.tmd-camera-shutter span { width:54px;height:54px;background:#fff !important;box-shadow:none !important; }
+.tmd-camera-shutter.is-recording { border-color:#fff !important;box-shadow:none !important; }
+.tmd-camera-shutter.is-recording span { background:#e53945 !important; }
+.tmd-camera-shutter:active { transform:scale(.96); }
