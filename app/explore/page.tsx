@@ -54,7 +54,9 @@ export default function ExploreDistrictPage() {
         ]);
         if (!active) return;
         if (results[0].error) throw results[0].error;
-        const dbArtists = results[0].data || [];\n        const hasWayne35 = dbArtists.some((artist: Artist) => artist.stage_name.trim().toLowerCase() === "wayne35");\n        setArtists(hasWayne35 ? dbArtists : [{ id: "wayne35-featured", stage_name: "Wayne35", bio: "First official artist on The Members District. Kansas City roots, Long Beach connection.", photo_url: null }, ...dbArtists]);
+        const dbArtists = results[0].data || [];
+        const hasWayne35 = dbArtists.some((artist: Artist) => artist.stage_name.trim().toLowerCase() === "wayne35");
+        setArtists(hasWayne35 ? dbArtists : [{ id: "wayne35-featured", stage_name: "Wayne35", bio: "First official artist on The Members District. Kansas City roots, Long Beach connection.", photo_url: null }, ...dbArtists]);
         setEvents(results[1].data || []);
         setAnnouncements(results[2].data || []);
         setSubmissions(results[3].data || []);
