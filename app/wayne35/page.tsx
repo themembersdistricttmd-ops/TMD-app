@@ -25,7 +25,7 @@ export default function Wayne35ArtistPage() {
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a href="https://www.instagram.com/Wayne35__/" target="_blank" rel="noreferrer" className="rounded-full bg-white px-5 py-3 text-xs font-bold text-black hover:bg-zinc-200">Follow on Instagram ↗</a>
-              <Link href="/create" className="rounded-full border border-sky-300/40 bg-sky-400/10 px-5 py-3 text-xs font-semibold text-sky-100 hover:bg-sky-400/20">How you feeling?</Link><Link href="/explore" className="rounded-full border border-white/25 px-5 py-3 text-xs font-semibold hover:bg-white/10">Explore TMD</Link>
+              <Link href="/explore" className="rounded-full border border-white/25 px-5 py-3 text-xs font-semibold hover:bg-white/10">Explore TMD</Link>
             </div>
           </div>
         </div>
