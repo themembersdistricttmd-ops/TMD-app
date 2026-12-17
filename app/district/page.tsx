@@ -1,5 +1,12 @@
-import Home from "@/app/page";
-
-export default function DistrictPage() {
-  return <Home />;
-}
+import Link from "next/link";
+export default function DistrictPage(){return <main className="min-h-screen px-4 pb-32 pt-8 text-white"><div className="mx-auto max-w-4xl">
+ <p className="text-[10px] font-black tracking-[.32em] text-sky-300">THE MEMBERS DISTRICT</p><h1 className="mt-3 text-4xl font-black sm:text-5xl">More than a feed.</h1><p className="mt-3 max-w-2xl text-base leading-7 text-zinc-400">The District is the members’ home base — access, opportunities, and experiences that bring the community closer.</p>
+ <section className="mt-8 overflow-hidden rounded-3xl border border-sky-400/25 bg-[radial-gradient(ellipse_at_top_right,rgba(22,140,255,.22),transparent_55%),linear-gradient(135deg,#0b1a2e,#050a13_70%)] p-6 sm:p-9"><span className="rounded-full border border-sky-300/30 bg-sky-400/10 px-3 py-1.5 text-[9px] font-black tracking-[.2em] text-sky-200">MEMBERS ONLY</span><h2 className="mt-5 text-3xl font-black">Your place in the District.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-zinc-300">A dedicated space for member benefits, early access, community opportunities, and what’s happening across TMD.</p><Link href="/explore" className="mt-6 inline-flex rounded-full bg-sky-500 px-5 py-3 text-xs font-black text-white">Explore the community</Link></section>
+ <div className="mt-8 grid gap-4 sm:grid-cols-2">
+  <article className="rounded-2xl border border-sky-400/15 bg-[#091321]/85 p-5"><p className="text-2xl">✦</p><h3 className="mt-4 text-lg font-black">Exclusive drops</h3><p className="mt-2 text-sm leading-6 text-zinc-400">First access to selected music, creative releases, merch, and special announcements.</p></article>
+  <article className="rounded-2xl border border-sky-400/15 bg-[#091321]/85 p-5"><p className="text-2xl">⌁</p><h3 className="mt-4 text-lg font-black">Member opportunities</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Calls for collaborators, creators, event participation, and community projects.</p></article>
+  <article className="rounded-2xl border border-sky-400/15 bg-[#091321]/85 p-5"><p className="text-2xl">◎</p><h3 className="mt-4 text-lg font-black">Events & experiences</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Discover pop-ups, showcases, live experiences, and District gatherings.</p></article>
+  <article className="rounded-2xl border border-sky-400/15 bg-[#091321]/85 p-5"><p className="text-2xl">＋</p><h3 className="mt-4 text-lg font-black">Build together</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Connect with artists, makers, athletes, and people building something of their own.</p></article>
+ </div>
+ <div className="mt-8 rounded-2xl border border-white/10 p-5"><h3 className="font-black">Want to see what everyone is creating?</h3><p className="mt-2 text-sm text-zinc-400">Head to the For You feed to scroll, discover, react, and join the conversation.</p><Link href="/" className="mt-4 inline-flex text-sm font-bold text-sky-300">Go to For You →</Link></div>
+ </div></main>}
