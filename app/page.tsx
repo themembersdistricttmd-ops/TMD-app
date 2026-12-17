@@ -170,7 +170,7 @@ export default function Home() {
             {userId && <div className="mt-2 flex gap-2"><input id="story-composer" value={storyDraft} onChange={e=>setStoryDraft(e.target.value)} maxLength={280} placeholder="Share a quick District update…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs outline-none focus:border-violet-300/50"/><button onClick={publishStory} className="rounded-xl bg-violet-400/20 px-4 py-2 text-xs font-semibold text-violet-100">Post</button></div>}
           </section>
 
-          <section className="mb-5 rounded-2xl border border-white/10 bg-white/[.035] p-4">
+          <section id="create-post" className="mb-5 rounded-2xl border border-white/10 bg-white/[.035] p-4">
             <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-indigo-400/50 to-pink-400/40 font-black">T</div><div><p className="text-sm font-semibold">{userId ? "What's happening?" : "Join the conversation"}</p><p className="text-[11px] text-zinc-500">{userId ? "Share something with the District." : "Sign in to post, react and comment."}</p></div></div>
             <textarea value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} rows={3} placeholder={userId ? "What's on your mind?" : "Your voice belongs here…"} disabled={!userId} onFocus={()=>{if(!userId) window.location.assign("/join");}} className="mt-4 w-full resize-none rounded-xl border border-white/10 bg-black/25 p-3 text-sm outline-none placeholder:text-zinc-600 focus:border-violet-300/50 disabled:cursor-pointer disabled:opacity-70"/>
             <div className="mt-3 flex flex-wrap gap-2" aria-label="Choose a post category">
