@@ -35,6 +35,10 @@ export default function Home() {
   const [cameraMode, setCameraMode] = useState<"photo" | "video">("photo");
   const [recording, setRecording] = useState(false);
   const [cameraError, setCameraError] = useState("");
+  const [cameraFacing, setCameraFacing] = useState<"environment" | "user">("environment");
+  const [flashOn, setFlashOn] = useState(false);
+  const [capturedMedia, setCapturedMedia] = useState<File | null>(null);
+  const [capturedPreviewUrl, setCapturedPreviewUrl] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentOpen, setCommentOpen] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -140,9 +144,13 @@ export default function Home() {
     setCameraOpen(false);
   }
 
-  async function openCamera(mode: "photo" | "video") {
+  async function openCamera(mode: "photo" | "video", facing: "environment" | "user" = cameraFacing) {
     setCameraError("");
     setCameraMode(mode);
+    setCameraFacing(facing);
+    setFlashOn(false);
+    setCapturedMedia(null);
+    if (capturedPreviewUrl) { URL.revokeObjectURL(capturedPreviewUrl); setCapturedPreviewUrl(null); }
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError("Live camera isn't available in this browser. Try Safari on your iPhone or use Gallery.");
       return;
@@ -150,7 +158,7 @@ export default function Home() {
     try {
       cameraStreamRef.current?.getTracks().forEach(track => track.stop());
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
         audio: mode === "video",
       });
       cameraStreamRef.current = stream;
@@ -181,9 +189,12 @@ export default function Home() {
     canvas.toBlob(async blob => {
       if (!blob) { setCameraError("Couldn't capture this photo. Please try again."); return; }
       const file = new File([blob], `tmd-story-${Date.now()}.jpg`, { type: "image/jpeg" });
-      stopCamera();
-      setShowStoryComposer(false);
-      await publishStory(file);
+      cameraStreamRef.current?.getTracks().forEach(track => track.stop());
+      cameraStreamRef.current = null;
+      if (cameraVideoRef.current) cameraVideoRef.current.srcObject = null;
+      setCameraOpen(false);
+      setCapturedMedia(file);
+      setCapturedPreviewUrl(URL.createObjectURL(file));
     }, "image/jpeg", 0.92);
   }
 
@@ -203,8 +214,8 @@ export default function Home() {
         cameraStreamRef.current = null;
         setCameraOpen(false);
         setRecording(false);
-        setShowStoryComposer(false);
-        await publishStory(file);
+        setCapturedMedia(file);
+        setCapturedPreviewUrl(URL.createObjectURL(file));
       };
       mediaRecorderRef.current = recorder;
       recorder.start();
@@ -212,6 +223,40 @@ export default function Home() {
     } catch {
       setCameraError("Video recording isn't supported by this browser. Try Gallery or take a photo.");
     }
+  }
+
+  async function switchCamera() {
+    if (recording) return;
+    await openCamera(cameraMode, cameraFacing === "environment" ? "user" : "environment");
+  }
+
+  async function toggleFlash() {
+    const track = cameraStreamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const capabilities = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+    if (!capabilities.torch) { setCameraError("Flash isn't supported by this camera."); return; }
+    try {
+      const next = !flashOn;
+      await track.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] });
+      setFlashOn(next);
+    } catch { setCameraError("Couldn't change the flash setting on this device."); }
+  }
+
+  async function publishCapturedMedia() {
+    if (!capturedMedia || storyUploading) return;
+    const file = capturedMedia;
+    setCapturedMedia(null);
+    if (capturedPreviewUrl) URL.revokeObjectURL(capturedPreviewUrl);
+    setCapturedPreviewUrl(null);
+    setShowStoryComposer(false);
+    await publishStory(file);
+  }
+
+  function retakeCapturedMedia() {
+    if (capturedPreviewUrl) URL.revokeObjectURL(capturedPreviewUrl);
+    setCapturedPreviewUrl(null);
+    setCapturedMedia(null);
+    openCamera(cameraMode, cameraFacing);
   }
 
   function finishVideoRecording() {
@@ -294,7 +339,8 @@ export default function Home() {
           </div>
         </section>
         {showStoryComposer&&<div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/80 p-3 backdrop-blur-md sm:items-center"><div role="dialog" aria-modal="true" aria-label="Create a story" className="w-full max-w-md rounded-[28px] border border-sky-300/30 bg-[#071321] p-5 shadow-[0_0_55px_rgba(0,119,255,.22)]"><div className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.3em] text-cyan-300">YOUR DISTRICT SIGNAL</p><h3 className="mt-1 text-xl font-black">Create your story</h3></div><button onClick={()=>setShowStoryComposer(false)} aria-label="Close" className="rounded-full border border-white/15 px-3 py-1.5 text-zinc-300">✕</button></div><input ref={photoCaptureRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><input ref={videoCaptureRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><input ref={galleryRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><div className="mt-5 grid grid-cols-3 gap-2"><button disabled={storyUploading} onClick={()=>openCamera("photo")} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">📷</span>Take photo</button><button disabled={storyUploading} onClick={()=>openCamera("video")} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">🎥</span>Record video</button><button disabled={storyUploading} onClick={()=>galleryRef.current?.click()} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">▧</span>Gallery</button></div><p className="mt-3 text-center text-[10px] text-zinc-500">Open the live TMD camera, or choose existing media.</p><textarea value={storyDraft} onChange={e=>setStoryDraft(e.target.value)} maxLength={500} placeholder="Add a thought to your story…" className="mt-4 min-h-24 w-full resize-none rounded-2xl border border-sky-300/20 bg-black/30 p-4 text-sm outline-none focus:border-sky-300/60"/><div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-zinc-500">Visible for 24 hours</span><button onClick={async()=>{await publishStory();setShowStoryComposer(false);}} disabled={!storyDraft.trim()||storyUploading} className="rounded-full border border-sky-200/40 bg-sky-500 px-5 py-2.5 text-xs font-black text-white shadow-[0_0_18px_rgba(22,140,255,.3)] disabled:opacity-40">{storyUploading?"Publishing…":"Share text story"}</button></div></div></div>}
-        {cameraOpen&&<div className="fixed inset-0 z-[150] flex flex-col bg-black"><div className="flex items-center justify-between px-5 py-4"><span className="text-xs font-black tracking-[.25em] text-cyan-300">TMD CAMERA</span><button onClick={stopCamera} className="rounded-full border border-white/20 px-4 py-2 text-sm text-white">Close</button></div><div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#02050b]"><video ref={cameraVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" /><div className="pointer-events-none absolute inset-3 rounded-[28px] border border-cyan-200/25 shadow-[inset_0_0_35px_rgba(53,228,255,.08)]"/>{recording&&<span className="absolute left-6 top-6 flex items-center gap-2 rounded-full bg-black/60 px-3 py-2 text-xs font-bold text-white"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500"/>REC</span>}</div><div className="flex items-center justify-center gap-8 bg-black px-6 py-8"><button onClick={()=>{if(recording)finishVideoRecording();else if(cameraMode==="video")startVideoRecording();else capturePhoto();}} aria-label={recording?"Stop recording":cameraMode==="video"?"Start recording":"Take photo"} className={`grid h-[76px] w-[76px] place-items-center rounded-full border-[5px] ${recording?"border-red-400 bg-red-500/25":"border-white bg-white/10"} shadow-[0_0_28px_rgba(53,228,255,.22)]`}><span className={recording?"h-7 w-7 rounded-md bg-red-500":"h-14 w-14 rounded-full bg-white"}/></button><span className="absolute bottom-7 right-7 text-[10px] font-black tracking-[.2em] text-cyan-200">{cameraMode==="photo"?"PHOTO":"VIDEO"}</span></div></div>}
+        {cameraOpen&&<div className="fixed inset-0 z-[150] flex flex-col bg-black"><div className="flex items-center justify-between px-5 py-4"><span className="text-xs font-black tracking-[.25em] text-cyan-300">TMD CAMERA</span><div className="flex items-center gap-2"><button onClick={toggleFlash} className="rounded-full border border-white/20 px-3 py-2 text-sm text-white">⚡ {flashOn?"On":"Flash"}</button><button onClick={switchCamera} className="rounded-full border border-white/20 px-3 py-2 text-sm text-white">↻ Flip</button><button onClick={stopCamera} className="rounded-full border border-white/20 px-4 py-2 text-sm text-white">Close</button></div></div><div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#02050b]"><video ref={cameraVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" /><div className="pointer-events-none absolute inset-3 rounded-[28px] border border-cyan-200/25 shadow-[inset_0_0_35px_rgba(53,228,255,.08)]"/>{recording&&<span className="absolute left-6 top-6 flex items-center gap-2 rounded-full bg-black/60 px-3 py-2 text-xs font-bold text-white"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500"/>REC</span>}</div><div className="flex flex-col items-center gap-4 bg-black px-6 py-6"><div className="flex gap-8"><button onClick={()=>setCameraMode("photo")} className={cameraMode==="photo"?"text-xs font-black text-cyan-200":"text-xs font-black text-zinc-500"}>PHOTO</button><button onClick={()=>setCameraMode("video")} className={cameraMode==="video"?"text-xs font-black text-cyan-200":"text-xs font-black text-zinc-500"}>VIDEO</button></div><button onClick={()=>{if(recording)finishVideoRecording();else if(cameraMode==="video")startVideoRecording();else capturePhoto();}} aria-label={recording?"Stop recording":cameraMode==="video"?"Start recording":"Take photo"} className={`grid h-[76px] w-[76px] place-items-center rounded-full border-[5px] ${recording?"border-red-400 bg-red-500/25":"border-white bg-white/10"} shadow-[0_0_28px_rgba(53,228,255,.22)]`}><span className={recording?"h-7 w-7 rounded-md bg-red-500":"h-14 w-14 rounded-full bg-white"}/></button><span className="text-[9px] font-bold tracking-[.18em] text-zinc-500">{recording?"TAP TO STOP":cameraMode==="photo"?"TAP TO CAPTURE":"TAP TO RECORD"}</span></div></div>}
+        {capturedMedia&&capturedPreviewUrl&&<div className="fixed inset-0 z-[155] flex flex-col bg-[#02050b]"><div className="flex items-center justify-between px-5 py-4"><span className="text-xs font-black tracking-[.25em] text-cyan-300">PREVIEW YOUR STORY</span><button onClick={()=>{setCapturedMedia(null);URL.revokeObjectURL(capturedPreviewUrl);setCapturedPreviewUrl(null);setShowStoryComposer(true);}} className="rounded-full border border-white/20 px-4 py-2 text-sm text-white">Close</button></div><div className="flex min-h-0 flex-1 items-center justify-center p-3">{capturedMedia.type.startsWith("video/")?<video src={capturedPreviewUrl} controls playsInline className="max-h-full max-w-full rounded-2xl object-contain"/>:<img src={capturedPreviewUrl} alt="Captured story preview" className="max-h-full max-w-full rounded-2xl object-contain"/>}</div><div className="flex items-center justify-center gap-4 px-5 py-6"><button onClick={retakeCapturedMedia} className="rounded-full border border-white/20 px-6 py-3 text-sm font-bold text-white">Retake</button><button onClick={publishCapturedMedia} disabled={storyUploading} className="rounded-full bg-sky-500 px-8 py-3 text-sm font-black text-white disabled:opacity-50">{storyUploading?"Publishing…":"Share to Story"}</button></div></div>}
         {cameraError&&!cameraOpen&&<div className="fixed inset-x-4 bottom-24 z-[160] mx-auto max-w-md rounded-2xl border border-sky-300/30 bg-[#071321] p-4 text-sm text-sky-100 shadow-2xl"><div className="flex items-start justify-between gap-3"><p>{cameraError}</p><button onClick={()=>setCameraError("")} className="text-zinc-400">✕</button></div></div>}
         {activeStory&&<div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#02050b]/95 p-4 backdrop-blur-xl" onClick={()=>setActiveStory(null)}><article onClick={e=>e.stopPropagation()} className="relative flex min-h-[440px] w-full max-w-sm flex-col justify-between overflow-hidden rounded-[30px] border border-cyan-200/30 bg-[radial-gradient(ellipse_at_70%_5%,rgba(53,228,255,.25),transparent_50%),linear-gradient(160deg,#102847,#030811_75%)] p-5 shadow-[0_0_60px_rgba(0,119,255,.22)]"><div className="h-1 overflow-hidden rounded-full bg-white/15"><div className="h-full w-full bg-gradient-to-r from-sky-300 to-cyan-200"/></div><div className="mt-5 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-200/50 bg-sky-400/20 font-black text-cyan-100">{(members[activeStory.author_id]?.display_name||"M").slice(0,1).toUpperCase()}</div><div><p className="text-sm font-black">{members[activeStory.author_id]?.display_name||"District Member"}</p><p className="text-[10px] text-sky-200/70">{new Date(activeStory.created_at).toLocaleString()}</p></div><button onClick={()=>setActiveStory(null)} className="ml-auto rounded-full border border-white/20 px-3 py-1 text-sm">✕</button></div>{activeStory.media_url&&activeStory.media_type==="video"?<video src={activeStory.media_url} controls autoPlay playsInline className="my-6 max-h-[62vh] w-full rounded-2xl object-contain"/>:activeStory.media_url?<img src={activeStory.media_url} alt="Story" className="my-6 max-h-[62vh] w-full rounded-2xl object-contain"/>:null}{activeStory.body&&<p className="whitespace-pre-wrap break-words py-8 text-center text-2xl font-bold leading-relaxed">{activeStory.body}</p>}<p className="text-center text-[9px] font-black tracking-[.3em] text-cyan-200/65">THE MEMBERS DISTRICT</p></article></div>}
         {message&&<p role="status" className="mb-4 rounded-xl border border-sky-300/20 bg-sky-400/10 p-3 text-xs text-sky-100">{message}</p>}
