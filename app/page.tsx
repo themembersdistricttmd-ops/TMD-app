@@ -51,13 +51,15 @@ export default function Home() {
       return;
     }
     const postIds = (postRows || []).map(p => p.id);
-    const authorIds = Array.from(new Set([...(postRows || []).map(p => p.author_id), ...(storyRows || []).map(s => s.author_id), ...(commentRows || []).map(c => c.author_id)]));
-    const [{ data: profileRows }, { data: likesRows }, { data: commentRows }, { data: followsRows }] = await Promise.all([
-      authorIds.length ? db.from("member_profiles").select("user_id,username,display_name,avatar_url,bio").in("user_id", authorIds) : Promise.resolve({ data: [] as Member[] }),
+    const [{ data: likesRows }, { data: commentRows }, { data: followsRows }] = await Promise.all([
       postIds.length ? db.from("post_likes").select("post_id,user_id").in("post_id", postIds) : Promise.resolve({ data: [] as {post_id:string;user_id:string}[] }),
       postIds.length ? db.from("post_comments").select("id,post_id,author_id,body,created_at").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as Comment[] }),
       currentUser ? db.from("member_follows").select("followed_id").eq("follower_id", currentUser) : Promise.resolve({ data: [] as {followed_id:string}[] }),
     ]);
+    const authorIds = Array.from(new Set([...(postRows || []).map(p => p.author_id), ...(storyRows || []).map(s => s.author_id), ...(commentRows || []).map(c => c.author_id)]));
+    const { data: profileRows } = authorIds.length
+      ? await db.from("member_profiles").select("user_id,username,display_name,avatar_url,bio").in("user_id", authorIds)
+      : { data: [] as Member[] };
     const profileMap: Record<string, Member> = {};
     (profileRows || []).forEach(m => { profileMap[m.user_id] = m; });
     setMembers(profileMap);
