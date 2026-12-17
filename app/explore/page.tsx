@@ -44,6 +44,10 @@ export default function ExploreDistrictPage() {
     async function load() {
       try {
         const db = createClient();
+        if (!db) {
+          if (active) setNotice("The District preview is available. Connect Supabase in Vercel to load live artists, releases and events.");
+          return;
+        }
         const results = await Promise.all([
           db.from("artist_profiles").select("id,stage_name,bio,photo_url").eq("status", "active").order("created_at", { ascending: false }),
           db.from("events").select("id,title,description,location,event_date").eq("status", "published").order("event_date", { ascending: true }),
