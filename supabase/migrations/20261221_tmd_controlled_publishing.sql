@@ -113,6 +113,14 @@ drop policy if exists "TMD story uploads" on storage.objects;
 drop policy if exists "TMD story deletes" on storage.objects;
 drop policy if exists "Users can upload their own stories" on storage.objects;
 drop policy if exists "Users can delete their own stories" on storage.objects;
+drop policy if exists "Members upload their own TMD story media" on storage.objects;
+drop policy if exists "Members delete their own TMD story media" on storage.objects;
+
+-- Restore table privileges for trusted publishing roles; RLS above still limits who can act.
+grant select, insert, update, delete on public.artist_profiles, public.submissions, public.events, public.announcements, public.pop_ups, public.merch_items to authenticated;
+grant select on public.posts, public.post_likes, public.post_comments, public.story_items to anon, authenticated;
+grant select, insert, delete on public.post_likes, public.member_follows to authenticated;
+grant select, update on public.member_profiles to authenticated;
 
 -- Only the TMD owner manages the publishing catalog. Artist accounts may submit
 -- pending song/video entries for owner review; they cannot publish directly.
