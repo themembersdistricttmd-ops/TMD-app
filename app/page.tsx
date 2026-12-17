@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Member = { user_id: string; username: string | null; display_name: string; avatar_url: string | null; bio: string | null };
 type Post = { id: string; author_id: string; body: string; media_url: string | null; category: string; created_at: string };
-type Story = { id: string; author_id: string; body: string; created_at: string; expires_at: string };
+type Story = { id: string; author_id: string; body: string | null; media_url: string | null; media_type: string | null; created_at: string; expires_at: string };
 type Comment = { id: string; post_id: string; author_id: string; body: string; created_at: string };
 type FeedPost = Post & { member?: Member; likes: number; liked: boolean; comments: Comment[] };
 
@@ -23,6 +23,10 @@ export default function Home() {
   const [stories, setStories] = useState<Story[]>([]);
   const [draft, setDraft] = useState("");
   const [storyDraft, setStoryDraft] = useState("");
+  const [storyUploading, setStoryUploading] = useState(false);
+  const photoCaptureRef = useRef<HTMLInputElement>(null);
+  const videoCaptureRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentOpen, setCommentOpen] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,7 +43,7 @@ export default function Home() {
     const [{ data: auth }, { data: postRows, error: postError }, { data: storyRows }] = await Promise.all([
       db.auth.getUser(),
       db.from("posts").select("id,author_id,body,media_url,category,created_at").eq("status", "published").order("created_at", { ascending: false }).limit(40),
-      db.from("story_items").select("id,author_id,body,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(24),
+      db.from("story_items").select("id,author_id,body,media_url,media_type,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(24),
     ]);
     const currentUser = auth.user?.id || null;
     setUserId(currentUser);
@@ -91,15 +95,41 @@ export default function Home() {
     setPosting(false);
   }
 
-  async function publishStory() {
+  async function publishStory(file?: File) {
     const db = getDb();
     if (!db) { setMessage("Connect Supabase in the deployment settings before using member features."); return; }
     if (!userId) { window.location.href = "/join"; return; }
     const body = storyDraft.trim();
-    if (!body) return;
-    const { error } = await db.from("story_items").insert({ author_id: userId, body });
-    if (error) setMessage("Story couldn't be added. Apply the TMD social migration if it hasn't been run.");
+    if (!file && !body) return;
+    if (file && file.size > 50 * 1024 * 1024) { setMessage("Choose a photo or video smaller than 50 MB."); return; }
+    setStoryUploading(true); setMessage("");
+    let mediaUrl: string | null = null;
+    let mediaType: string | null = null;
+    if (file) {
+      const extension = file.name.split(".").pop()?.toLowerCase() || (file.type.startsWith("video/") ? "mp4" : "jpg");
+      const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await db.storage.from("tmd-stories").upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) {
+        setMessage("Media upload failed. Make sure the TMD Stories storage migration has been applied. " + uploadError.message);
+        setStoryUploading(false); return;
+      }
+      const { data } = db.storage.from("tmd-stories").getPublicUrl(path);
+      mediaUrl = data.publicUrl;
+      mediaType = file.type.startsWith("video/") ? "video" : "image";
+    }
+    const { error } = await db.from("story_items").insert({ author_id: userId, body: body || null, media_url: mediaUrl, media_type: mediaType });
+    if (error) setMessage("Story couldn't be published. " + error.message);
     else { setStoryDraft(""); await loadFeed(); }
+    setStoryUploading(false);
+  }
+
+  async function handleStoryFile(file?: File) {
+    if (!file) return;
+    await publishStory(file);
+    setShowStoryComposer(false);
+    if (photoCaptureRef.current) photoCaptureRef.current.value = "";
+    if (videoCaptureRef.current) videoCaptureRef.current.value = "";
+    if (galleryRef.current) galleryRef.current.value = "";
   }
 
   async function toggleLike(post: FeedPost) {
@@ -160,16 +190,16 @@ export default function Home() {
               <span className="grid h-9 w-9 place-items-center rounded-xl border border-sky-200/50 bg-sky-400/20 text-xl font-light text-sky-100 shadow-[0_0_18px_rgba(53,228,255,.25)]">+</span>
               <span><span className="block text-[11px] font-black text-white">Your signal</span><span className="mt-1 block text-[9px] leading-3 text-sky-100/65">Add to the District</span></span>
             </button>
-            {storyMembers.map(({id,member,stories:memberStories},index)=><button key={id} onClick={()=>setActiveStory(memberStories[0])} className="group relative flex h-[142px] w-[112px] shrink-0 flex-col justify-between overflow-hidden rounded-[22px] border border-sky-300/25 bg-[#09182a] p-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.08)]">
+            {storyMembers.map(({id,member,stories:memberStories},index)=><button key={id} onClick={()=>setActiveStory(memberStories[memberStories.length-1])} className="group relative flex h-[142px] w-[112px] shrink-0 flex-col justify-between overflow-hidden rounded-[22px] border border-sky-300/25 bg-[#09182a] p-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.08)]">
               <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(22,140,255,.28),transparent_65%)]" />
-              <span className="relative grid h-10 w-10 place-items-center rounded-2xl border border-cyan-200/60 bg-gradient-to-br from-sky-300/30 to-blue-700/30 text-base font-black text-cyan-100 shadow-[0_0_18px_rgba(53,228,255,.22)]">{member?.avatar_url?<img src={member.avatar_url} alt="" className="h-full w-full rounded-2xl object-cover"/>:(member?.display_name||"M").slice(0,1).toUpperCase()}</span>
+              <span className="relative grid h-10 w-10 place-items-center overflow-hidden rounded-2xl border border-cyan-200/60 bg-gradient-to-br from-sky-300/30 to-blue-700/30 text-base font-black text-cyan-100 shadow-[0_0_18px_rgba(53,228,255,.22)]">{memberStories[0]?.media_url?<img src={memberStories[0].media_url} alt="" className="h-full w-full object-cover"/>:member?.avatar_url?<img src={member.avatar_url} alt="" className="h-full w-full object-cover"/>:(member?.display_name||"M").slice(0,1).toUpperCase()}</span>
               <span className="relative min-w-0"><span className="block truncate text-[11px] font-black text-white">{member?.display_name||"District Member"}</span><span className="mt-1 block text-[9px] font-semibold tracking-wide text-sky-200/70">{String(memberStories.length).padStart(2,"0")} {memberStories.length===1?"STORY":"STORIES"}</span></span>
               <span className="absolute right-3 top-3 h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_9px_3px_rgba(53,228,255,.45)]" />
             </button>)}
           </div>
         </section>
-        {showStoryComposer&&<div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center"><div role="dialog" aria-modal="true" aria-label="Create a story" className="w-full max-w-md rounded-[28px] border border-sky-300/30 bg-[#071321] p-5 shadow-[0_0_55px_rgba(0,119,255,.22)]"><div className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.3em] text-cyan-300">YOUR DISTRICT SIGNAL</p><h3 className="mt-1 text-xl font-black">Share a story</h3></div><button onClick={()=>setShowStoryComposer(false)} aria-label="Close" className="rounded-full border border-white/15 px-3 py-1.5 text-zinc-300">✕</button></div><textarea value={storyDraft} onChange={e=>setStoryDraft(e.target.value)} maxLength={500} placeholder="What's happening in your world?" className="mt-5 min-h-28 w-full resize-none rounded-2xl border border-sky-300/20 bg-black/30 p-4 text-sm outline-none focus:border-sky-300/60"/><div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-zinc-500">Visible for 24 hours</span><button onClick={async()=>{await publishStory();setShowStoryComposer(false);}} disabled={!storyDraft.trim()} className="rounded-full border border-sky-200/40 bg-sky-500 px-5 py-2.5 text-xs font-black text-white shadow-[0_0_18px_rgba(22,140,255,.3)] disabled:opacity-40">Share story</button></div></div></div>}
-        {activeStory&&<div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#02050b]/95 p-4 backdrop-blur-xl" onClick={()=>setActiveStory(null)}><article onClick={e=>e.stopPropagation()} className="relative flex min-h-[440px] w-full max-w-sm flex-col justify-between overflow-hidden rounded-[30px] border border-cyan-200/30 bg-[radial-gradient(ellipse_at_70%_5%,rgba(53,228,255,.25),transparent_50%),linear-gradient(160deg,#102847,#030811_75%)] p-5 shadow-[0_0_60px_rgba(0,119,255,.22)]"><div className="h-1 overflow-hidden rounded-full bg-white/15"><div className="h-full w-full bg-gradient-to-r from-sky-300 to-cyan-200"/></div><div className="mt-5 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-200/50 bg-sky-400/20 font-black text-cyan-100">{(members[activeStory.author_id]?.display_name||"M").slice(0,1).toUpperCase()}</div><div><p className="text-sm font-black">{members[activeStory.author_id]?.display_name||"District Member"}</p><p className="text-[10px] text-sky-200/70">{new Date(activeStory.created_at).toLocaleString()}</p></div><button onClick={()=>setActiveStory(null)} className="ml-auto rounded-full border border-white/20 px-3 py-1 text-sm">✕</button></div><p className="whitespace-pre-wrap break-words py-12 text-center text-2xl font-bold leading-relaxed">{activeStory.body}</p><p className="text-center text-[9px] font-black tracking-[.3em] text-cyan-200/65">THE MEMBERS DISTRICT</p></article></div>}
+        {showStoryComposer&&<div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/80 p-3 backdrop-blur-md sm:items-center"><div role="dialog" aria-modal="true" aria-label="Create a story" className="w-full max-w-md rounded-[28px] border border-sky-300/30 bg-[#071321] p-5 shadow-[0_0_55px_rgba(0,119,255,.22)]"><div className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.3em] text-cyan-300">YOUR DISTRICT SIGNAL</p><h3 className="mt-1 text-xl font-black">Create your story</h3></div><button onClick={()=>setShowStoryComposer(false)} aria-label="Close" className="rounded-full border border-white/15 px-3 py-1.5 text-zinc-300">✕</button></div><input ref={photoCaptureRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><input ref={videoCaptureRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><input ref={galleryRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><div className="mt-5 grid grid-cols-3 gap-2"><button disabled={storyUploading} onClick={()=>photoCaptureRef.current?.click()} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">📷</span>Take photo</button><button disabled={storyUploading} onClick={()=>videoCaptureRef.current?.click()} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">🎥</span>Record video</button><button disabled={storyUploading} onClick={()=>galleryRef.current?.click()} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">▧</span>Gallery</button></div><p className="mt-3 text-center text-[10px] text-zinc-500">Camera access is requested by your device when you choose capture.</p><textarea value={storyDraft} onChange={e=>setStoryDraft(e.target.value)} maxLength={500} placeholder="Add a thought to your story…" className="mt-4 min-h-24 w-full resize-none rounded-2xl border border-sky-300/20 bg-black/30 p-4 text-sm outline-none focus:border-sky-300/60"/><div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-zinc-500">Visible for 24 hours</span><button onClick={async()=>{await publishStory();setShowStoryComposer(false);}} disabled={!storyDraft.trim()||storyUploading} className="rounded-full border border-sky-200/40 bg-sky-500 px-5 py-2.5 text-xs font-black text-white shadow-[0_0_18px_rgba(22,140,255,.3)] disabled:opacity-40">{storyUploading?"Publishing…":"Share text story"}</button></div></div></div>}
+        {activeStory&&<div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#02050b]/95 p-4 backdrop-blur-xl" onClick={()=>setActiveStory(null)}><article onClick={e=>e.stopPropagation()} className="relative flex min-h-[440px] w-full max-w-sm flex-col justify-between overflow-hidden rounded-[30px] border border-cyan-200/30 bg-[radial-gradient(ellipse_at_70%_5%,rgba(53,228,255,.25),transparent_50%),linear-gradient(160deg,#102847,#030811_75%)] p-5 shadow-[0_0_60px_rgba(0,119,255,.22)]"><div className="h-1 overflow-hidden rounded-full bg-white/15"><div className="h-full w-full bg-gradient-to-r from-sky-300 to-cyan-200"/></div><div className="mt-5 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-200/50 bg-sky-400/20 font-black text-cyan-100">{(members[activeStory.author_id]?.display_name||"M").slice(0,1).toUpperCase()}</div><div><p className="text-sm font-black">{members[activeStory.author_id]?.display_name||"District Member"}</p><p className="text-[10px] text-sky-200/70">{new Date(activeStory.created_at).toLocaleString()}</p></div><button onClick={()=>setActiveStory(null)} className="ml-auto rounded-full border border-white/20 px-3 py-1 text-sm">✕</button></div>{activeStory.media_url&&activeStory.media_type==="video"?<video src={activeStory.media_url} controls autoPlay playsInline className="my-6 max-h-[62vh] w-full rounded-2xl object-contain"/>:activeStory.media_url?<img src={activeStory.media_url} alt="Story" className="my-6 max-h-[62vh] w-full rounded-2xl object-contain"/>:null}{activeStory.body&&<p className="whitespace-pre-wrap break-words py-8 text-center text-2xl font-bold leading-relaxed">{activeStory.body}</p>}<p className="text-center text-[9px] font-black tracking-[.3em] text-cyan-200/65">THE MEMBERS DISTRICT</p></article></div>}
         {message&&<p role="status" className="mb-4 rounded-xl border border-sky-300/20 bg-sky-400/10 p-3 text-xs text-sky-100">{message}</p>}
         {loading?<div className="rounded-2xl border border-white/10 p-12 text-center text-sm text-zinc-500">Loading your feed…</div>:visiblePosts.length===0?<div className="rounded-2xl border border-dashed border-sky-400/25 bg-sky-400/[.035] p-10 text-center"><p className="text-lg font-black">Your feed is warming up.</p><p className="mt-2 text-sm leading-6 text-zinc-400">Follow artists and members, explore different interests, and the District will fill with real posts from the community.</p><Link href="/explore" className="mt-5 inline-flex rounded-full bg-sky-500 px-5 py-2.5 text-xs font-black text-white">Find your people</Link></div>:
         <div className="space-y-4">{visiblePosts.map(post=><article key={post.id} className="overflow-hidden rounded-2xl border border-sky-400/15 bg-[#091321]/90 shadow-[0_10px_40px_rgba(0,0,0,.28)]">
