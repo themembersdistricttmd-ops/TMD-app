@@ -153,7 +153,7 @@ for delete to authenticated using (
   and exists(select 1 from public.artist_profiles ap where ap.user_id=(select auth.uid()) and ap.status='active')
 );
 
-grant insert on public.submissions to authenticated;
+grant select, insert, update, delete on public.submissions to authenticated;
 
 -- Only the TMD owner manages the publishing catalog. Artist accounts may submit
 -- pending song/video entries for owner review; they cannot publish directly.
