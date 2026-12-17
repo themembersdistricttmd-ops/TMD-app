@@ -264,3 +264,112 @@ button:hover, a:hover { text-shadow: 0 0 13px rgba(54, 168, 255, .28); }
 @media (prefers-reduced-motion: reduce) {
   .tmd-bottom-nav, .tmd-bottom-nav-item { transition: none !important; }
 }
+
+
+/* TMD MIDNIGHT RELEASE — global surface + control normalization */
+:root {
+  color-scheme: dark;
+  --tmd-black: #03060b;
+  --tmd-night: #050a13;
+  --tmd-panel: rgba(8, 15, 28, .94);
+  --tmd-panel-raised: rgba(12, 23, 40, .98);
+  --tmd-line: rgba(54, 168, 255, .26);
+  --tmd-blue: #168cff;
+  --tmd-blue-bright: #42b4ff;
+  --tmd-cyan: #53e7ff;
+}
+html, body { background-color: #03060b !important; color: #f4f8ff !important; }
+body {
+  background-image:
+    radial-gradient(ellipse at 50% -15%, rgba(0, 119, 255, .22), transparent 48%),
+    radial-gradient(ellipse at 0% 60%, rgba(0, 72, 180, .13), transparent 34%),
+    linear-gradient(180deg, #03060b 0%, #07101e 55%, #03060b 100%) !important;
+}
+main, header, section, article, aside, [role="dialog"] {
+  border-color: rgba(67, 155, 255, .22);
+}
+[class*="bg-amber-"], [class*="bg-yellow-"], [class*="bg-orange-"],
+[class*="bg-red-"], [class*="bg-pink-"], [class*="bg-fuchsia-"],
+[class*="bg-violet-"], [class*="bg-purple-"], [class*="bg-indigo-"],
+[class*="bg-emerald-"], [class*="bg-green-"], [class*="bg-teal-"] {
+  background-color: rgba(15, 65, 120, .20) !important;
+}
+[class*="text-amber-"], [class*="text-yellow-"], [class*="text-orange-"],
+[class*="text-red-"], [class*="text-pink-"], [class*="text-fuchsia-"],
+[class*="text-violet-"], [class*="text-purple-"], [class*="text-indigo-"],
+[class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"] {
+  color: #69c7ff !important;
+}
+[class*="border-amber-"], [class*="border-yellow-"], [class*="border-orange-"],
+[class*="border-red-"], [class*="border-pink-"], [class*="border-fuchsia-"],
+[class*="border-violet-"], [class*="border-purple-"], [class*="border-indigo-"],
+[class*="border-emerald-"], [class*="border-green-"], [class*="border-teal-"] {
+  border-color: rgba(65, 165, 255, .34) !important;
+}
+/* Replace old warm/purple gradients with the District's electric-blue light. */
+[class*="from-amber-"], [class*="from-yellow-"], [class*="from-orange-"],
+[class*="from-red-"], [class*="from-pink-"], [class*="from-fuchsia-"],
+[class*="from-violet-"], [class*="from-purple-"], [class*="from-indigo-"],
+[class*="from-emerald-"], [class*="from-green-"], [class*="from-teal-"] {
+  --tw-gradient-from: rgba(24, 140, 255, .58) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgba(4, 10, 20, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+[class*="via-amber-"], [class*="via-yellow-"], [class*="via-orange-"],
+[class*="via-red-"], [class*="via-pink-"], [class*="via-fuchsia-"],
+[class*="via-violet-"], [class*="via-purple-"], [class*="via-indigo-"],
+[class*="via-emerald-"], [class*="via-green-"], [class*="via-teal-"] {
+  --tw-gradient-stops: var(--tw-gradient-from), rgba(8, 28, 55, .94) var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+}
+[class*="to-amber-"], [class*="to-yellow-"], [class*="to-orange-"],
+[class*="to-red-"], [class*="to-pink-"], [class*="to-fuchsia-"],
+[class*="to-violet-"], [class*="to-purple-"], [class*="to-indigo-"],
+[class*="to-emerald-"], [class*="to-green-"], [class*="to-teal-"] {
+  --tw-gradient-to: #050a13 var(--tw-gradient-to-position) !important;
+}
+/* Primary actions stay legible after white legacy buttons become midnight surfaces. */
+button[class*="bg-white"], a[class*="bg-white"],
+button[class*="bg-gradient-to"], a[class*="bg-gradient-to"] {
+  color: #ffffff !important;
+  border: 1px solid rgba(130, 207, 255, .42) !important;
+  background-color: #0878e8 !important;
+  background-image: linear-gradient(135deg, #28a7ff 0%, #0754c7 100%) !important;
+  box-shadow: 0 0 18px rgba(0, 132, 255, .24), inset 0 1px 0 rgba(255,255,255,.24);
+}
+button:not([class*="bg-"]), a:not([class*="bg-"]) { -webkit-tap-highlight-color: transparent; }
+.tmd-bottom-nav {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  min-height: 70px;
+  padding: 7px 8px;
+  border: 1px solid rgba(115, 190, 255, .38) !important;
+  border-radius: 23px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.025) 42%, rgba(2,8,18,.34)),
+    rgba(5, 15, 30, .66) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  backdrop-filter: blur(34px) saturate(190%);
+  box-shadow: 0 14px 38px rgba(0,0,0,.58), 0 0 30px rgba(0,119,255,.22),
+    inset 0 1px 0 rgba(255,255,255,.24), inset 0 -1px 0 rgba(76,170,255,.18);
+  overflow: hidden;
+  isolation: isolate;
+}
+.tmd-bottom-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(224,245,255,.85), rgba(54,168,255,.7), transparent);
+}
+.tmd-bottom-nav-item { position: relative; z-index: 1; color: rgba(215,231,250,.78) !important; }
+.tmd-bottom-nav-item.is-active { color: #8feaff !important; text-shadow: 0 0 14px rgba(53,228,255,.82); }
+.tmd-create-nav-item .tmd-create-nav-icon {
+  border: 1px solid rgba(190,232,255,.55);
+  background: linear-gradient(145deg, #37b6ff, #0865df 72%) !important;
+  box-shadow: 0 0 13px rgba(22,140,255,.72), 0 0 28px rgba(22,140,255,.34), inset 0 1px 0 rgba(255,255,255,.42);
+}
+@media (max-width: 380px) { .tmd-bottom-nav { inset-inline: 7px; } }
