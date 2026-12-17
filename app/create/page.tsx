@@ -10,7 +10,7 @@ export default function CreatePage(){
   if(!body.trim()){setNotice("Add something to your post first.");return;}
   setBusy(true);setNotice("");
   try{
-   const db=createClient(); const {data:{user}}=await db.auth.getUser();
+   const db=createClient(); if(!db) throw new Error("TMD is not connected to Supabase yet."); const {data:{user}}=await db.auth.getUser();
    if(!user){window.location.href="/join";return;}
    const {error}=await db.from("posts").insert({author_id:user.id,body:body.trim(),media_url:mediaUrl.trim()||null,category,status:"published"});
    if(error) throw error;
