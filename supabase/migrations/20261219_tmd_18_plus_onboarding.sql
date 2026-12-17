@@ -33,7 +33,7 @@ declare
   requested_birth_date date;
   requested_interests text[];
 begin
-  if coalesce(new.raw_user_meta_data ->> 'birth_date', '') !~ '^\\d{4}-\\d{2}-\\d{2}$' then
+  if coalesce(new.raw_user_meta_data ->> 'birth_date', '') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
     raise exception 'TMD membership is limited to people who are at least 18 years old.';
   end if;
 
