@@ -32,7 +32,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
   const [message, setMessage] = useState("");
-  const [activeStory, setActiveStory] = useState<{ id: string; author_id: string; body: string; created_at: string } | null>(null);
+  const [activeStory, setActiveStory] = useState<Story | null>(null);
   const [showStoryComposer, setShowStoryComposer] = useState(false);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
 
