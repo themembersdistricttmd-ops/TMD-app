@@ -96,7 +96,7 @@ export default function JoinPage() {
   const descriptions = [
     "Choose how people will recognize you around TMD.",
     "Secure your account. TMD membership is strictly 18+.",
-    "Tell us what you want to see in your feed.",
+    "Tell us what parts of the District interest you.",
     "A few important things before you join."
   ];
 
@@ -153,7 +153,7 @@ export default function JoinPage() {
               <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-sky-400" type="checkbox" checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)}/><span>I agree to the <Link className="text-sky-300 underline" href="/terms" target="_blank">Terms of Service</Link>.</span></label>
               <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-sky-400" type="checkbox" checked={acceptedPrivacy} onChange={e=>setAcceptedPrivacy(e.target.checked)}/><span>I have read the <Link className="text-sky-300 underline" href="/privacy" target="_blank">Privacy Notice</Link>.</span></label>
               <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-sky-400" type="checkbox" checked={acceptedGuidelines} onChange={e=>setAcceptedGuidelines(e.target.checked)}/><span>I agree to follow the <Link className="text-sky-300 underline" href="/community-guidelines" target="_blank">Community Guidelines</Link>.</span></label>
-              <p className="rounded-xl border border-sky-300/15 bg-sky-400/[.05] p-3 text-[11px] leading-5 text-slate-400">After registration, check your email to confirm your address. Your account may require email confirmation before you can post, follow or interact.</p>
+              <p className="rounded-xl border border-sky-300/15 bg-sky-400/[.05] p-3 text-[11px] leading-5 text-slate-400">After registration, confirm your email to activate your membership. Members can discover and interact with TMD content; publishing is reserved for TMD and its authorized artists.</p>
             </div>}
             <div className="mt-8 flex gap-3">
               {step > 0 && <button type="button" onClick={()=>{resetMessages();setStep(s=>s-1);}} className="rounded-2xl border border-white/10 px-5 py-3.5 text-sm font-bold text-slate-300">Back</button>}
