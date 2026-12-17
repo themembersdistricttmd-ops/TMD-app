@@ -32,6 +32,7 @@ export default function Home() {
 
   const loadFeed = useCallback(async () => {
     const db = getDb();
+    if (!db) { setMessage("The TMD feed is ready to display, but Supabase still needs to be connected in the deployment settings."); setLoading(false); return; }
     setLoading(true);
     const [{ data: auth }, { data: postRows, error: postError }, { data: storyRows }] = await Promise.all([
       db.auth.getUser(),
@@ -74,6 +75,7 @@ export default function Home() {
 
   async function publishPost() {
     const db = getDb();
+    if (!db) { setMessage("Connect Supabase in the deployment settings before using member features."); return; }
     if (!userId) { window.location.href = "/join"; return; }
     const body = draft.trim();
     if (!body || posting) return;
@@ -86,6 +88,7 @@ export default function Home() {
 
   async function publishStory() {
     const db = getDb();
+    if (!db) { setMessage("Connect Supabase in the deployment settings before using member features."); return; }
     if (!userId) { window.location.href = "/join"; return; }
     const body = storyDraft.trim();
     if (!body) return;
@@ -96,6 +99,7 @@ export default function Home() {
 
   async function toggleLike(post: FeedPost) {
     const db = getDb();
+    if (!db) { setMessage("Connect Supabase in the deployment settings before using member features."); return; }
     if (!userId) { window.location.href = "/join"; return; }
     const action = post.liked
       ? db.from("post_likes").delete().eq("post_id", post.id).eq("user_id", userId)
@@ -107,6 +111,7 @@ export default function Home() {
 
   async function addComment(postId: string) {
     const db = getDb();
+    if (!db) { setMessage("Connect Supabase in the deployment settings before using member features."); return; }
     if (!userId) { window.location.href = "/join"; return; }
     const body = (commentDrafts[postId] || "").trim();
     if (!body) return;
@@ -117,6 +122,7 @@ export default function Home() {
 
   async function toggleFollow(authorId: string) {
     const db = getDb();
+    if (!db) { setMessage("Connect Supabase in the deployment settings before using member features."); return; }
     if (!userId) { window.location.href = "/join"; return; }
     const { data: existing } = await db.from("member_follows").select("follower_id").eq("follower_id", userId).eq("followed_id", authorId).maybeSingle();
     const result = existing
