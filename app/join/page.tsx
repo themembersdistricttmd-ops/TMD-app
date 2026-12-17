@@ -4,31 +4,167 @@ import Link from "next/link";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+type Mode = "signup" | "login";
+const interestOptions = ["Music", "Artists & creators", "Local culture", "Events", "Fashion", "Sports", "Community", "Behind the scenes"];
+
+function is18OrOlder(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const birth = new Date(value + "T00:00:00");
+  if (Number.isNaN(birth.getTime()) || birth.toISOString().slice(0, 10) !== value) return false;
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const month = today.getMonth() - birth.getMonth();
+  if (month < 0 || (month === 0 && today.getDate() < birth.getDate())) age--;
+  return age >= 18;
+}
+
+const inputClass = "mt-2 w-full rounded-2xl border border-white/10 bg-[#050b16]/90 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-sky-400/70 focus:ring-2 focus:ring-sky-400/10";
+const labelClass = "block text-xs font-semibold tracking-wide text-slate-300";
+
 export default function JoinPage() {
-  const [mode, setMode] = useState<"signup" | "login">("signup");
-  const [name, setName] = useState("");
+  const [mode, setMode] = useState<Mode>("signup");
+  const [step, setStep] = useState(0);
+  const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [interests, setInterests] = useState<string[]>([]);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+  const [acceptedGuidelines, setAcceptedGuidelines] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  function resetMessages() { setError(""); setNotice(""); }
+  function toggleInterest(value: string) {
+    setInterests(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value]);
+  }
+  function nextStep() {
+    resetMessages();
+    if (step === 0 && (!displayName.trim() || !/^[a-zA-Z0-9_]{3,24}$/.test(username))) {
+      setError("Add your display name and a username with 3–24 letters, numbers or underscores."); return;
+    }
+    if (step === 1) {
+      if (!is18OrOlder(birthDate)) { setError("TMD is for adults 18 and older. You must be at least 18 to create an account."); return; }
+      if (!/^\S+@\S+\.\S+$/.test(email)) { setError("Enter a valid email address."); return; }
+      if (password.length < 8) { setError("Your password must be at least 8 characters."); return; }
+      if (password !== confirmPassword) { setError("Those passwords don't match."); return; }
+    }
+    if (step === 2 && interests.length === 0) { setError("Choose at least one interest so we can shape your District experience."); return; }
+    setStep(s => Math.min(3, s + 1));
+  }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setBusy(true); setNotice(""); setError("");
+    e.preventDefault(); resetMessages(); setBusy(true);
     try {
       const db = createClient();
-      if (!db) throw new Error("TMD sign-in is not active yet. Connect the Supabase URL and public key in Vercel first.");
-      if (mode === "signup") {
-        const { data, error } = await db.auth.signUp({ email, password, options: { data: { display_name: name.trim(), username: username.trim().toLowerCase() } } });
-        if (error) throw error;
-        setNotice(data.session ? "Your District account is ready. Welcome in." : "Check your email to confirm your account, then come back and sign in.");
-      } else {
+      if (!db) throw new Error("TMD account services are not connected yet. The site can display this page, but registration needs the Supabase public URL and key configured in Vercel.");
+      if (mode === "login") {
         const { error } = await db.auth.signInWithPassword({ email, password });
         if (error) throw error;
         window.location.href = "/";
+        return;
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "We couldn't complete that request."); }
-    finally { setBusy(false); }
+      if (!is18OrOlder(birthDate)) throw new Error("TMD membership is limited to people who are at least 18 years old.");
+      if (!acceptedTerms || !acceptedPrivacy || !acceptedGuidelines) throw new Error("Please review and accept the Terms, Privacy Notice and Community Guidelines.");
+      const { data, error } = await db.auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+        options: { data: {
+          display_name: displayName.trim(),
+          username: username.trim().toLowerCase(),
+          birth_date: birthDate,
+          interests,
+          accepted_terms: acceptedTerms,
+          accepted_privacy: acceptedPrivacy,
+          accepted_guidelines: acceptedGuidelines,
+        } }
+      });
+      if (error) throw error;
+      setNotice(data.session
+        ? "Your account has been created. Welcome to the District."
+        : "One last step: check your inbox for the TMD confirmation email. Confirm your email to activate your account.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We couldn't complete that request. Please try again.");
+    } finally { setBusy(false); }
   }
-  return <main className="tmd-app-shell min-h-screen px-4 py-10 text-white"><div className="mx-auto max-w-md"><Link href="/" className="text-sm text-zinc-400">← Back to the District</Link><div className="mt-10 rounded-3xl border border-white/10 bg-[#111426]/90 p-6 shadow-2xl shadow-black/30 sm:p-8"><p className="text-[10px] font-bold tracking-[.35em] text-violet-200">THE MEMBERS DISTRICT</p><h1 className="mt-3 text-3xl font-black">{mode === "signup" ? "Find your place." : "Welcome back."}</h1><p className="mt-2 text-sm leading-6 text-zinc-400">{mode === "signup" ? "Create your member account and be part of the first District chapter." : "Sign in to post, follow members and join the conversation."}</p><div className="mt-6 grid grid-cols-2 rounded-full border border-white/10 bg-black/20 p-1"><button type="button" onClick={()=>{setMode("signup");setError("");setNotice("");}} className={mode==="signup"?"rounded-full bg-violet-300 py-2 text-xs font-bold text-slate-950":"py-2 text-xs text-zinc-400"}>Create account</button><button type="button" onClick={()=>{setMode("login");setError("");setNotice("");}} className={mode==="login"?"rounded-full bg-violet-300 py-2 text-xs font-bold text-slate-950":"py-2 text-xs text-zinc-400"}>Sign in</button></div><form onSubmit={submit} className="mt-6 space-y-4">{mode==="signup"&&<><label className="block text-xs text-zinc-300">Display name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={60} autoComplete="name" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm outline-none focus:border-violet-300/60"/></label><label className="block text-xs text-zinc-300">Username<input value={username} onChange={e=>setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g,""))} required minLength={3} maxLength={24} autoComplete="username" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm outline-none focus:border-violet-300/60"/><span className="mt-1 block text-[10px] text-zinc-500">Letters, numbers and underscores.</span></label></>}<label className="block text-xs text-zinc-300">Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm outline-none focus:border-violet-300/60"/></label><label className="block text-xs text-zinc-300">Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode==="signup"?"new-password":"current-password"} className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm outline-none focus:border-violet-300/60"/></label><button disabled={busy} className="w-full rounded-full bg-gradient-to-r from-violet-300 to-fuchsia-300 px-5 py-3 text-sm font-black text-slate-950 disabled:opacity-50">{busy?"One moment…":mode==="signup"?"Join the District":"Sign in"}</button></form>{error&&<p role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-200">{error}</p>}{notice&&<p role="status" className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs text-emerald-200">{notice}</p>}<p className="mt-6 text-center text-[10px] leading-5 text-zinc-500">By joining, you agree to keep the District respectful. Artist publishing access is approved separately by TMD.</p></div></div></main>;
+
+  const titles = ["Build your identity", "Your account & age", "Make it your District", "Community commitments"];
+  const descriptions = [
+    "Choose how people will recognize you around TMD.",
+    "Secure your account. TMD membership is strictly 18+.",
+    "Tell us what you want to see in your feed.",
+    "A few important things before you join."
+  ];
+
+  return <main className="tmd-app-shell min-h-screen px-4 pb-28 pt-8 text-white sm:pt-12">
+    <div className="mx-auto max-w-xl">
+      <Link href="/" className="text-sm text-slate-400 transition hover:text-sky-300">← Back to TMD</Link>
+      <div className="mt-7 overflow-hidden rounded-[30px] border border-sky-300/15 bg-[radial-gradient(ellipse_at_80%_0%,rgba(0,132,255,.17),transparent_48%),linear-gradient(145deg,rgba(13,27,48,.97),rgba(3,7,14,.98))] shadow-[0_25px_90px_rgba(0,0,0,.55),0_0_45px_rgba(0,105,255,.08)]">
+        <div className="border-b border-white/10 px-6 pb-6 pt-7 sm:px-9">
+          <p className="text-[10px] font-black tracking-[.38em] text-sky-300">THE MEMBERS DISTRICT</p>
+          <div className="mt-3 flex items-end justify-between gap-3">
+            <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">{mode === "login" ? "Welcome back." : "Find your people."}</h1>
+              <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">{mode === "login" ? "Sign in and pick up where your District left off." : "More than music. Create your identity and step into the District."}</p>
+            </div>
+            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-sky-300/30 bg-sky-400/10 text-xl font-black text-sky-200 shadow-[0_0_25px_rgba(0,145,255,.18)] sm:flex">TMD</div>
+          </div>
+          <div className="mt-6 flex items-center gap-2">
+            <button type="button" onClick={() => {setMode("signup");setStep(0);resetMessages();}} className={`rounded-full px-4 py-2 text-xs font-bold ${mode === "signup" ? "bg-sky-300 text-slate-950" : "bg-white/5 text-slate-400"}`}>Create account</button>
+            <button type="button" onClick={() => {setMode("login");resetMessages();}} className={`rounded-full px-4 py-2 text-xs font-bold ${mode === "login" ? "bg-sky-300 text-slate-950" : "bg-white/5 text-slate-400"}`}>Sign in</button>
+            <span className="ml-auto text-[10px] font-bold tracking-widest text-slate-500">{mode === "signup" ? "18+ ONLY" : "MEMBER ACCESS"}</span>
+          </div>
+          {mode === "signup" && <div className="mt-7">
+            <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-[.18em] text-slate-500"><span>Registration</span><span>Step {step + 1} of 4</span></div>
+            <div className="grid grid-cols-4 gap-2">{titles.map((title, i) => <div key={title} className={`h-1.5 rounded-full ${i <= step ? "bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,.65)]" : "bg-white/10"}`} />)}</div>
+          </div>}
+        </div>
+
+        <form onSubmit={submit} className="px-6 py-7 sm:px-9">
+          {mode === "login" ? <div className="space-y-5">
+            <div><h2 className="text-xl font-bold">Sign in to your account</h2><p className="mt-1 text-xs text-slate-500">Use the email and password you registered with.</p></div>
+            <label className={labelClass}>Email address<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
+            <label className={labelClass}>Password<input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/></label>
+            <button disabled={busy} className="w-full rounded-2xl bg-gradient-to-r from-sky-300 to-blue-500 px-5 py-4 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(0,132,255,.22)] disabled:opacity-50">{busy ? "Signing in…" : "Enter the District"}</button>
+          </div> : <div>
+            <div className="mb-6"><p className="text-[10px] font-black tracking-[.22em] text-sky-300">STEP {step + 1}</p><h2 className="mt-2 text-2xl font-black">{titles[step]}</h2><p className="mt-1 text-sm text-slate-400">{descriptions[step]}</p></div>
+            {step === 0 && <div className="space-y-5">
+              <label className={labelClass}>Display name<input className={inputClass} value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} autoComplete="name" placeholder="What should we call you?"/></label>
+              <label className={labelClass}>Your username<div className="relative"><span className="absolute left-4 top-[26px] text-sky-300">@</span><input className={inputClass + " pl-9"} value={username} onChange={e=>setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g,"").slice(0,24))} minLength={3} maxLength={24} autoComplete="username" placeholder="yourname"/></div><span className="mt-2 block text-[11px] font-normal text-slate-500">3–24 characters. Letters, numbers and underscores. Your username is your District identity.</span></label>
+            </div>}
+            {step === 1 && <div className="space-y-5">
+              <div className="rounded-2xl border border-sky-300/20 bg-sky-400/[.07] p-4"><p className="text-sm font-bold text-sky-100">TMD is an 18+ community.</p><p className="mt-1 text-xs leading-5 text-slate-400">Enter your real date of birth. People under 18 cannot register. Your birth date is kept private and is not shown on your public profile.</p></div>
+              <label className={labelClass}>Date of birth<input className={inputClass + " [color-scheme:dark]"} type="date" required max={new Date().toISOString().slice(0,10)} value={birthDate} onChange={e=>setBirthDate(e.target.value)}/></label>
+              {birthDate && <p className={`text-xs ${is18OrOlder(birthDate) ? "text-emerald-300" : "text-amber-300"}`}>{is18OrOlder(birthDate) ? "Age requirement met." : "You must be at least 18 years old to join TMD."}</p>}
+              <label className={labelClass}>Email address<input className={inputClass} type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
+              <label className={labelClass}>Create a password<input className={inputClass} type="password" required minLength={8} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+              <label className={labelClass}>Confirm password<input className={inputClass} type="password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Enter it again"/></label>
+            </div>}
+            {step === 2 && <div>
+              <p className="mb-4 text-sm text-slate-300">Pick at least one. You can change your interests later.</p>
+              <div className="grid grid-cols-2 gap-3">{interestOptions.map(item => <button key={item} type="button" onClick={()=>toggleInterest(item)} className={`rounded-2xl border px-4 py-4 text-left text-sm font-semibold transition ${interests.includes(item) ? "border-sky-300/60 bg-sky-400/15 text-sky-100 shadow-[0_0_18px_rgba(0,145,255,.12)]" : "border-white/10 bg-white/[.025] text-slate-400 hover:border-white/20"}`}><span className="mr-2">{interests.includes(item) ? "✓" : "+"}</span>{item}</button>)}</div>
+              <p className="mt-4 text-xs text-slate-500">{interests.length} selected</p>
+            </div>}
+            {step === 3 && <div className="space-y-4">
+              <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><h3 className="text-sm font-bold">Your District. Your responsibility.</h3><p className="mt-2 text-xs leading-5 text-slate-400">Respect other members. No harassment, threats, hate, impersonation, or unlawful content. TMD may remove content or restrict accounts that violate its rules.</p></div>
+              <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-sky-400" type="checkbox" checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)}/><span>I agree to the <Link className="text-sky-300 underline" href="/terms" target="_blank">Terms of Service</Link>.</span></label>
+              <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-sky-400" type="checkbox" checked={acceptedPrivacy} onChange={e=>setAcceptedPrivacy(e.target.checked)}/><span>I have read the <Link className="text-sky-300 underline" href="/privacy" target="_blank">Privacy Notice</Link>.</span></label>
+              <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-sky-400" type="checkbox" checked={acceptedGuidelines} onChange={e=>setAcceptedGuidelines(e.target.checked)}/><span>I agree to follow the <Link className="text-sky-300 underline" href="/community-guidelines" target="_blank">Community Guidelines</Link>.</span></label>
+              <p className="rounded-xl border border-sky-300/15 bg-sky-400/[.05] p-3 text-[11px] leading-5 text-slate-400">After registration, check your email to confirm your address. Your account may require email confirmation before you can post, follow or interact.</p>
+            </div>}
+            <div className="mt-8 flex gap-3">
+              {step > 0 && <button type="button" onClick={()=>{resetMessages();setStep(s=>s-1);}} className="rounded-2xl border border-white/10 px-5 py-3.5 text-sm font-bold text-slate-300">Back</button>}
+              {step < 3 ? <button type="button" onClick={nextStep} className="flex-1 rounded-2xl bg-gradient-to-r from-sky-300 to-blue-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(0,132,255,.22)]">Continue <span aria-hidden="true">→</span></button> : <button type="submit" disabled={busy || !acceptedTerms || !acceptedPrivacy || !acceptedGuidelines} className="flex-1 rounded-2xl bg-gradient-to-r from-sky-300 to-blue-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(0,132,255,.22)] disabled:opacity-40">{busy ? "Creating your account…" : "Create my TMD account"}</button>}
+            </div>
+          </div>}
+          {error && <p role="alert" className="mt-5 rounded-2xl border border-red-400/20 bg-red-400/10 p-3 text-xs leading-5 text-red-200">{error}</p>}
+          {notice && <p role="status" className="mt-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs leading-5 text-emerald-200">{notice}</p>}
+        </form>
+      </div>
+      <p className="mx-auto mt-5 max-w-md text-center text-[10px] leading-5 text-slate-600">TMD — The Members District · Private beta · Membership is limited to adults 18 and older.</p>
+    </div>
+  </main>;
 }
