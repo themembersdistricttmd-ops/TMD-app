@@ -147,7 +147,7 @@ export default function Home() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#050a13]/90 px-4 py-4 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-3xl items-center justify-between">
           <div><p className="text-[10px] font-black tracking-[.32em] text-sky-300">THE MEMBERS DISTRICT</p><h1 className="mt-1 text-2xl font-black tracking-tight">For You</h1></div>
-          <Link href="/create" className="rounded-full border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-xs font-bold text-sky-200">＋ Create</Link>
+          <Link href="/create" className="rounded-full border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-xs font-bold text-sky-200">How you feeling?</Link>
         </div>
       </header>
       <div className="mx-auto max-w-3xl px-3 pb-32 pt-4 sm:px-5">
