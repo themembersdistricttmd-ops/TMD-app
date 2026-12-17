@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Member = { user_id: string; username: string | null; display_name: string; avatar_url: string | null; bio: string | null };
@@ -11,7 +11,12 @@ type Comment = { id: string; post_id: string; author_id: string; body: string; c
 type FeedPost = Post & { member?: Member; likes: number; liked: boolean; comments: Comment[] };
 
 export default function Home() {
-  const db = useMemo(() => createClient(), []);
+  // Initialize Supabase only in the browser, not during server prerender.
+  const dbRef = useRef<ReturnType<typeof createClient> | null>(null);
+  const getDb = useCallback(() => {
+    if (!dbRef.current) dbRef.current = createClient();
+    return dbRef.current;
+  }, []);
   const [userId, setUserId] = useState<string | null>(null);
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -26,6 +31,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<"for-you" | "following">("for-you");
 
   const loadFeed = useCallback(async () => {
+    const db = getDb();
     setLoading(true);
     const [{ data: auth }, { data: postRows, error: postError }, { data: storyRows }] = await Promise.all([
       db.auth.getUser(),
@@ -62,11 +68,12 @@ export default function Home() {
     })).filter(p => activeTab === "for-you" || (currentUser && (p.author_id === currentUser || followed.has(p.author_id)))));
     setStories(storyRows || []);
     setLoading(false);
-  }, [db, activeTab]);
+  }, [getDb, activeTab]);
 
   useEffect(() => { loadFeed(); }, [loadFeed]);
 
   async function publishPost() {
+    const db = getDb();
     if (!userId) { window.location.href = "/join"; return; }
     const body = draft.trim();
     if (!body || posting) return;
@@ -78,6 +85,7 @@ export default function Home() {
   }
 
   async function publishStory() {
+    const db = getDb();
     if (!userId) { window.location.href = "/join"; return; }
     const body = storyDraft.trim();
     if (!body) return;
@@ -87,6 +95,7 @@ export default function Home() {
   }
 
   async function toggleLike(post: FeedPost) {
+    const db = getDb();
     if (!userId) { window.location.href = "/join"; return; }
     const action = post.liked
       ? db.from("post_likes").delete().eq("post_id", post.id).eq("user_id", userId)
@@ -97,6 +106,7 @@ export default function Home() {
   }
 
   async function addComment(postId: string) {
+    const db = getDb();
     if (!userId) { window.location.href = "/join"; return; }
     const body = (commentDrafts[postId] || "").trim();
     if (!body) return;
@@ -106,6 +116,7 @@ export default function Home() {
   }
 
   async function toggleFollow(authorId: string) {
+    const db = getDb();
     if (!userId) { window.location.href = "/join"; return; }
     const { data: existing } = await db.from("member_follows").select("follower_id").eq("follower_id", userId).eq("followed_id", authorId).maybeSingle();
     const result = existing
