@@ -71,7 +71,7 @@ export default function Home() {
       likes: likes.filter(l => l.post_id === p.id).length,
       liked: likes.some(l => l.post_id === p.id && l.user_id === currentUser),
       comments: comments.filter(c => c.post_id === p.id).map(c => ({...c, member: profileMap[c.author_id]} as Comment)),
-    })).filter(p => activeTab === "for-you" || (currentUser && (p.author_id === currentUser || followed.has(p.author_id)))));
+    })));
     setStories(storyRows || []);
     setLoading(false);
   }, [getDb]);
