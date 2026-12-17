@@ -27,6 +27,14 @@ export default function Home() {
   const photoCaptureRef = useRef<HTMLInputElement>(null);
   const videoCaptureRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const cameraVideoRef = useRef<HTMLVideoElement>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraMode, setCameraMode] = useState<"photo" | "video">("photo");
+  const [recording, setRecording] = useState(false);
+  const [cameraError, setCameraError] = useState("");
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentOpen, setCommentOpen] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,6 +131,93 @@ export default function Home() {
     setStoryUploading(false);
   }
 
+  function stopCamera() {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") mediaRecorderRef.current.stop();
+    cameraStreamRef.current?.getTracks().forEach(track => track.stop());
+    cameraStreamRef.current = null;
+    if (cameraVideoRef.current) cameraVideoRef.current.srcObject = null;
+    setRecording(false);
+    setCameraOpen(false);
+  }
+
+  async function openCamera(mode: "photo" | "video") {
+    setCameraError("");
+    setCameraMode(mode);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError("Live camera isn't available in this browser. Try Safari on your iPhone or use Gallery.");
+      return;
+    }
+    try {
+      cameraStreamRef.current?.getTracks().forEach(track => track.stop());
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: mode === "video",
+      });
+      cameraStreamRef.current = stream;
+      setCameraOpen(true);
+      window.setTimeout(() => {
+        if (cameraVideoRef.current) {
+          cameraVideoRef.current.srcObject = stream;
+          cameraVideoRef.current.play().catch(() => {});
+        }
+      }, 50);
+    } catch {
+      setCameraError("TMD couldn't access your camera. Allow camera and microphone access in your browser settings, then try again.");
+    }
+  }
+
+  async function capturePhoto() {
+    const video = cameraVideoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError("Camera is still starting. Try again in a moment.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) { setCameraError("Couldn't capture this photo. Please try again."); return; }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(async blob => {
+      if (!blob) { setCameraError("Couldn't capture this photo. Please try again."); return; }
+      const file = new File([blob], `tmd-story-${Date.now()}.jpg`, { type: "image/jpeg" });
+      stopCamera();
+      setShowStoryComposer(false);
+      await publishStory(file);
+    }, "image/jpeg", 0.92);
+  }
+
+  function startVideoRecording() {
+    const stream = cameraStreamRef.current;
+    if (!stream) return;
+    try {
+      const preferredType = ["video/mp4;codecs=h264,aac", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = preferredType ? new MediaRecorder(stream, { mimeType: preferredType }) : new MediaRecorder(stream);
+      recordedChunksRef.current = [];
+      recorder.ondataavailable = event => { if (event.data.size) recordedChunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        const blob = new Blob(recordedChunksRef.current, { type: recorder.mimeType || "video/mp4" });
+        const extension = blob.type.includes("webm") ? "webm" : "mp4";
+        const file = new File([blob], `tmd-story-${Date.now()}.${extension}`, { type: blob.type || (extension === "webm" ? "video/webm" : "video/mp4") });
+        cameraStreamRef.current?.getTracks().forEach(track => track.stop());
+        cameraStreamRef.current = null;
+        setCameraOpen(false);
+        setRecording(false);
+        setShowStoryComposer(false);
+        await publishStory(file);
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setCameraError("Video recording isn't supported by this browser. Try Gallery or take a photo.");
+    }
+  }
+
+  function finishVideoRecording() {
+    if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+  }
+
   async function handleStoryFile(file?: File) {
     if (!file) return;
     await publishStory(file);
@@ -198,7 +293,9 @@ export default function Home() {
             </button>)}
           </div>
         </section>
-        {showStoryComposer&&<div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/80 p-3 backdrop-blur-md sm:items-center"><div role="dialog" aria-modal="true" aria-label="Create a story" className="w-full max-w-md rounded-[28px] border border-sky-300/30 bg-[#071321] p-5 shadow-[0_0_55px_rgba(0,119,255,.22)]"><div className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.3em] text-cyan-300">YOUR DISTRICT SIGNAL</p><h3 className="mt-1 text-xl font-black">Create your story</h3></div><button onClick={()=>setShowStoryComposer(false)} aria-label="Close" className="rounded-full border border-white/15 px-3 py-1.5 text-zinc-300">✕</button></div><input ref={photoCaptureRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><input ref={videoCaptureRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><input ref={galleryRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><div className="mt-5 grid grid-cols-3 gap-2"><button disabled={storyUploading} onClick={()=>photoCaptureRef.current?.click()} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">📷</span>Take photo</button><button disabled={storyUploading} onClick={()=>videoCaptureRef.current?.click()} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">🎥</span>Record video</button><button disabled={storyUploading} onClick={()=>galleryRef.current?.click()} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">▧</span>Gallery</button></div><p className="mt-3 text-center text-[10px] text-zinc-500">Camera access is requested by your device when you choose capture.</p><textarea value={storyDraft} onChange={e=>setStoryDraft(e.target.value)} maxLength={500} placeholder="Add a thought to your story…" className="mt-4 min-h-24 w-full resize-none rounded-2xl border border-sky-300/20 bg-black/30 p-4 text-sm outline-none focus:border-sky-300/60"/><div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-zinc-500">Visible for 24 hours</span><button onClick={async()=>{await publishStory();setShowStoryComposer(false);}} disabled={!storyDraft.trim()||storyUploading} className="rounded-full border border-sky-200/40 bg-sky-500 px-5 py-2.5 text-xs font-black text-white shadow-[0_0_18px_rgba(22,140,255,.3)] disabled:opacity-40">{storyUploading?"Publishing…":"Share text story"}</button></div></div></div>}
+        {showStoryComposer&&<div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/80 p-3 backdrop-blur-md sm:items-center"><div role="dialog" aria-modal="true" aria-label="Create a story" className="w-full max-w-md rounded-[28px] border border-sky-300/30 bg-[#071321] p-5 shadow-[0_0_55px_rgba(0,119,255,.22)]"><div className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.3em] text-cyan-300">YOUR DISTRICT SIGNAL</p><h3 className="mt-1 text-xl font-black">Create your story</h3></div><button onClick={()=>setShowStoryComposer(false)} aria-label="Close" className="rounded-full border border-white/15 px-3 py-1.5 text-zinc-300">✕</button></div><input ref={photoCaptureRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><input ref={videoCaptureRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><input ref={galleryRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>handleStoryFile(e.target.files?.[0])}/><div className="mt-5 grid grid-cols-3 gap-2"><button disabled={storyUploading} onClick={()=>openCamera("photo")} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">📷</span>Take photo</button><button disabled={storyUploading} onClick={()=>openCamera("video")} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">🎥</span>Record video</button><button disabled={storyUploading} onClick={()=>galleryRef.current?.click()} className="rounded-2xl border border-sky-300/30 bg-sky-400/10 p-3 text-center text-xs font-bold text-sky-100"><span className="mb-2 block text-2xl">▧</span>Gallery</button></div><p className="mt-3 text-center text-[10px] text-zinc-500">Open the live TMD camera, or choose existing media.</p><textarea value={storyDraft} onChange={e=>setStoryDraft(e.target.value)} maxLength={500} placeholder="Add a thought to your story…" className="mt-4 min-h-24 w-full resize-none rounded-2xl border border-sky-300/20 bg-black/30 p-4 text-sm outline-none focus:border-sky-300/60"/><div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-zinc-500">Visible for 24 hours</span><button onClick={async()=>{await publishStory();setShowStoryComposer(false);}} disabled={!storyDraft.trim()||storyUploading} className="rounded-full border border-sky-200/40 bg-sky-500 px-5 py-2.5 text-xs font-black text-white shadow-[0_0_18px_rgba(22,140,255,.3)] disabled:opacity-40">{storyUploading?"Publishing…":"Share text story"}</button></div></div></div>}
+        {cameraOpen&&<div className="fixed inset-0 z-[150] flex flex-col bg-black"><div className="flex items-center justify-between px-5 py-4"><span className="text-xs font-black tracking-[.25em] text-cyan-300">TMD CAMERA</span><button onClick={stopCamera} className="rounded-full border border-white/20 px-4 py-2 text-sm text-white">Close</button></div><div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#02050b]"><video ref={cameraVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" /><div className="pointer-events-none absolute inset-3 rounded-[28px] border border-cyan-200/25 shadow-[inset_0_0_35px_rgba(53,228,255,.08)]"/>{recording&&<span className="absolute left-6 top-6 flex items-center gap-2 rounded-full bg-black/60 px-3 py-2 text-xs font-bold text-white"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500"/>REC</span>}</div><div className="flex items-center justify-center gap-8 bg-black px-6 py-8"><button onClick={()=>{if(recording)finishVideoRecording();else if(cameraMode==="video")startVideoRecording();else capturePhoto();}} aria-label={recording?"Stop recording":cameraMode==="video"?"Start recording":"Take photo"} className={`grid h-[76px] w-[76px] place-items-center rounded-full border-[5px] ${recording?"border-red-400 bg-red-500/25":"border-white bg-white/10"} shadow-[0_0_28px_rgba(53,228,255,.22)]`}><span className={recording?"h-7 w-7 rounded-md bg-red-500":"h-14 w-14 rounded-full bg-white"}/></button><span className="absolute bottom-7 right-7 text-[10px] font-black tracking-[.2em] text-cyan-200">{cameraMode==="photo"?"PHOTO":"VIDEO"}</span></div></div>}
+        {cameraError&&!cameraOpen&&<div className="fixed inset-x-4 bottom-24 z-[160] mx-auto max-w-md rounded-2xl border border-sky-300/30 bg-[#071321] p-4 text-sm text-sky-100 shadow-2xl"><div className="flex items-start justify-between gap-3"><p>{cameraError}</p><button onClick={()=>setCameraError("")} className="text-zinc-400">✕</button></div></div>}
         {activeStory&&<div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#02050b]/95 p-4 backdrop-blur-xl" onClick={()=>setActiveStory(null)}><article onClick={e=>e.stopPropagation()} className="relative flex min-h-[440px] w-full max-w-sm flex-col justify-between overflow-hidden rounded-[30px] border border-cyan-200/30 bg-[radial-gradient(ellipse_at_70%_5%,rgba(53,228,255,.25),transparent_50%),linear-gradient(160deg,#102847,#030811_75%)] p-5 shadow-[0_0_60px_rgba(0,119,255,.22)]"><div className="h-1 overflow-hidden rounded-full bg-white/15"><div className="h-full w-full bg-gradient-to-r from-sky-300 to-cyan-200"/></div><div className="mt-5 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-200/50 bg-sky-400/20 font-black text-cyan-100">{(members[activeStory.author_id]?.display_name||"M").slice(0,1).toUpperCase()}</div><div><p className="text-sm font-black">{members[activeStory.author_id]?.display_name||"District Member"}</p><p className="text-[10px] text-sky-200/70">{new Date(activeStory.created_at).toLocaleString()}</p></div><button onClick={()=>setActiveStory(null)} className="ml-auto rounded-full border border-white/20 px-3 py-1 text-sm">✕</button></div>{activeStory.media_url&&activeStory.media_type==="video"?<video src={activeStory.media_url} controls autoPlay playsInline className="my-6 max-h-[62vh] w-full rounded-2xl object-contain"/>:activeStory.media_url?<img src={activeStory.media_url} alt="Story" className="my-6 max-h-[62vh] w-full rounded-2xl object-contain"/>:null}{activeStory.body&&<p className="whitespace-pre-wrap break-words py-8 text-center text-2xl font-bold leading-relaxed">{activeStory.body}</p>}<p className="text-center text-[9px] font-black tracking-[.3em] text-cyan-200/65">THE MEMBERS DISTRICT</p></article></div>}
         {message&&<p role="status" className="mb-4 rounded-xl border border-sky-300/20 bg-sky-400/10 p-3 text-xs text-sky-100">{message}</p>}
         {loading?<div className="rounded-2xl border border-white/10 p-12 text-center text-sm text-zinc-500">Loading your feed…</div>:visiblePosts.length===0?<div className="rounded-2xl border border-dashed border-sky-400/25 bg-sky-400/[.035] p-10 text-center"><p className="text-lg font-black">Your feed is warming up.</p><p className="mt-2 text-sm leading-6 text-zinc-400">Follow artists and members, explore different interests, and the District will fill with real posts from the community.</p><Link href="/explore" className="mt-5 inline-flex rounded-full bg-sky-500 px-5 py-2.5 text-xs font-black text-white">Find your people</Link></div>:
