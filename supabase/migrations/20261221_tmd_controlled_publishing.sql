@@ -122,5 +122,38 @@ grant select on public.posts, public.post_likes, public.post_comments, public.st
 grant select, insert, delete on public.post_likes, public.member_follows to authenticated;
 grant select, update on public.member_profiles to authenticated;
 
+
+-- Private artist-submission storage. Object paths are prefixed by the authenticated artist user ID.
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+values ('tmd-artist-submissions','tmd-artist-submissions',false,524288000,
+  array['audio/mpeg','audio/mp4','audio/wav','audio/x-wav','audio/aac','audio/flac','video/mp4','video/quicktime','video/webm'])
+on conflict (id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+
+drop policy if exists "TMD artists upload their own submissions" on storage.objects;
+create policy "TMD artists upload their own submissions" on storage.objects
+for insert to authenticated with check (
+  bucket_id='tmd-artist-submissions'
+  and (storage.foldername(name))[1]=(select auth.uid())::text
+  and exists(select 1 from public.artist_profiles ap where ap.user_id=(select auth.uid()) and ap.status='active')
+);
+drop policy if exists "TMD artists and owners read submission files" on storage.objects;
+create policy "TMD artists and owners read submission files" on storage.objects
+for select to authenticated using (
+  bucket_id='tmd-artist-submissions'
+  and (
+    (storage.foldername(name))[1]=(select auth.uid())::text
+    or (select public.is_tmd_admin())
+  )
+);
+drop policy if exists "TMD artists remove own unsubmitted files" on storage.objects;
+create policy "TMD artists remove own unsubmitted files" on storage.objects
+for delete to authenticated using (
+  bucket_id='tmd-artist-submissions'
+  and (storage.foldername(name))[1]=(select auth.uid())::text
+  and exists(select 1 from public.artist_profiles ap where ap.user_id=(select auth.uid()) and ap.status='active')
+);
+
+grant insert on public.submissions to authenticated;
+
 -- Only the TMD owner manages the publishing catalog. Artist accounts may submit
 -- pending song/video entries for owner review; they cannot publish directly.
