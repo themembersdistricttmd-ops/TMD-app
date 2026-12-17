@@ -329,7 +329,7 @@ export default function Home() {
             <span className="text-[9px] font-bold tracking-[.22em] text-zinc-500">{stories.length ? "MEMBER SIGNALS" : "YOUR DISTRICT"}</span>
           </div>
           <div className="flex gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button onClick={()=>setShowStoryComposer(true)} className="group relative flex h-[142px] w-[112px] shrink-0 flex-col justify-between overflow-hidden rounded-[22px] border border-sky-300/40 bg-[radial-gradient(ellipse_at_80%_0%,rgba(53,228,255,.28),transparent_52%),linear-gradient(145deg,#102a49,#050a13_75%)] p-3 text-left shadow-[0_0_24px_rgba(22,140,255,.12)]">
+            <button onClick={()=>openCamera("photo")} className="group relative flex h-[142px] w-[112px] shrink-0 flex-col justify-between overflow-hidden rounded-[22px] border border-sky-300/40 bg-[radial-gradient(ellipse_at_80%_0%,rgba(53,228,255,.28),transparent_52%),linear-gradient(145deg,#102a49,#050a13_75%)] p-3 text-left shadow-[0_0_24px_rgba(22,140,255,.12)]">
               <span className="absolute -right-5 -top-6 h-20 w-20 rounded-full border border-sky-300/20 shadow-[0_0_24px_rgba(53,228,255,.22)]" />
               <span className="grid h-9 w-9 place-items-center rounded-xl border border-sky-200/50 bg-sky-400/20 text-xl font-light text-sky-100 shadow-[0_0_18px_rgba(53,228,255,.25)]">+</span>
               <span><span className="block text-[11px] font-black text-white">Your signal</span><span className="mt-1 block text-[9px] leading-3 text-sky-100/65">Add to the District</span></span>
