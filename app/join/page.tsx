@@ -103,6 +103,33 @@ export default function JoinPage() {
   return <main className="tmd-app-shell min-h-screen px-4 pb-28 pt-8 text-white sm:pt-12">
     <div className="mx-auto max-w-xl">
       <Link href="/" className="text-sm text-slate-400 transition hover:text-sky-300">← Back to TMD</Link>
+
+      <section className="relative mt-6 overflow-hidden rounded-[30px] border border-sky-300/20 bg-[radial-gradient(ellipse_at_82%_8%,rgba(0,132,255,.25),transparent_42%),linear-gradient(145deg,#101f36,#050a13_72%)] px-6 py-9 shadow-[0_25px_90px_rgba(0,0,0,.5)] sm:px-9 sm:py-12">
+        <p className="text-[10px] font-black tracking-[.38em] text-sky-300">THE MEMBERS DISTRICT</p>
+        <h1 className="mt-5 max-w-lg text-4xl font-black leading-[1.04] tracking-tight sm:text-5xl">THERE'S A PLACE FOR YOU HERE.</h1>
+        <p className="mt-4 max-w-lg text-base leading-7 text-slate-300">Come for the culture. Stay for the connection. TMD brings artists, creators, tastemakers and culture lovers closer to the music, ideas, people and experiences moving things forward.</p>
+        <div className="mt-7 flex flex-wrap gap-2">
+          {["FIRST LOOKS", "LIMITED TMD PIECES", "REAL-WORLD EXPERIENCES", "YOUR PEOPLE"].map(item => <span key={item} className="rounded-full border border-sky-300/20 bg-sky-300/[.07] px-3 py-2 text-[9px] font-black tracking-[.14em] text-sky-100">{item}</span>)}
+        </div>
+        <p className="mt-8 text-sm font-bold text-white">Don't just watch what's next. Be part of it.</p>
+        <p className="mt-2 max-w-lg text-xs leading-6 text-slate-400">Discover what inspires you, connect with the culture and help shape a District that grows with its people.</p>
+      </section>
+
+      <section className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] font-black tracking-[.2em] text-sky-300">01 / DISCOVER</p><h2 className="mt-2 text-sm font-bold">Closer to the culture.</h2><p className="mt-1 text-xs leading-5 text-slate-400">Find music, creators, projects and stories worth knowing.</p></div>
+        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] font-black tracking-[.2em] text-sky-300">02 / EXPERIENCE</p><h2 className="mt-2 text-sm font-bold">Be part of the moment.</h2><p className="mt-1 text-xs leading-5 text-slate-400">Get closer to drops, events, opportunities and what's happening around TMD.</p></div>
+        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] font-black tracking-[.2em] text-sky-300">03 / BELONG</p><h2 className="mt-2 text-sm font-bold">Make it mean something.</h2><p className="mt-1 text-xs leading-5 text-slate-400">Build your identity, find your people and help write the next chapter.</p></div>
+      </section>
+
+      <section className="mt-4 overflow-hidden rounded-[24px] border border-sky-300/20 bg-[linear-gradient(120deg,rgba(14,39,66,.85),rgba(5,10,18,.96))] p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="text-[9px] font-black tracking-[.24em] text-sky-300">THE DISTRICT APPRECIATION SERIES</p><h2 className="mt-2 text-2xl font-black">ONE OF ONE. ONE AND DONE.</h2></div>
+          <span className="rounded-full border border-sky-300/20 px-3 py-1.5 text-[9px] font-bold tracking-widest text-sky-200">A TMD PROMISE IN THE MAKING</span>
+        </div>
+        <p className="mt-3 max-w-lg text-sm leading-6 text-slate-300">Imagine receiving a piece made in a run so limited it will never come back. TMD is building a quarterly appreciation series for eligible active paid members — surprise pieces created to celebrate the people who make the District what it is.</p>
+        <p className="mt-3 text-[11px] leading-5 text-slate-500">The quarterly gift program is planned but not active during beta. Paid membership, eligibility cutoffs and fulfillment details will be published before the first gift cycle.</p>
+      </section>
+
       <div className="mt-7 overflow-hidden rounded-[30px] border border-sky-300/15 bg-[radial-gradient(ellipse_at_80%_0%,rgba(0,132,255,.17),transparent_48%),linear-gradient(145deg,rgba(13,27,48,.97),rgba(3,7,14,.98))] shadow-[0_25px_90px_rgba(0,0,0,.55),0_0_45px_rgba(0,105,255,.08)]">
         <div className="border-b border-white/10 px-6 pb-6 pt-7 sm:px-9">
           <p className="text-[10px] font-black tracking-[.38em] text-sky-300">THE MEMBERS DISTRICT</p>

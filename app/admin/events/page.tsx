@@ -1,10 +1,13 @@
 export const dynamic = "force-dynamic";
 
+import { requireTmdAdmin } from "@/lib/supabase/require-admin";
+
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
 export default async function EventsPage() {
+  await requireTmdAdmin();
   const supabase = await createClient();
 
   async function manageEvent(formData: FormData) {

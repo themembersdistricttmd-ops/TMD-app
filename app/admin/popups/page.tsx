@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { requireTmdAdmin } from "@/lib/supabase/require-admin";
+
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -38,6 +40,7 @@ async function managePopup(formData: FormData) {
 }
 
 export default async function PopupsAdminPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await requireTmdAdmin();
   const db = await createClient();
   const { error: issue } = await searchParams;
   const { data: popups, error } = await db.from("pop_ups").select("*").order("created_at", { ascending: false });
