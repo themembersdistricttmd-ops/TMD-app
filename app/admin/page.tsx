@@ -1,12 +1,6 @@
 import Link from "next/link";
 import { requireTmdAdmin } from "@/lib/supabase/require-admin";
-
-const metrics = [
-  { label: "DISTRICT MEMBERS", value: "—", note: "Member analytics not connected", icon: "◎" },
-  { label: "ACTIVE ARTISTS", value: "—", note: "Roster reporting in progress", icon: "✳" },
-  { label: "CONTENT ENGAGEMENT", value: "—", note: "Plays and views not yet tracked", icon: "▶" },
-  { label: "DISTRICT REVENUE", value: "—", note: "Payment data not connected", icon: "$" },
-];
+import { createClient } from "@/lib/supabase/server";
 
 const operations = [
   { eyebrow: "TALENT", title: "Artist Applications", detail: "Review and approve incoming artists.", href: "/admin/applications", tag: "01" },
@@ -20,149 +14,90 @@ const operations = [
 ];
 
 function PanelTitle({ eyebrow, title, aside }: { eyebrow: string; title: string; aside?: string }) {
-  return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p className="text-[9px] font-extrabold tracking-[.24em] text-red-400">{eyebrow}</p>
-        <h2 className="mt-1 text-lg font-extrabold tracking-tight text-white sm:text-xl">{title}</h2>
-      </div>
-      {aside ? <span className="text-[9px] font-bold tracking-[.16em] text-zinc-500">{aside}</span> : null}
-    </div>
-  );
+  return <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[9px] font-extrabold tracking-[.24em] text-red-400">{eyebrow}</p><h2 className="mt-1 text-lg font-extrabold tracking-tight text-white sm:text-xl">{title}</h2></div>{aside ? <span className="text-[9px] font-bold tracking-[.16em] text-zinc-500">{aside}</span> : null}</div>;
 }
+
+function Metric({ label, value, note, icon }: { label: string; value: string | number; note: string; icon: string }) {
+  return <article className="relative min-h-[148px] overflow-hidden rounded-2xl border border-white/10 bg-[#101010] p-4 sm:p-5"><div className="absolute right-4 top-3 text-2xl font-light text-red-400/70">{icon}</div><p className="max-w-[75%] text-[9px] font-extrabold tracking-[.17em] text-zinc-500">{label}</p><p className="mt-5 text-4xl font-black tracking-tight text-white">{value}</p><p className="mt-2 text-[10px] leading-4 text-zinc-500">{note}</p></article>;
+}
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminDashboard() {
   await requireTmdAdmin();
+  const db = await createClient();
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+  const [
+    pageViews, events, artists, pendingApplications, pendingSubmissions,
+    episodes, publishedEvents, vipMembers, announcements,
+  ] = await Promise.all([
+    db.from("analytics_events").select("id", { count: "exact", head: true }).eq("event_type", "page_view").gte("created_at", since),
+    db.from("analytics_events").select("session_id,user_id,path,event_type,created_at").gte("created_at", since).limit(10000),
+    db.from("artist_profiles").select("id", { count: "exact", head: true }).eq("status", "active"),
+    db.from("artist_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("submissions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("series_episodes").select("id", { count: "exact", head: true }),
+    db.from("events").select("id", { count: "exact", head: true }).eq("status", "published"),
+    db.from("vip_members").select("id", { count: "exact", head: true }).eq("status", "active"),
+    db.from("announcements").select("id", { count: "exact", head: true }).eq("published", true),
+  ]);
+
+  const eventRows = events.data ?? [];
+  const sessions = new Set(eventRows.map((row) => row.session_id));
+  const signedInVisitors = new Set(eventRows.map((row) => row.user_id).filter(Boolean));
+  const paths = new Map<string, number>();
+  for (const row of eventRows) {
+    if (row.event_type === "page_view") paths.set(row.path, (paths.get(row.path) ?? 0) + 1);
+  }
+  const topPages = [...paths.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const dataErrors = [pageViews, events, artists, pendingApplications, pendingSubmissions, episodes, publishedEvents, vipMembers, announcements].filter((item) => item.error);
+  const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString("en-US");
 
   return (
     <main className="min-h-screen bg-[#070707] px-4 pb-12 pt-5 text-white sm:px-6 md:px-9 md:pt-8">
       <div className="mx-auto max-w-[1440px]">
         <header className="mb-7 flex items-center justify-between gap-3">
-          <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400 transition hover:text-white">
-            <span aria-hidden="true">←</span> Back to TMD
-          </Link>
-          <div className="inline-flex items-center gap-2 rounded-full border border-red-500/25 bg-red-500/[0.08] px-3 py-2 text-[9px] font-extrabold tracking-[.18em] text-red-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-red-400" /> CEO ACCESS
-          </div>
+          <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400 transition hover:text-white">← Back to TMD</Link>
+          <div className="inline-flex items-center gap-2 rounded-full border border-red-500/25 bg-red-500/[0.08] px-3 py-2 text-[9px] font-extrabold tracking-[.18em] text-red-300"><span className="h-1.5 w-1.5 rounded-full bg-red-400" /> CEO ACCESS</div>
         </header>
 
         <section className="relative mb-6 overflow-hidden rounded-[26px] border border-white/10 bg-[#101010] p-6 sm:p-8 lg:p-10">
           <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-red-600/[0.12] blur-[90px]" />
-          <div className="pointer-events-none absolute bottom-0 left-0 h-px w-full bg-gradient-to-r from-red-500 via-red-500/30 to-transparent" />
           <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-            <div className="max-w-3xl">
-              <div className="mb-4 flex items-center gap-2 text-[9px] font-black tracking-[.3em] text-red-400">
-                <span className="h-px w-7 bg-red-500" /> THE MEMBERS DISTRICT <span className="text-zinc-600">/</span> EXECUTIVE CONTROL ROOM
-              </div>
-              <h1 className="text-4xl font-black leading-[.98] tracking-[-.045em] sm:text-5xl lg:text-6xl">
-                The District<span className="text-red-500">.</span><br />
-                <span className="text-zinc-400">At a glance.</span>
-              </h1>
-              <p className="mt-5 max-w-xl text-sm leading-6 text-zinc-400">
-                Your executive view of the artists, audience, content, business and operations building TMD.
-              </p>
-            </div>
-            <div className="relative min-w-[210px] border-l border-red-500/60 pl-5">
-              <p className="text-[9px] font-bold tracking-[.22em] text-zinc-500">THE CEO DESK</p>
-              <p className="mt-2 text-2xl font-black tracking-tight">WAYNE35</p>
-              <p className="mt-1 text-[10px] font-semibold tracking-[.14em] text-zinc-500">FOUNDER · THE MEMBERS DISTRICT</p>
-              <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-[9px] font-bold tracking-[.12em] text-zinc-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> ANALYTICS SETUP IN PROGRESS
-              </div>
-            </div>
+            <div className="max-w-3xl"><div className="mb-4 flex items-center gap-2 text-[9px] font-black tracking-[.3em] text-red-400"><span className="h-px w-7 bg-red-500" /> THE MEMBERS DISTRICT <span className="text-zinc-600">/</span> EXECUTIVE CONTROL ROOM</div><h1 className="text-4xl font-black leading-[.98] tracking-[-.045em] sm:text-5xl lg:text-6xl">The District<span className="text-red-500">.</span><br/><span className="text-zinc-400">At a glance.</span></h1><p className="mt-5 max-w-xl text-sm leading-6 text-zinc-400">Your executive view of the artists, audience, content, business and operations building TMD.</p></div>
+            <div className="relative min-w-[210px] border-l border-red-500/60 pl-5"><p className="text-[9px] font-bold tracking-[.22em] text-zinc-500">THE CEO DESK</p><p className="mt-2 text-2xl font-black tracking-tight">WAYNE35</p><p className="mt-1 text-[10px] font-semibold tracking-[.14em] text-zinc-500">FOUNDER · THE MEMBERS DISTRICT</p><div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-[9px] font-bold tracking-[.12em] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> PAGEVIEW TRACKING ACTIVE</div></div>
           </div>
         </section>
 
-        <section className="mb-7">
-          <PanelTitle eyebrow="EXECUTIVE SNAPSHOT" title="Business overview" aside="LIVE DATA WILL APPEAR HERE AS TRACKING IS CONNECTED" />
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {metrics.map((metric) => (
-              <article key={metric.label} className="relative min-h-[148px] overflow-hidden rounded-2xl border border-white/10 bg-[#101010] p-4 sm:p-5">
-                <div className="absolute right-4 top-3 text-2xl font-light text-red-400/70">{metric.icon}</div>
-                <p className="max-w-[75%] text-[9px] font-extrabold tracking-[.17em] text-zinc-500">{metric.label}</p>
-                <p className="mt-5 text-4xl font-black tracking-tight text-white">{metric.value}</p>
-                <p className="mt-2 text-[10px] leading-4 text-zinc-500">{metric.note}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+        <section className="mb-7"><PanelTitle eyebrow="EXECUTIVE SNAPSHOT" title="Business overview" aside="LAST 30 DAYS · LIVE DATABASE COUNTS"/><div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Metric label="PAGE VIEWS" value={fmt(pageViews.count)} note="Recorded page views" icon="◎"/>
+          <Metric label="VISITOR SESSIONS" value={fmt(sessions.size)} note="Distinct analytics sessions" icon="⌁"/>
+          <Metric label="SIGNED-IN VISITORS" value={fmt(signedInVisitors.size)} note="Distinct signed-in accounts" icon="✳"/>
+          <Metric label="ACTIVE ARTISTS" value={fmt(artists.count)} note="Approved active artist profiles" icon="▶"/>
+        </div></section>
 
         <section className="mb-7 grid gap-4 xl:grid-cols-[1.55fr_1fr]">
-          <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6">
-            <PanelTitle eyebrow="AUDIENCE INTELLIGENCE" title="Growth & engagement" aside="ANALYTICS NOT YET CONNECTED" />
-            <div className="flex min-h-[205px] flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-black/20 px-5 py-8 text-center">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/[0.07] text-xl text-red-300">⌁</div>
-              <p className="text-sm font-bold text-zinc-200">Your audience story will live here.</p>
-              <p className="mt-2 max-w-md text-xs leading-5 text-zinc-500">Member growth, daily and monthly active users, retention, geographic reach and voluntary demographic insights will populate when analytics tracking is connected.</p>
-            </div>
+          <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6"><PanelTitle eyebrow="AUDIENCE INTELLIGENCE" title="Most visited destinations" aside="LAST 30 DAYS"/>
+            {topPages.length ? <div className="space-y-4">{topPages.map(([path,count])=><div key={path}><div className="mb-2 flex justify-between gap-3 text-xs"><span className="truncate font-semibold text-zinc-300">{path}</span><span className="font-bold tabular-nums text-white">{fmt(count)}</span></div><div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-red-500" style={{width:`${Math.max(4, count / Math.max(...topPages.map(x=>x[1])) * 100)}%`}}/></div></div>)}</div> : <div className="rounded-xl border border-dashed border-white/10 p-6 text-sm text-zinc-500">No page views have been recorded yet. Visit the public app to begin building the audience report.</div>}
+            <p className="mt-5 text-[10px] leading-4 text-zinc-600">Session counts are browser sessions, not verified unique people. Location and demographic reporting are not collected.</p>
           </article>
-
-          <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6">
-            <PanelTitle eyebrow="CONTENT PERFORMANCE" title="Music & The Series" />
-            <div className="space-y-3">
-              {[
-                ["MUSIC", "Streams, plays & video views"],
-                ["TMD: THE SERIES", "Episode views & watch time"],
-                ["ARTISTS", "Top-performing artist content"],
-              ].map(([name, detail]) => (
-                <div key={name} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-black/20 p-4">
-                  <div>
-                    <p className="text-[9px] font-extrabold tracking-[.17em] text-red-300">{name}</p>
-                    <p className="mt-1 text-xs text-zinc-400">{detail}</p>
-                  </div>
-                  <span className="shrink-0 rounded-full border border-white/10 px-2 py-1 text-[8px] font-bold tracking-wider text-zinc-500">PENDING</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-[10px] leading-4 text-zinc-600">No plays or views are being estimated or invented.</p>
+          <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6"><PanelTitle eyebrow="CONTENT PERFORMANCE" title="Music & The Series"/>
+            <div className="space-y-3">{[["MUSIC & VIDEO","Play tracking will activate when an in-app player is instrumented."],["TMD: THE SERIES",`${fmt(episodes.count)} episodes in production records`],["CONTENT EVENTS",`${fmt(eventRows.filter(x=>x.event_type!=="page_view").length)} non-pageview events recorded`]].map(([name,detail])=><div key={name} className="rounded-xl border border-white/[0.07] bg-black/20 p-4"><p className="text-[9px] font-extrabold tracking-[.17em] text-red-300">{name}</p><p className="mt-1 text-xs text-zinc-400">{detail}</p></div>)}</div>
           </article>
         </section>
 
         <section className="mb-7 grid gap-4 lg:grid-cols-2">
-          <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6">
-            <PanelTitle eyebrow="BUSINESS HEALTH" title="Revenue & membership" />
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-black/25 p-4">
-                <p className="text-[9px] font-bold tracking-[.15em] text-zinc-500">REVENUE</p>
-                <p className="mt-3 text-2xl font-black">Not connected</p>
-                <p className="mt-1 text-[10px] text-zinc-600">Payment reporting</p>
-              </div>
-              <div className="rounded-xl bg-black/25 p-4">
-                <p className="text-[9px] font-bold tracking-[.15em] text-zinc-500">MEMBERSHIP</p>
-                <p className="mt-3 text-2xl font-black">Not tracked</p>
-                <p className="mt-1 text-[10px] text-zinc-600">Free / VIP conversion</p>
-              </div>
-            </div>
+          <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6"><PanelTitle eyebrow="BUSINESS HEALTH" title="Membership & revenue"/>
+            <div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-black/25 p-4"><p className="text-[9px] font-bold tracking-[.15em] text-zinc-500">ACTIVE VIP RECORDS</p><p className="mt-3 text-3xl font-black">{fmt(vipMembers.count)}</p><p className="mt-1 text-[10px] text-zinc-600">Current VIP table</p></div><div className="rounded-xl bg-black/25 p-4"><p className="text-[9px] font-bold tracking-[.15em] text-zinc-500">REVENUE</p><p className="mt-3 text-xl font-black">Not connected</p><p className="mt-1 text-[10px] text-zinc-600">No payment ledger configured</p></div></div>
           </article>
-          <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6">
-            <PanelTitle eyebrow="CEO PRIORITIES" title="Operational pulse" />
-            <div className="flex min-h-[116px] flex-col justify-center rounded-xl border border-dashed border-white/10 bg-black/20 p-4">
-              <p className="text-sm font-bold text-zinc-200">One place to see what needs your attention.</p>
-              <p className="mt-2 text-xs leading-5 text-zinc-500">Pending artist reviews, content approvals, episode production, event readiness and outstanding clearances will be summarized here as operational reporting is wired in.</p>
-            </div>
+          <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6"><PanelTitle eyebrow="CEO PRIORITIES" title="Operational pulse"/>
+            <div className="grid grid-cols-2 gap-3">{[["PENDING APPLICATIONS",pendingApplications.count],["PENDING SUBMISSIONS",pendingSubmissions.count],["PUBLISHED EVENTS",publishedEvents.count],["PUBLISHED ANNOUNCEMENTS",announcements.count]].map(([label,value])=><div key={label} className="rounded-xl bg-black/25 p-4"><p className="text-[9px] font-bold tracking-[.12em] text-zinc-500">{label}</p><p className="mt-3 text-3xl font-black">{fmt(value as number | null)}</p></div>)}</div>
           </article>
         </section>
-
-        <section>
-          <PanelTitle eyebrow="EXECUTIVE TOOLS" title="Manage the District" aside="DIRECT ACCESS · 08 AREAS" />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {operations.map((item) => (
-              <Link key={item.href} href={item.href} className="group rounded-xl border border-white/10 bg-[#101010] p-4 transition hover:-translate-y-0.5 hover:border-red-500/40 hover:bg-[#151010]">
-                <div className="mb-5 flex items-center justify-between">
-                  <span className="text-[9px] font-black tracking-[.18em] text-red-300">{item.eyebrow}</span>
-                  <span className="text-[10px] font-bold text-zinc-600">{item.tag} <span className="text-red-400 transition group-hover:translate-x-1">↗</span></span>
-                </div>
-                <h3 className="text-sm font-extrabold text-white">{item.title}</h3>
-                <p className="mt-2 text-[11px] leading-5 text-zinc-500">{item.detail}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        <footer className="mt-8 flex flex-col gap-2 border-t border-white/[0.08] pt-5 text-[9px] font-semibold tracking-[.12em] text-zinc-600 sm:flex-row sm:items-center sm:justify-between">
-          <span>THE MEMBERS DISTRICT <span className="px-1 text-red-500">·</span> EXECUTIVE CONTROL ROOM</span>
-          <span>AUTHORIZED OWNER ACCESS</span>
-        </footer>
+        {dataErrors.length>0&&<p className="mb-5 rounded-xl border border-amber-500/20 bg-amber-500/[.06] p-3 text-xs text-amber-200">Some reporting queries could not load. Counts shown for those sources may be incomplete; check Supabase access policies.</p>}
+        <section><PanelTitle eyebrow="EXECUTIVE TOOLS" title="Manage the District" aside="DIRECT ACCESS · 08 AREAS"/><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{operations.map(item=><Link key={item.href} href={item.href} className="group rounded-xl border border-white/10 bg-[#101010] p-4 transition hover:-translate-y-0.5 hover:border-red-500/40 hover:bg-[#151010]"><div className="mb-5 flex items-center justify-between"><span className="text-[9px] font-black tracking-[.18em] text-red-300">{item.eyebrow}</span><span className="text-[10px] font-bold text-zinc-600">{item.tag} <span className="text-red-400">↗</span></span></div><h3 className="text-sm font-extrabold text-white">{item.title}</h3><p className="mt-2 text-[11px] leading-5 text-zinc-500">{item.detail}</p></Link>)}</div></section>
+        <footer className="mt-8 flex flex-col gap-2 border-t border-white/[0.08] pt-5 text-[9px] font-semibold tracking-[.12em] text-zinc-600 sm:flex-row sm:items-center sm:justify-between"><span>THE MEMBERS DISTRICT · EXECUTIVE CONTROL ROOM</span><span>AUTHORIZED OWNER ACCESS</span></footer>
       </div>
     </main>
   );
