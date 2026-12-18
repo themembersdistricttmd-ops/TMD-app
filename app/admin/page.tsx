@@ -10,6 +10,7 @@ const sections = [
   { title: "Gear & Drops", description: "Manage merchandise listings and checkout links.", href: "/admin/gear" },
   { title: "Announcements", description: "Publish official District updates.", href: "/admin/announcements" },
   { title: "VIP Members", description: "Manage VIP membership records.", href: "/admin/vip" },
+  { title: "TMD: The Series", description: "Manage seasons, episodes, cast, confessionals, production assets, and appearance clearances.", href: "/admin/series" },
 ];
 
 export default async function AdminDashboard() {
