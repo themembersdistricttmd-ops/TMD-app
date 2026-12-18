@@ -156,6 +156,7 @@ export default function JoinPage() {
             <label className={labelClass}>Email address<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
             <label className={labelClass}>Password<input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/></label>
             <button disabled={busy} className="w-full rounded-2xl bg-gradient-to-r from-sky-300 to-blue-500 px-5 py-4 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(0,132,255,.22)] disabled:opacity-50">{busy ? "Signing in…" : "Enter the District"}</button>
+            <div className="pt-2 text-center"><p className="text-xs text-slate-500">TMD team?</p><Link href="/admin/login" className="mt-1 inline-flex text-xs font-bold text-sky-300 underline-offset-4 hover:text-white hover:underline">Owner / Admin login</Link></div>
           </div> : <div>
             <div className="mb-6"><p className="text-[10px] font-black tracking-[.22em] text-sky-300">STEP {step + 1}</p><h2 className="mt-2 text-2xl font-black">{titles[step]}</h2><p className="mt-1 text-sm text-slate-400">{descriptions[step]}</p></div>
             {step === 0 && <div className="space-y-5">
