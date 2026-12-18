@@ -16,11 +16,11 @@ export async function GET(
 
   try {
     const db = await createClient();
+
+    // This narrowly scoped SECURITY DEFINER RPC returns only the storage path
+    // for a release whose status is approved; it does not expose submission rows.
     const { data: release, error } = await db
-      .from("submissions")
-      .select("file_url,submission_type")
-      .eq("id", id)
-      .eq("status", "approved")
+      .rpc("tmd_get_approved_release", { p_release_id: id })
       .maybeSingle();
 
     if (error || !release?.file_url) {
