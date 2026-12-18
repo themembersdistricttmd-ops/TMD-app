@@ -29,7 +29,7 @@ export async function GET(
 
     const { data, error: signingError } = await db.storage
       .from("tmd-artist-submissions")
-      .createSignedUrl(release.file_url, 60 * 5);
+      .createSignedUrl(release.file_url, 60 * 60);
 
     if (signingError || !data?.signedUrl) {
       return NextResponse.json({ error: "Media is temporarily unavailable." }, { status: 503 });
