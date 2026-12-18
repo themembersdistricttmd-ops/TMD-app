@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { requireTmdAdmin } from "@/lib/supabase/require-admin";
+
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -41,6 +43,7 @@ async function manageGear(formData: FormData) {
 }
 
 export default async function GearAdminPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await requireTmdAdmin();
   const db = await createClient();
   const { error: issue } = await searchParams;
   const { data: items, error } = await db.from("merch_items").select("*").order("created_at", { ascending: false });
