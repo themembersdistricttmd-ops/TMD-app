@@ -19,9 +19,13 @@ export async function GET(
 
     // This narrowly scoped SECURITY DEFINER RPC returns only the storage path
     // for a release whose status is approved; it does not expose submission rows.
-    const { data: release, error } = await db
+    const { data: releaseData, error } = await db
       .rpc("tmd_get_approved_release", { p_release_id: id })
       .maybeSingle();
+
+    // The generated Supabase client has no database type for this RPC yet.
+    // Narrow its response explicitly to the single row returned by maybeSingle().
+    const release = releaseData as { file_url: string } | null;
 
     if (error || !release?.file_url) {
       return NextResponse.json({ error: "Release not found." }, { status: 404 });
