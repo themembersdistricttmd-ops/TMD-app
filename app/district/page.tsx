@@ -1,44 +1,145 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+"use client";
 
-export default async function DistrictPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/join?next=/district");
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type Announcement = { id: string; title: string; body: string; created_at: string };
+type EventItem = { id: string; title: string; description: string | null; location: string | null; event_date: string | null };
+type PopupItem = { id: string; title: string; description: string | null; location: string | null; event_date: string | null; image_url: string | null };
+type DropItem = { id: string; title: string; description: string | null; price: number | null; image_url: string | null; product_url: string | null };
+
+const panel = "rounded-[24px] border border-sky-300/15 bg-[#081321]/85 shadow-[0_18px_55px_rgba(0,0,0,.22)]";
+const eyebrow = "text-[9px] font-black tracking-[.28em] text-sky-300";
+
+function formatDate(value: string | null) {
+  if (!value) return "Date to be announced";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Date to be announced" : date.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+export default function DistrictPage() {
+  const [email, setEmail] = useState("");
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [popups, setPopups] = useState<PopupItem[]>([]);
+  const [drops, setDrops] = useState<DropItem[]>([]);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [interested, setInterested] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState("");
+
+  const loadDistrict = useCallback(async () => {
+    const db = createClient();
+    if (!db) {
+      setNotice("The District preview is available, but live listings need the Supabase connection.");
+      setLoading(false);
+      return;
+    }
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) {
+      window.location.href = "/join?next=/district";
+      return;
+    }
+    setEmail(user.email || "");
+    try {
+      const [announcementResult, eventResult, popupResult, dropResult] = await Promise.all([
+        db.from("announcements").select("id,title,body,created_at").eq("published", true).order("created_at", { ascending: false }).limit(8),
+        db.from("events").select("id,title,description,location,event_date").eq("status", "published").order("event_date", { ascending: true }).limit(8),
+        db.from("pop_ups").select("id,title,description,location,event_date,image_url").eq("status", "published").order("event_date", { ascending: true }).limit(8),
+        db.from("merch_items").select("id,title,description,price,image_url,product_url").eq("status", "published").order("created_at", { ascending: false }).limit(8),
+      ]);
+      if (announcementResult.error || eventResult.error) throw announcementResult.error || eventResult.error;
+      setAnnouncements(announcementResult.data || []);
+      setEvents(eventResult.data || []);
+      setPopups(popupResult.data || []);
+      setDrops(dropResult.data || []);
+      if (popupResult.error || dropResult.error) setNotice("Some District shelves are waiting for the latest database setup. Published announcements and events are still available.");
+    } catch {
+      setNotice("We couldn't load the live District listings. Please refresh in a moment.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      setSaved(JSON.parse(localStorage.getItem("tmd:district:saved") || "[]"));
+      setInterested(JSON.parse(localStorage.getItem("tmd:district:interested") || "[]"));
+    } catch { /* Ignore unavailable local preferences. */ }
+    loadDistrict();
+  }, [loadDistrict]);
+
+  function toggleList(id: string, kind: "saved" | "interested") {
+    const setter = kind === "saved" ? setSaved : setInterested;
+    const key = kind === "saved" ? "tmd:district:saved" : "tmd:district:interested";
+    setter(current => {
+      const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id];
+      try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* The page remains usable without local storage. */ }
+      return next;
+    });
+  }
 
   return (
-    <main className="tmd-app-shell min-h-screen px-4 pb-32 pt-8 text-white">
+    <main className="tmd-app-shell min-h-screen px-4 pb-32 pt-6 text-white sm:px-6">
       <div className="mx-auto max-w-5xl">
         <header className="flex items-center justify-between border-b border-white/10 pb-5">
-          <Link href="/" className="text-sm font-bold text-zinc-300">← TMD Home</Link>
-          <span className="rounded-full border border-sky-300/25 bg-sky-400/10 px-3 py-1.5 text-[9px] font-black tracking-[.2em] text-sky-200">THE MEMBERS DISTRICT</span>
+          <Link href="/" className="text-sm font-black tracking-[.2em] text-white">TMD <span className="text-sky-300">/ DISTRICT</span></Link>
+          <div className="flex items-center gap-2">
+            <span className="hidden rounded-full border border-sky-300/20 bg-sky-400/5 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-sky-100 sm:inline">THE MEMBERS DISTRICT</span>
+            <Link href="/profile" className="rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-zinc-200">Profile</Link>
+          </div>
         </header>
-        <section className="relative mt-8 overflow-hidden rounded-[30px] border border-sky-300/20 bg-[radial-gradient(ellipse_at_85%_10%,rgba(22,140,255,.22),transparent_42%),linear-gradient(135deg,#0b1b30,#050a12_72%)] px-6 py-10 sm:px-10 sm:py-14">
-          <p className="text-[10px] font-black tracking-[.38em] text-sky-300">WELCOME INSIDE</p>
-          <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight sm:text-6xl">YOUR DISTRICT.<br/><span className="text-sky-300">YOUR ACCESS.</span></h1>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300">This is the exclusive District experience: a home for special drops, early access, opportunities, events, and connections belonging to The Members District.</p>
-          <p className="mt-5 text-xs text-sky-100/70">Signed in as {user.email}</p>
-        </section>
-        <section className="mt-9">
-          <p className="text-[10px] font-black tracking-[.32em] text-sky-300/80">INSIDE YOUR DISTRICT</p>
-          <h2 className="mt-2 text-2xl font-black sm:text-3xl">Access that means something.</h2>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <article className="rounded-[24px] border border-sky-300/15 bg-[#091321]/90 p-6"><p className="text-2xl text-sky-200">✦</p><h3 className="mt-4 text-xl font-black">Exclusive drops</h3><p className="mt-2 text-sm leading-6 text-zinc-400">First access to selected music, creative releases, merchandise, and announcements reserved for The Members District.</p></article>
-            <article className="rounded-[24px] border border-sky-300/15 bg-[#091321]/90 p-6"><p className="text-2xl text-sky-200">⌁</p><h3 className="mt-4 text-xl font-black">Real opportunities</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Discover calls for collaborators, creators, event participation, and culture-building projects.</p></article>
-            <article className="rounded-[24px] border border-sky-300/15 bg-[#091321]/90 p-6"><p className="text-2xl text-sky-200">◎</p><h3 className="mt-4 text-xl font-black">Events & experiences</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Get access to pop-ups, showcases, live experiences, and District gatherings.</p></article>
-            <article className="rounded-[24px] border border-sky-300/15 bg-[#091321]/90 p-6"><p className="text-2xl text-sky-200">＋</p><h3 className="mt-4 text-xl font-black">Build together</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Connect with artists, makers, and people building culture across TMD.</p></article>
+
+        <section className="relative mt-6 overflow-hidden rounded-[30px] border border-sky-300/20 bg-[radial-gradient(ellipse_at_85%_5%,rgba(0,150,255,.25),transparent_42%),radial-gradient(ellipse_at_5%_100%,rgba(59,130,246,.12),transparent_45%),linear-gradient(135deg,#0b1728,#05080e_72%)] px-6 py-9 sm:px-10 sm:py-12">
+          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border border-sky-200/10" />
+          <div className="relative">
+            <p className={eyebrow}>YOUR PLACE. YOUR PEOPLE. YOUR ACCESS.</p>
+            <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight sm:text-6xl">WELCOME TO<br/><span className="text-sky-300">THE DISTRICT.</span></h1>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">This is where members get closer to the culture: first looks, limited drops, real opportunities, experiences, and projects worth building together.</p>
+            <p className="mt-5 text-[11px] text-sky-100/65">Signed in{email ? ` as ${email}` : ""}</p>
+            <div className="mt-7 flex flex-wrap gap-2">
+              <a href="#drops" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">See exclusive drops</a>
+              <a href="#experiences" className="rounded-full border border-white/20 bg-white/[.04] px-5 py-3 text-xs font-bold text-white">Explore experiences</a>
+            </div>
           </div>
         </section>
-        <section className="mt-8 rounded-[24px] border border-sky-300/20 bg-sky-400/[.045] p-6">
-          <p className="text-[10px] font-black tracking-[.3em] text-sky-300">DISTRICT MEMBERSHIP</p>
-          <h2 className="mt-2 text-2xl font-black">$4.99 monthly</h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-400">The planned monthly price for the exclusive District experience. Subscription checkout and access verification are not active in this beta preview yet.</p>
+
+        <section className="mt-7 grid gap-3 sm:grid-cols-2">
+          <a href="#drops" className={panel + " group p-5 transition hover:border-sky-300/35"}><p className="text-2xl text-sky-200">✦</p><h2 className="mt-3 text-lg font-black">Exclusive drops</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Limited gear, selected releases, and first access to what is next.</p><span className="mt-4 inline-block text-xs font-bold text-sky-200">Explore drops ↗</span></a>
+          <a href="#opportunities" className={panel + " group p-5 transition hover:border-sky-300/35"}><p className="text-2xl text-sky-200">⌁</p><h2 className="mt-3 text-lg font-black">Opportunities</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Find calls for collaborators, creators, and people ready to contribute.</p><span className="mt-4 inline-block text-xs font-bold text-sky-200">See opportunities ↗</span></a>
+          <a href="#experiences" className={panel + " group p-5 transition hover:border-sky-300/35"}><p className="text-2xl text-sky-200">◎</p><h2 className="mt-3 text-lg font-black">Events & experiences</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Pop-ups, showcases, meetups, and moments beyond the screen.</p><span className="mt-4 inline-block text-xs font-bold text-sky-200">Find experiences ↗</span></a>
+          <a href="#community" className={panel + " group p-5 transition hover:border-sky-300/35"}><p className="text-2xl text-sky-200">＋</p><h2 className="mt-3 text-lg font-black">Community projects</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Discover District announcements and ways to build something together.</p><span className="mt-4 inline-block text-xs font-bold text-sky-200">Get involved ↗</span></a>
         </section>
-        <section className="mt-8 flex flex-col justify-between gap-4 rounded-[24px] border border-sky-300/15 bg-sky-400/[.045] p-5 sm:flex-row sm:items-center sm:p-6">
-          <div><p className="text-[10px] font-black tracking-[.3em] text-sky-300">KEEP EXPLORING</p><h2 className="mt-2 text-lg font-black">The District is yours to discover.</h2><p className="mt-1 text-sm text-zinc-400">Find the artists and culture shaping TMD.</p></div>
-          <Link href="/explore" className="shrink-0 rounded-full bg-sky-400 px-5 py-3 text-center text-xs font-black text-[#04101c]">Explore TMD</Link>
+
+        <section id="drops" className="mt-10 scroll-mt-24">
+          <div className="flex items-end justify-between gap-3"><div><p className={eyebrow}>FIRST ACCESS</p><h2 className="mt-2 text-2xl font-black">Exclusive drops</h2></div><span className="text-[10px] text-zinc-500">TMD selected</span></div>
+          {loading ? <p className="mt-4 text-sm text-zinc-500">Loading District drops…</p> : drops.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{drops.map(drop => <article key={drop.id} className={panel + " overflow-hidden"}>{drop.image_url && <img src={drop.image_url} alt="" className="h-40 w-full object-cover"/>}<div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-black">{drop.title}</h3>{drop.price != null && <span className="text-sm font-bold text-sky-200">${Number(drop.price).toFixed(2)}</span>}</div>{drop.description && <p className="mt-2 text-sm leading-6 text-zinc-400">{drop.description}</p>}<div className="mt-4 flex flex-wrap gap-2"><button onClick={() => toggleList(drop.id, "saved")} className="rounded-full border border-sky-300/25 px-4 py-2 text-xs font-bold text-sky-100">{saved.includes(drop.id) ? "Saved ✓" : "Save drop"}</button>{drop.product_url && <a href={drop.product_url} target="_blank" rel="noreferrer" className="rounded-full bg-sky-300 px-4 py-2 text-xs font-black text-[#03101b]">View drop ↗</a>}</div></div></article>)}</div> : <div className={panel + " mt-4 p-5"}><p className="text-sm text-zinc-300">No drops have been published yet.</p><p className="mt-1 text-xs text-zinc-500">New District releases and gear will appear here when TMD publishes them.</p></div>}
         </section>
+
+        <section id="opportunities" className="mt-10 scroll-mt-24">
+          <p className={eyebrow}>MAKE YOUR MOVE</p><h2 className="mt-2 text-2xl font-black">Opportunities</h2>
+          <div className={panel + " mt-4 p-5 sm:p-6"}><div className="flex items-start gap-4"><span className="text-2xl text-sky-200">⌁</span><div><h3 className="font-black">Bring something to the District.</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Creator calls, collaborations, and participation opportunities will be posted here as TMD opens them. No listings are being advertised until they are officially published.</p><Link href="/apply" className="mt-4 inline-flex rounded-full border border-sky-300/25 px-4 py-2.5 text-xs font-bold text-sky-100">Apply to join TMD ↗</Link></div></div></div>
+        </section>
+
+        <section id="experiences" className="mt-10 scroll-mt-24">
+          <p className={eyebrow}>GET OUT IN THE WORLD</p><h2 className="mt-2 text-2xl font-black">Events & experiences</h2>
+          {loading ? <p className="mt-4 text-sm text-zinc-500">Loading experiences…</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[...events.map(event => ({...event, kind:"EVENT" as const})), ...popups.map(popup => ({...popup, kind:"POP-UP" as const}))].map(item => <article key={item.kind + item.id} className={panel + " overflow-hidden"}>{item.kind === "POP-UP" && item.image_url && <img src={item.image_url} alt="" className="h-40 w-full object-cover"/>}<div className="p-5"><p className={eyebrow}>{item.kind}</p><h3 className="mt-2 text-lg font-black">{item.title}</h3>{item.description && <p className="mt-2 text-sm leading-6 text-zinc-400">{item.description}</p>}<p className="mt-3 text-xs text-sky-100/80">{formatDate(item.event_date)}{item.location ? " · " + item.location : ""}</p><button onClick={() => toggleList(item.id, "interested")} className="mt-4 rounded-full border border-sky-300/25 px-4 py-2 text-xs font-bold text-sky-100">{interested.includes(item.id) ? "Interested ✓" : "I'm interested"}</button></div></article>)}
+            {!events.length && !popups.length && <div className={panel + " p-5 sm:col-span-2"}><p className="text-sm text-zinc-300">No events or pop-ups have been announced yet.</p><p className="mt-1 text-xs text-zinc-500">Published experiences will show up here.</p></div>}
+          </div>}
+        </section>
+
+        <section id="community" className="mt-10 scroll-mt-24">
+          <p className={eyebrow}>WHAT'S HAPPENING INSIDE</p><h2 className="mt-2 text-2xl font-black">District announcements</h2>
+          {loading ? <p className="mt-4 text-sm text-zinc-500">Loading announcements…</p> : announcements.length ? <div className="mt-4 space-y-3">{announcements.map(item => <article key={item.id} className={panel + " p-5"}><p className={eyebrow}>TMD UPDATE · {formatDate(item.created_at)}</p><h3 className="mt-2 text-lg font-black">{item.title}</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{item.body}</p></article>)}</div> : <div className={panel + " mt-4 p-5"}><p className="text-sm text-zinc-300">No District announcements yet.</p><p className="mt-1 text-xs text-zinc-500">Official updates and community project calls will appear here.</p></div>}
+        </section>
+
+        <section className={panel + " mt-10 p-5 sm:p-7"}>
+          <p className={eyebrow}>THE MEMBERS DISTRICT</p><h2 className="mt-2 text-xl font-black">Belonging means being part of what comes next.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">This beta shows published TMD listings only. Saving a drop and marking interest are currently stored on this device; checkout, paid membership verification, and RSVP registration are not activated yet.</p>
+          <div className="mt-5 flex flex-wrap gap-2"><Link href="/explore" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore artists & culture</Link><Link href="/profile" className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white">My profile</Link></div>
+        </section>
+        {notice && <p role="status" className="mt-5 rounded-xl border border-sky-300/15 bg-sky-400/[.06] p-3 text-xs leading-5 text-sky-100/80">{notice}</p>}
       </div>
     </main>
   );
