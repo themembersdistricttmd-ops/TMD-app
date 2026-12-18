@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { requireTmdAdmin } from "@/lib/supabase/require-admin";
+
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -47,6 +49,7 @@ async function updateApplication(formData: FormData) {
 }
 
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await requireTmdAdmin();
   const { error: queryError } = await searchParams;
   const db = await createClient();
   const { data, error } = await db.from("artist_applications").select("*").order("created_at", { ascending: false });
