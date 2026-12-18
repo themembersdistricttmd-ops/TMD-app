@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { requireTmdAdmin } from "@/lib/supabase/require-admin";
+
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -21,6 +23,7 @@ async function assignArtist(formData: FormData) {
 }
 
 export default async function ArtistsPage({ searchParams }: { searchParams: Promise<{ error?: string; success?: string }> }) {
+  await requireTmdAdmin();
   const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
