@@ -143,6 +143,7 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
   bottom: calc(8px + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  transition: grid-template-columns .18s ease;
   min-height: 70px;
   padding: 7px 8px;
   border: 1px solid #303030 !important;
@@ -154,6 +155,7 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
   overflow: hidden;
   isolation: isolate;
 }
+.tmd-bottom-nav.is-owner { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tmd-bottom-nav::before {
   content: "";
   position: absolute;
