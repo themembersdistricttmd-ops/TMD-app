@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
 
+import { requireTmdAdmin } from "@/lib/supabase/require-admin";
+
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -35,6 +37,7 @@ async function manageVip(formData: FormData) {
 }
 
 export default async function VipPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await requireTmdAdmin();
   const supabase = await createClient();
   const { error } = await searchParams;
   const { data: members, error: loadError } = await supabase.from("vip_members").select("*").order("created_at", { ascending: false });
