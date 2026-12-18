@@ -72,14 +72,8 @@ export default function JoinPage() {
       if (mode === "login") {
         const { error } = await db.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) throw error;
-        const { data: { user } } = await db.auth.getUser();
-        if (user) {
-          const { data: owner } = await db.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
-          if (owner) {
-            window.location.assign("/admin");
-            return;
-          }
-        }
+        // Owner status grants permissions inside TMD; it does not change the
+        // member-facing login destination. Wayne35 enters the same app as everyone.
         window.location.assign(returnTo);
         return;
       }
