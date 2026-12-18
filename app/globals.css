@@ -245,3 +245,26 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
 }
+
+/* The official TMD mark is shared by every route, not retyped as page text. */
+.tmd-global-header {
+  display: flex;
+  align-items: center;
+  min-height: 76px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--tmd-border);
+  background: #000;
+}
+.tmd-global-header a {
+  display: inline-flex;
+  align-items: center;
+  width: min(220px, 58vw);
+  line-height: 0;
+}
+.tmd-global-header img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: left center;
+}
