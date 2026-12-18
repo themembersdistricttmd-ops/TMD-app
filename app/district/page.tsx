@@ -117,6 +117,33 @@ export default function DistrictPage() {
           {loading ? <p className="mt-4 text-sm text-zinc-500">Loading District drops…</p> : drops.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{drops.map(drop => <article key={drop.id} className={panel + " overflow-hidden"}>{drop.image_url && <img src={drop.image_url} alt="" className="h-40 w-full object-cover"/>}<div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-black">{drop.title}</h3>{drop.price != null && <span className="text-sm font-bold text-sky-200">${Number(drop.price).toFixed(2)}</span>}</div>{drop.description && <p className="mt-2 text-sm leading-6 text-zinc-400">{drop.description}</p>}<div className="mt-4 flex flex-wrap gap-2"><button onClick={() => toggleList(drop.id, "saved")} className="rounded-full border border-sky-300/25 px-4 py-2 text-xs font-bold text-sky-100">{saved.includes(drop.id) ? "Saved ✓" : "Save drop"}</button>{drop.product_url && <a href={drop.product_url} target="_blank" rel="noreferrer" className="rounded-full bg-sky-300 px-4 py-2 text-xs font-black text-[#03101b]">View drop ↗</a>}</div></div></article>)}</div> : <div className={panel + " mt-4 p-5"}><p className="text-sm text-zinc-300">No drops have been published yet.</p><p className="mt-1 text-xs text-zinc-500">New District releases and gear will appear here when TMD publishes them.</p></div>}
         </section>
 
+        <section id="one-of-one" className="mt-10 scroll-mt-24">
+          <div className="relative overflow-hidden rounded-[28px] border border-sky-300/25 bg-[radial-gradient(ellipse_at_90%_0%,rgba(14,165,233,.22),transparent_42%),linear-gradient(135deg,#101b2c,#070b12_72%)] p-6 sm:p-8">
+            <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full border border-sky-200/10" />
+            <div className="relative">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className={eyebrow}>THE DISTRICT APPRECIATION SERIES</p>
+                <span className="rounded-full border border-sky-200/25 bg-sky-300/10 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-sky-100">QUARTERLY MEMBER GIFT</span>
+              </div>
+              <h2 className="mt-4 text-3xl font-black leading-tight sm:text-5xl">ONE OF ONE.<br/><span className="text-sky-300">ONE AND DONE.</span></h2>
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">A little something from TMD to say thank you for being part of The Members District. Every eligible active paid member receives a surprise appreciation piece each quarter. The piece is selected for you — no contest, no entry, no winner needed.</p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">01</p><h3 className="mt-2 text-sm font-black">A surprise piece</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Your quarterly gift is randomly selected from the appreciation collection.</p></div>
+                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">02</p><h3 className="mt-2 text-sm font-black">Limited by design</h3><p className="mt-1 text-xs leading-5 text-zinc-400">One production run. When a piece is gone, that design is retired.</p></div>
+                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">03</p><h3 className="mt-2 text-sm font-black">Every quarter</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Four appreciation moments throughout the year for eligible members.</p></div>
+              </div>
+              <div className="mt-6 rounded-2xl border border-sky-200/15 bg-sky-300/[.06] p-4 sm:p-5">
+                <p className="text-[9px] font-black tracking-[.25em] text-sky-200">THE ONE-AND-DONE RULE</p>
+                <p className="mt-2 text-sm leading-6 text-zinc-200">TMD appreciation pieces are made for the District, not mass retail. Once a design's run is finished, it is archived — no restocks and no reprints of that design.</p>
+              </div>
+              <p className="mt-4 text-[10px] leading-5 text-zinc-500">Program preview: paid-member verification, quarterly fulfillment, shipping-address collection, and gift assignment are not activated in this beta yet. TMD will publish the eligibility cutoff and fulfillment details before the first gift cycle.</p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {["Q1 · JAN–MAR","Q2 · APR–JUN","Q3 · JUL–SEP","Q4 · OCT–DEC"].map((quarter) => <div key={quarter} className={panel + " p-4 text-center"}><p className="text-[10px] font-black tracking-[.16em] text-sky-200">{quarter}</p><p className="mt-2 text-xs text-zinc-400">District appreciation</p></div>)}
+          </div>
+        </section>
+
         <section id="opportunities" className="mt-10 scroll-mt-24">
           <p className={eyebrow}>MAKE YOUR MOVE</p><h2 className="mt-2 text-2xl font-black">Opportunities</h2>
           <div className={panel + " mt-4 p-5 sm:p-6"}><div className="flex items-start gap-4"><span className="text-2xl text-sky-200">⌁</span><div><h3 className="font-black">Bring something to the District.</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Creator calls, collaborations, and participation opportunities will be posted here as TMD opens them. No listings are being advertised until they are officially published.</p><Link href="/apply" className="mt-4 inline-flex rounded-full border border-sky-300/25 px-4 py-2.5 text-xs font-bold text-sky-100">Apply to join TMD ↗</Link></div></div></div>
