@@ -273,3 +273,22 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
 
 /* Rebuild trigger: publish the owner navigation layout update. */
 /* Owner navigation supports six visible destinations without clipping. */
+
+/* Owner-only browser shortcut: separate from the five permanent navigation tabs. */
+.tmd-global-header { justify-content: space-between; gap: 16px; }
+.tmd-owner-dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--tmd-red-border);
+  border-radius: 999px;
+  background: var(--tmd-red-soft);
+  color: #fff !important;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.tmd-owner-dashboard-link:hover { background: var(--tmd-red) !important; }
