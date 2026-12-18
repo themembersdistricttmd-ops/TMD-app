@@ -72,8 +72,15 @@ export default function JoinPage() {
       if (mode === "login") {
         const { error } = await db.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) throw error;
-        // Owners and members enter the same TMD app; owner tools appear automatically when permissions are verified.
-        window.location.href = returnTo;
+        const { data: { user } } = await db.auth.getUser();
+        if (user) {
+          const { data: owner } = await db.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
+          if (owner) {
+            window.location.assign("/admin");
+            return;
+          }
+        }
+        window.location.assign(returnTo);
         return;
       }
       if (!is18OrOlder(birthDate)) throw new Error("TMD membership is limited to people who are at least 18 years old.");
