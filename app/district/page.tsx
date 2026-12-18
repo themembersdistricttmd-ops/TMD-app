@@ -94,9 +94,9 @@ export default function DistrictPage() {
         <section className="relative mt-6 overflow-hidden rounded-[30px] border border-sky-300/20 bg-[radial-gradient(ellipse_at_85%_5%,rgba(0,150,255,.25),transparent_42%),radial-gradient(ellipse_at_5%_100%,rgba(59,130,246,.12),transparent_45%),linear-gradient(135deg,#0b1728,#05080e_72%)] px-6 py-9 sm:px-10 sm:py-12">
           <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border border-sky-200/10" />
           <div className="relative">
-            <p className={eyebrow}>YOUR PLACE. YOUR PEOPLE. YOUR ACCESS.</p>
-            <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight sm:text-6xl">WELCOME TO<br/><span className="text-sky-300">THE DISTRICT.</span></h1>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">This is where members get closer to the culture: first looks, limited drops, real opportunities, experiences, and projects worth building together.</p>
+            <p className={eyebrow}>COME FOR THE CULTURE. STAY FOR THE CONNECTION.</p>
+            <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight sm:text-6xl">THERE'S A PLACE<br/><span className="text-sky-300">FOR YOU HERE.</span></h1>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">More than a feed. More than a follow. The Members District brings artists, creators, tastemakers, and culture lovers closer to the things they care about — with first looks, limited pieces, real-world experiences, and a community that keeps creating what’s next. Find your people. Discover something new. Be part of the story while it’s being written.</p>
             <p className="mt-5 text-[11px] text-sky-100/65">Signed in{email ? ` as ${email}` : ""}</p>
             <div className="mt-7 flex flex-wrap gap-2">
               <a href="#drops" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">See exclusive drops</a>
@@ -126,15 +126,15 @@ export default function DistrictPage() {
                 <span className="rounded-full border border-sky-200/25 bg-sky-300/10 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-sky-100">QUARTERLY MEMBER GIFT</span>
               </div>
               <h2 className="mt-4 text-3xl font-black leading-tight sm:text-5xl">ONE OF ONE.<br/><span className="text-sky-300">ONE AND DONE.</span></h2>
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">A little something from TMD to say thank you for being part of The Members District. Every eligible active paid member receives a surprise appreciation piece each quarter. The piece is selected for you — no contest, no entry, no winner needed.</p>
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">Imagine opening a package from TMD and finding a piece made in a run so limited it will never come back. That’s the spirit of One of One. Every eligible active paid member is set to receive a surprise appreciation piece each quarter — our way of saying you’re not just watching the culture happen. You’re part of it.</p>
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">01</p><h3 className="mt-2 text-sm font-black">A surprise piece</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Your quarterly gift is randomly selected from the appreciation collection.</p></div>
-                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">02</p><h3 className="mt-2 text-sm font-black">Limited by design</h3><p className="mt-1 text-xs leading-5 text-zinc-400">One production run. When a piece is gone, that design is retired.</p></div>
-                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">03</p><h3 className="mt-2 text-sm font-black">Every quarter</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Four appreciation moments throughout the year for eligible members.</p></div>
+                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">01</p><h3 className="mt-2 text-sm font-black">A surprise piece</h3><p className="mt-1 text-xs leading-5 text-zinc-400">A surprise TMD piece chosen for your quarterly member gift.</p></div>
+                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">02</p><h3 className="mt-2 text-sm font-black">Limited by design</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Made in a limited run, then retired. No restocks. No second run.</p></div>
+                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">03</p><h3 className="mt-2 text-sm font-black">Every quarter</h3><p className="mt-1 text-xs leading-5 text-zinc-400">A new chance to feel the love from TMD every quarter.</p></div>
               </div>
               <div className="mt-6 rounded-2xl border border-sky-200/15 bg-sky-300/[.06] p-4 sm:p-5">
                 <p className="text-[9px] font-black tracking-[.25em] text-sky-200">THE ONE-AND-DONE RULE</p>
-                <p className="mt-2 text-sm leading-6 text-zinc-200">TMD appreciation pieces are made for the District, not mass retail. Once a design's run is finished, it is archived — no restocks and no reprints of that design.</p>
+                <p className="mt-2 text-sm leading-6 text-zinc-200">These pieces aren’t mass-market merch. They’re little chapters in TMD history, created for the people who make the District what it is. When a design’s run is finished, it’s archived for good. If you have one, you were there.</p>
               </div>
               <p className="mt-4 text-[10px] leading-5 text-zinc-500">Program preview: paid-member verification, quarterly fulfillment, shipping-address collection, and gift assignment are not activated in this beta yet. TMD will publish the eligibility cutoff and fulfillment details before the first gift cycle.</p>
             </div>
@@ -146,7 +146,7 @@ export default function DistrictPage() {
 
         <section id="opportunities" className="mt-10 scroll-mt-24">
           <p className={eyebrow}>MAKE YOUR MOVE</p><h2 className="mt-2 text-2xl font-black">Opportunities</h2>
-          <div className={panel + " mt-4 p-5 sm:p-6"}><div className="flex items-start gap-4"><span className="text-2xl text-sky-200">⌁</span><div><h3 className="font-black">Bring something to the District.</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Creator calls, collaborations, and participation opportunities will be posted here as TMD opens them. No listings are being advertised until they are officially published.</p><Link href="/apply" className="mt-4 inline-flex rounded-full border border-sky-300/25 px-4 py-2.5 text-xs font-bold text-sky-100">Apply to join TMD ↗</Link></div></div></div>
+          <div className={panel + " mt-4 p-5 sm:p-6"}><div className="flex items-start gap-4"><span className="text-2xl text-sky-200">⌁</span><div><h3 className="font-black">Your next opportunity could start here.</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Have a talent, an idea, or just the energy to make something happen? This is where TMD will share ways to connect, collaborate, and help shape what comes next. Official opportunities will appear here as they open.</p><Link href="/apply" className="mt-4 inline-flex rounded-full border border-sky-300/25 px-4 py-2.5 text-xs font-bold text-sky-100">Apply to join TMD ↗</Link></div></div></div>
         </section>
 
         <section id="experiences" className="mt-10 scroll-mt-24">
@@ -163,7 +163,7 @@ export default function DistrictPage() {
         </section>
 
         <section className={panel + " mt-10 p-5 sm:p-7"}>
-          <p className={eyebrow}>THE MEMBERS DISTRICT</p><h2 className="mt-2 text-xl font-black">Belonging means being part of what comes next.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">This beta shows published TMD listings only. Saving a drop and marking interest are currently stored on this device; checkout, paid membership verification, and RSVP registration are not activated yet.</p>
+          <p className={eyebrow}>THE MEMBERS DISTRICT</p><h2 className="mt-2 text-xl font-black">Don't just watch what's next. Be part of it.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">The District is being built for people who want more from the culture: closer connections, memorable experiences, limited TMD pieces, and a place to contribute. Step inside, meet your people, and help shape what comes next. Some membership and booking features are still being activated during beta.</p>
           <div className="mt-5 flex flex-wrap gap-2"><Link href="/explore" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore artists & culture</Link><Link href="/profile" className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white">My profile</Link></div>
         </section>
         {notice && <p role="status" className="mt-5 rounded-xl border border-sky-300/15 bg-sky-400/[.06] p-3 text-xs leading-5 text-sky-100/80">{notice}</p>}
