@@ -288,14 +288,7 @@ grant select, insert, update, delete on public.submissions to authenticated
   $tmd_stmt_48$;
 
   -- Approved media delivery: public playback does not expose submission rows.
-  EXECUTE $tmd_media$
--- TMD approved-media delivery without public access to submission records.
--- Apply after 20261221_tmd_controlled_publishing.sql.
--- This entire migration is one DO statement for the Supabase SQL Editor.
-
-DO $tmd_migration$
-BEGIN
-  EXECUTE $cmd$
+EXECUTE $cmd$
     DROP POLICY IF EXISTS "Public can view approved TMD releases"
     ON public.submissions
   $cmd$;
@@ -357,8 +350,5 @@ BEGIN
       AND public.tmd_is_approved_release_object(name)
     )
   $cmd$;
-END
-$tmd_migration$;
-  $tmd_media$;
 END
 $tmd_full_setup$;
