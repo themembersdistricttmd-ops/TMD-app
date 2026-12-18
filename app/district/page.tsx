@@ -87,7 +87,7 @@ export default function DistrictPage() {
           <Link href="/" className="text-sm font-black tracking-[.2em] text-white">TMD <span className="text-sky-300">/ DISTRICT</span></Link>
           <div className="flex items-center gap-2">
             <span className="hidden rounded-full border border-sky-300/20 bg-sky-400/5 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-sky-100 sm:inline">THE MEMBERS DISTRICT</span>
-            <Link href="/profile" className="rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-zinc-200">Profile</Link>
+            <Link href="/profile" className="rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-zinc-200">Your District profile</Link>
           </div>
         </header>
 
@@ -164,7 +164,7 @@ export default function DistrictPage() {
 
         <section className={panel + " mt-10 p-5 sm:p-7"}>
           <p className={eyebrow}>THE MEMBERS DISTRICT</p><h2 className="mt-2 text-xl font-black">Don't just watch what's next. Be part of it.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">The District is being built for people who want more from the culture: closer connections, memorable experiences, limited TMD pieces, and a place to contribute. Step inside, meet your people, and help shape what comes next. Some membership and booking features are still being activated during beta.</p>
-          <div className="mt-5 flex flex-wrap gap-2"><Link href="/explore" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore artists & culture</Link><Link href="/profile" className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white">My profile</Link></div>
+          <div className="mt-5 flex flex-wrap gap-2"><Link href="/explore" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore artists & culture</Link><Link href="/profile" className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white">Open your free profile</Link></div>
         </section>
         {notice && <p role="status" className="mt-5 rounded-xl border border-sky-300/15 bg-sky-400/[.06] p-3 text-xs leading-5 text-sky-100/80">{notice}</p>}
       </div>
