@@ -272,3 +272,4 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
 }
 
 /* Rebuild trigger: publish the owner navigation layout update. */
+/* Owner navigation supports six visible destinations without clipping. */
