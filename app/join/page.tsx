@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "signup" | "login";
@@ -23,6 +23,13 @@ const labelClass = "block text-xs font-semibold tracking-wide text-slate-300";
 
 export default function JoinPage() {
   const [mode, setMode] = useState<Mode>("signup");
+  const [returnTo, setReturnTo] = useState("/");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "login") setMode("login");
+    const requested = params.get("next");
+    if (requested && requested.startsWith("/") && !requested.startsWith("//")) setReturnTo(requested);
+  }, []);
   const [step, setStep] = useState(0);
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
@@ -66,7 +73,7 @@ export default function JoinPage() {
         const { error } = await db.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) throw error;
         // Owners and members enter the same TMD app; owner tools appear automatically when permissions are verified.
-        window.location.href = "/";
+        window.location.href = returnTo;
         return;
       }
       if (!is18OrOlder(birthDate)) throw new Error("TMD membership is limited to people who are at least 18 years old.");
