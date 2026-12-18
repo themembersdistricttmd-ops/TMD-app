@@ -1,6 +1,7 @@
 import "./globals.css";
 import TMDNavigation from "@/components/TMDNavigation";
 import TMDGlobalHeader from "@/components/TMDGlobalHeader";
+import AnalyticsTracker from "@/components/AnalyticsTracker";
 
 export const metadata = {
   title: "TMD — The Members District",
@@ -17,6 +18,7 @@ export default function RootLayout({
       <body>
         <TMDGlobalHeader />
         {children}
+        <AnalyticsTracker />
         <TMDNavigation />
       </body>
     </html>
