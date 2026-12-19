@@ -21,9 +21,6 @@ function formatDate(value: string | null) {
 export default function DistrictPage() {
   const [email, setEmail] = useState("");
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [popups, setPopups] = useState<PopupItem[]>([]);
-  const [drops, setDrops] = useState<DropItem[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
   const [interested, setInterested] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,18 +40,13 @@ export default function DistrictPage() {
     }
     setEmail(user.email || "");
     try {
-      const [announcementResult, eventResult, popupResult, dropResult] = await Promise.all([
-        db.from("announcements").select("id,title,body,created_at").eq("published", true).order("created_at", { ascending: false }).limit(8),
-        db.from("events").select("id,title,description,location,event_date").eq("status", "published").order("event_date", { ascending: true }).limit(8),
-        db.from("pop_ups").select("id,title,description,location,event_date,image_url").eq("status", "published").order("event_date", { ascending: true }).limit(8),
-        db.from("merch_items").select("id,title,description,price,image_url,product_url").eq("status", "published").order("created_at", { ascending: false }).limit(8),
-      ]);
-      if (announcementResult.error || eventResult.error) throw announcementResult.error || eventResult.error;
+      const announcementResult = await db.from("announcements")
+        .select("id,title,body,created_at")
+        .eq("published", true)
+        .order("created_at", { ascending: false })
+        .limit(8);
+      if (announcementResult.error) throw announcementResult.error;
       setAnnouncements(announcementResult.data || []);
-      setEvents(eventResult.data || []);
-      setPopups(popupResult.data || []);
-      setDrops(dropResult.data || []);
-      if (popupResult.error || dropResult.error) setNotice("Some District shelves are waiting for the latest database setup. Published announcements and events are still available.");
     } catch {
       setNotice("We couldn't load the live District listings. Please refresh in a moment.");
     } finally {
@@ -97,10 +89,13 @@ export default function DistrictPage() {
             <p className={eyebrow}>COME FOR THE CULTURE. STAY FOR THE CONNECTION.</p>
             <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight sm:text-6xl">THERE'S A PLACE<br/><span className="text-sky-300">FOR YOU HERE.</span></h1>
             <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">More than a feed. More than a follow. The Members District brings artists, creators, tastemakers, and culture lovers closer to the things they care about — with first looks, limited pieces, real-world experiences, and a community that keeps creating what’s next. Find your people. Discover something new. Be part of the story while it’s being written.</p>
-            <p className="mt-5 text-[11px] text-sky-100/65">Signed in{email ? ` as ${email}` : ""}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-emerald-200">TMD FREE MEMBER</span>
+              <span className="text-[11px] text-sky-100/65">Signed in{email ? ` as ${email}` : ""}</span>
+            </div>
             <div className="mt-7 flex flex-wrap gap-2">
-              <a href="#drops" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">See exclusive drops</a>
-              <a href="#experiences" className="rounded-full border border-white/20 bg-white/[.04] px-5 py-3 text-xs font-bold text-white">Explore experiences</a>
+              <a href="#community" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore your District</a>
+              <a href="#premium" className="rounded-full border border-white/20 bg-white/[.04] px-5 py-3 text-xs font-bold text-white">Preview Premium access</a>
             </div>
           </div>
         </section>
@@ -112,9 +107,28 @@ export default function DistrictPage() {
           <a href="#community" className={panel + " group p-5 transition hover:border-sky-300/35"}><p className="text-2xl text-sky-200">＋</p><h2 className="mt-3 text-lg font-black">Community projects</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Discover District announcements and ways to build something together.</p><span className="mt-4 inline-block text-xs font-bold text-sky-200">Get involved ↗</span></a>
         </section>
 
-        <section id="drops" className="mt-10 scroll-mt-24">
-          <div className="flex items-end justify-between gap-3"><div><p className={eyebrow}>FIRST ACCESS</p><h2 className="mt-2 text-2xl font-black">Exclusive drops</h2></div><span className="text-[10px] text-zinc-500">TMD selected</span></div>
-          {loading ? <p className="mt-4 text-sm text-zinc-500">Loading District drops…</p> : drops.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{drops.map(drop => <article key={drop.id} className={panel + " overflow-hidden"}>{drop.image_url && <img src={drop.image_url} alt="" className="h-40 w-full object-cover"/>}<div className="p-5"><div className="flex items-start justify-between gap-3"><h3 className="font-black">{drop.title}</h3>{drop.price != null && <span className="text-sm font-bold text-sky-200">${Number(drop.price).toFixed(2)}</span>}</div>{drop.description && <p className="mt-2 text-sm leading-6 text-zinc-400">{drop.description}</p>}<div className="mt-4 flex flex-wrap gap-2"><button onClick={() => toggleList(drop.id, "saved")} className="rounded-full border border-sky-300/25 px-4 py-2 text-xs font-bold text-sky-100">{saved.includes(drop.id) ? "Saved ✓" : "Save drop"}</button>{drop.product_url && <a href={drop.product_url} target="_blank" rel="noreferrer" className="rounded-full bg-sky-300 px-4 py-2 text-xs font-black text-[#03101b]">View drop ↗</a>}</div></div></article>)}</div> : <div className={panel + " mt-4 p-5"}><p className="text-sm text-zinc-300">No drops have been published yet.</p><p className="mt-1 text-xs text-zinc-500">New District releases and gear will appear here when TMD publishes them.</p></div>}
+        <section id="premium" className="mt-10 scroll-mt-24">
+          <div className="relative overflow-hidden rounded-[28px] border border-[#e53945]/35 bg-[radial-gradient(ellipse_at_90%_0%,rgba(229,57,69,.18),transparent_42%),linear-gradient(135deg,#16090b,#070707_72%)] p-6 sm:p-8">
+            <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full border border-[#e53945]/20" />
+            <div className="relative">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[9px] font-black tracking-[.28em] text-[#f06b73]">THE NEXT LEVEL OF DISTRICT ACCESS</p>
+                <span className="rounded-full border border-[#e53945]/40 bg-[#e53945]/10 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-rose-200">PREMIUM · LOCKED</span>
+              </div>
+              <h2 className="mt-4 text-3xl font-black leading-tight sm:text-5xl">MORE ACCESS.<br/><span className="text-[#f06b73]">SAME DISTRICT.</span></h2>
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">Your free membership already puts you inside The Members District. Premium is the optional upgrade for members who want the extra keys.</p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                {[
+                  ["EXCLUSIVE MERCH DROPS","Limited TMD pieces and members-first releases."],
+                  ["EARLY ACCESS","First looks and early windows before public releases."],
+                  ["PREMIUM EVENTS","Special showcases, pop-ups and invitations."],
+                  ["MEMBER EXPERIENCES","Subscriber-only content and added District perks."]
+                ].map(([title,copy]) => <div key={title} className="rounded-2xl border border-white/10 bg-black/35 p-4"><p className="text-[10px] font-black tracking-[.16em] text-rose-200">{title}</p><p className="mt-2 text-xs leading-5 text-zinc-400">{copy}</p></div>)}
+              </div>
+              <p className="mt-5 text-xs leading-5 text-zinc-500">Premium checkout and paid-access verification are not active yet. No charge is taken from this preview.</p>
+              <span className="mt-5 inline-flex rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-zinc-300">Premium access · Coming soon</span>
+            </div>
+          </div>
         </section>
 
         <section id="one-of-one" className="mt-10 scroll-mt-24">
@@ -150,11 +164,16 @@ export default function DistrictPage() {
         </section>
 
         <section id="experiences" className="mt-10 scroll-mt-24">
-          <p className={eyebrow}>GET OUT IN THE WORLD</p><h2 className="mt-2 text-2xl font-black">Events & experiences</h2>
-          {loading ? <p className="mt-4 text-sm text-zinc-500">Loading experiences…</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {[...events.map(event => ({...event, kind:"EVENT" as const})), ...popups.map(popup => ({...popup, kind:"POP-UP" as const}))].map(item => <article key={item.kind + item.id} className={panel + " overflow-hidden"}>{item.kind === "POP-UP" && item.image_url && <img src={item.image_url} alt="" className="h-40 w-full object-cover"/>}<div className="p-5"><p className={eyebrow}>{item.kind}</p><h3 className="mt-2 text-lg font-black">{item.title}</h3>{item.description && <p className="mt-2 text-sm leading-6 text-zinc-400">{item.description}</p>}<p className="mt-3 text-xs text-sky-100/80">{formatDate(item.event_date)}{item.location ? " · " + item.location : ""}</p><button onClick={() => toggleList(item.id, "interested")} className="mt-4 rounded-full border border-sky-300/25 px-4 py-2 text-xs font-bold text-sky-100">{interested.includes(item.id) ? "Interested ✓" : "I'm interested"}</button></div></article>)}
-            {!events.length && !popups.length && <div className={panel + " p-5 sm:col-span-2"}><p className="text-sm text-zinc-300">No events or pop-ups have been announced yet.</p><p className="mt-1 text-xs text-zinc-500">Published experiences will show up here.</p></div>}
-          </div>}
+          <p className={eyebrow}>BEYOND THE SCREEN</p>
+          <h2 className="mt-2 text-2xl font-black">Premium events & experiences</h2>
+          <div className={panel + " mt-4 overflow-hidden p-5 sm:p-7"}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div><p className="text-[9px] font-black tracking-[.25em] text-rose-200">PREMIUM MEMBER ACCESS</p><h3 className="mt-2 text-xl font-black">The invite is the experience.</h3></div>
+              <span className="rounded-full border border-[#e53945]/40 bg-[#e53945]/10 px-3 py-1.5 text-[9px] font-black tracking-widest text-rose-200">LOCKED PREVIEW</span>
+            </div>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Premium members get access to special TMD events, pop-ups, early invitations and experiences created to bring the District into the real world. Free members can still explore the community and stay connected to what TMD is building.</p>
+            <Link href="/profile" className="mt-5 inline-flex rounded-full border border-white/15 px-4 py-2.5 text-xs font-bold text-white">View your membership</Link>
+          </div>
         </section>
 
         <section id="community" className="mt-10 scroll-mt-24">
@@ -164,7 +183,7 @@ export default function DistrictPage() {
 
         <section className={panel + " mt-10 p-5 sm:p-7"}>
           <p className={eyebrow}>THE MEMBERS DISTRICT</p><h2 className="mt-2 text-xl font-black">Don't just watch what's next. Be part of it.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">The District is being built for people who want more from the culture: closer connections, memorable experiences, limited TMD pieces, and a place to contribute. Step inside, meet your people, and help shape what comes next. Some membership and booking features are still being activated during beta.</p>
-          <div className="mt-5 flex flex-wrap gap-2"><Link href="/explore" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore artists & culture</Link><Link href="/profile" className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white">Open your free profile</Link></div>
+          <div className="mt-5 flex flex-wrap gap-2"><Link href="/explore" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore artists & culture</Link><Link href="/profile" className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white">Open your member profile</Link></div>
         </section>
         {notice && <p role="status" className="mt-5 rounded-xl border border-sky-300/15 bg-sky-400/[.06] p-3 text-xs leading-5 text-sky-100/80">{notice}</p>}
       </div>
