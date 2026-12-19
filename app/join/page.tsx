@@ -146,7 +146,7 @@ export default function JoinPage() {
           <p className="text-[10px] font-black tracking-[.38em] text-sky-300">THE MEMBERS DISTRICT</p>
           <div className="mt-3 flex items-end justify-between gap-3">
             <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">{mode === "login" ? "Welcome back." : "Find your people."}</h1>
-              <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">{mode === "login" ? "Sign in and pick up where your District left off." : "More than music. Create your identity and step into the District."}</p>
+              <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">{mode === "login" ? "Sign in and pick up where your District left off." : "Create your free TMD account. You belong in the District from day one. Premium is an optional upgrade for extra access."}</p>
             </div>
             <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-sky-300/30 bg-sky-400/10 text-xl font-black text-sky-200 shadow-[0_0_25px_rgba(0,145,255,.18)] sm:flex">TMD</div>
           </div>
