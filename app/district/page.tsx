@@ -5,9 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Announcement = { id: string; title: string; body: string; created_at: string };
-type EventItem = { id: string; title: string; description: string | null; location: string | null; event_date: string | null };
-type PopupItem = { id: string; title: string; description: string | null; location: string | null; event_date: string | null; image_url: string | null };
-type DropItem = { id: string; title: string; description: string | null; price: number | null; image_url: string | null; product_url: string | null };
 
 const panel = "rounded-[24px] border border-sky-300/15 bg-[#081321]/85 shadow-[0_18px_55px_rgba(0,0,0,.22)]";
 const eyebrow = "text-[9px] font-black tracking-[.28em] text-sky-300";
@@ -21,8 +18,6 @@ function formatDate(value: string | null) {
 export default function DistrictPage() {
   const [email, setEmail] = useState("");
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [saved, setSaved] = useState<string[]>([]);
-  const [interested, setInterested] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
 
@@ -35,7 +30,7 @@ export default function DistrictPage() {
     }
     const { data: { user } } = await db.auth.getUser();
     if (!user) {
-      window.location.href = "/join?next=/district";
+      window.location.href = "/login?next=%2Fdistrict";
       return;
     }
     setEmail(user.email || "");
@@ -55,22 +50,8 @@ export default function DistrictPage() {
   }, []);
 
   useEffect(() => {
-    try {
-      setSaved(JSON.parse(localStorage.getItem("tmd:district:saved") || "[]"));
-      setInterested(JSON.parse(localStorage.getItem("tmd:district:interested") || "[]"));
-    } catch { /* Ignore unavailable local preferences. */ }
     loadDistrict();
   }, [loadDistrict]);
-
-  function toggleList(id: string, kind: "saved" | "interested") {
-    const setter = kind === "saved" ? setSaved : setInterested;
-    const key = kind === "saved" ? "tmd:district:saved" : "tmd:district:interested";
-    setter(current => {
-      const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id];
-      try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* The page remains usable without local storage. */ }
-      return next;
-    });
-  }
 
   return (
     <main className="tmd-app-shell min-h-screen px-4 pb-32 pt-6 text-white sm:px-6">
