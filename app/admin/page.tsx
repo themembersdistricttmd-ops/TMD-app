@@ -11,6 +11,7 @@ const operations = [
   { eyebrow: "COMMUNITY", title: "Membership & VIP", detail: "Oversee membership access and VIP records.", href: "/admin/vip", tag: "06" },
   { eyebrow: "COMMERCE", title: "Gear & Drops", detail: "Manage merchandise and product drops.", href: "/admin/gear", tag: "07" },
   { eyebrow: "COMMUNICATION", title: "Announcements", detail: "Publish official District updates.", href: "/admin/announcements", tag: "08" },
+  { eyebrow: "COMMUNITY CARE", title: "Member Support", detail: "Reply to fan questions and manage support requests.", href: "/admin/support", tag: "09" },
 ];
 
 function PanelTitle({ eyebrow, title, aside }: { eyebrow: string; title: string; aside?: string }) {
