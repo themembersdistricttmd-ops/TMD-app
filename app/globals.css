@@ -282,9 +282,9 @@ button:hover, a:hover { text-shadow: none; }
 /* Profile account menu: true neutral Liquid Glass, protected from global theme overrides. */
 .tmd-profile-glass-menu {
   color: rgba(255,255,255,.96) !important;
-  background: linear-gradient(145deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.105) 24%, rgba(21,31,45,.58) 62%, rgba(7,12,20,.72) 100%) !important;
-  background-color: rgba(18,27,40,.42) !important;
-  background-image: linear-gradient(145deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.105) 24%, rgba(21,31,45,.58) 62%, rgba(7,12,20,.72) 100%) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.105) 24%, rgba(25,25,25,.58) 62%, rgba(8,8,8,.72) 100%) !important;
+  background-color: rgba(18,18,18,.42) !important;
+  background-image: linear-gradient(145deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.105) 24%, rgba(25,25,25,.58) 62%, rgba(8,8,8,.72) 100%) !important;
   border: 1px solid rgba(255,255,255,.30) !important;
   -webkit-backdrop-filter: blur(38px) saturate(185%);
   backdrop-filter: blur(38px) saturate(185%);
@@ -308,7 +308,7 @@ button:hover, a:hover { text-shadow: none; }
 .tmd-profile-glass-menu .text-white\\/75 { color: rgba(255,255,255,.78) !important; }
 .tmd-profile-glass-menu .text-rose-200 { color: rgba(255,255,255,.78) !important; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .tmd-profile-glass-menu { background: rgba(17,25,37,.97) !important; }
+  .tmd-profile-glass-menu { background: rgba(17,17,17,.97) !important; }
 }
 
 
@@ -320,3 +320,12 @@ button:hover, a:hover { text-shadow: none; }
 [class*="via-red-"], [class*="via-sky-"], [class*="via-blue-"], [class*="via-cyan-"] { --tw-gradient-stops: var(--tw-gradient-from), var(--tmd-accent) var(--tw-gradient-via-position), var(--tw-gradient-to) !important; }
 [class*="to-red-"], [class*="to-sky-"], [class*="to-blue-"], [class*="to-cyan-"] { --tw-gradient-to: var(--tmd-accent) var(--tw-gradient-to-position) !important; }
 button[class*="bg-red-"], a[class*="bg-red-"], button[class*="bg-sky-"], a[class*="bg-sky-"], button[class*="bg-blue-"], a[class*="bg-blue-"] { color: #fff !important; background: var(--tmd-accent) !important; border-color: var(--tmd-accent) !important; }
+
+
+/* Final brand guard: no cool-color utility accents on internal TMD routes. */
+[class*="text-sky-"], [class*="text-blue-"], [class*="text-cyan-"], [class*="text-violet-"], [class*="text-purple-"], [class*="text-indigo-"], [class*="text-fuchsia-"], [class*="text-pink-"] { color: var(--tmd-accent-hover) !important; }
+[class*="bg-sky-"], [class*="bg-blue-"], [class*="bg-cyan-"], [class*="bg-violet-"], [class*="bg-purple-"], [class*="bg-indigo-"], [class*="bg-fuchsia-"], [class*="bg-pink-"] { background-color: var(--tmd-accent-soft) !important; }
+[class*="border-sky-"], [class*="border-blue-"], [class*="border-cyan-"], [class*="border-violet-"], [class*="border-purple-"], [class*="border-indigo-"], [class*="border-fuchsia-"], [class*="border-pink-"] { border-color: var(--tmd-accent-border) !important; }
+[class*="from-sky-"], [class*="from-blue-"], [class*="from-cyan-"], [class*="from-violet-"], [class*="from-purple-"], [class*="from-indigo-"], [class*="from-fuchsia-"], [class*="from-pink-"] { --tw-gradient-from: var(--tmd-accent) var(--tw-gradient-from-position) !important; --tw-gradient-to: transparent var(--tw-gradient-to-position) !important; }
+[class*="via-sky-"], [class*="via-blue-"], [class*="via-cyan-"], [class*="via-violet-"], [class*="via-purple-"], [class*="via-indigo-"], [class*="via-fuchsia-"], [class*="via-pink-"] { --tw-gradient-stops: var(--tw-gradient-from), var(--tmd-accent) var(--tw-gradient-via-position), var(--tw-gradient-to) !important; }
+[class*="to-sky-"], [class*="to-blue-"], [class*="to-cyan-"], [class*="to-violet-"], [class*="to-purple-"], [class*="to-indigo-"], [class*="to-fuchsia-"], [class*="to-pink-"] { --tw-gradient-to: var(--tmd-accent) var(--tw-gradient-to-position) !important; }
