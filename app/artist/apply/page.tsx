@@ -11,6 +11,9 @@ async function submitArtistApplication(formData: FormData) {
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/join?mode=login&next=/artist/apply");
 
+  const accountEmail = user.email?.trim().toLowerCase();
+  if (!accountEmail) redirect("/artist/apply?error=email");
+
   const artistName = String(formData.get("artist_name") || "").trim();
   const bio = String(formData.get("bio") || "").trim();
   const website = String(formData.get("website") || "").trim();
@@ -33,7 +36,7 @@ async function submitArtistApplication(formData: FormData) {
   const { error } = await db.from("artist_applications").insert({
     user_id: user.id,
     artist_name: artistName,
-    email: user.email,
+    email: accountEmail,
     bio,
     links: { website, instagram, music: musicLink },
     status: "pending",
@@ -68,6 +71,7 @@ export default async function ArtistApplicationPage({
 
   const state = params.state || application?.status || "";
   const messages: Record<string, string> = {
+    email: "Your TMD account needs a confirmed email address before you can apply.",
     name: "Enter an artist name between 2 and 80 characters.",
     bio: "Keep your artist bio to 1,000 characters or fewer.",
     link: "One of your links is too long. Please shorten it.",
