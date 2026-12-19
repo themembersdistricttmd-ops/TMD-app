@@ -313,3 +313,12 @@ button:hover, a:hover { text-shadow: none; }
 
 
 /* TMD accent cleanup: preserve the original color depth; red is not used. */
+
+/* Remove legacy red utility accents without flattening the rest of the color system. */
+[class*="text-red-"] { color: var(--tmd-accent-hover) !important; }
+[class*="bg-red-"] { background-color: var(--tmd-accent-soft) !important; }
+[class*="border-red-"] { border-color: var(--tmd-accent-border) !important; }
+[class*="from-red-"] { --tw-gradient-from: var(--tmd-accent) var(--tw-gradient-from-position) !important; --tw-gradient-to: transparent var(--tw-gradient-to-position) !important; }
+[class*="via-red-"] { --tw-gradient-stops: var(--tw-gradient-from), var(--tmd-accent) var(--tw-gradient-via-position), var(--tw-gradient-to) !important; }
+[class*="to-red-"] { --tw-gradient-to: var(--tmd-accent) var(--tw-gradient-to-position) !important; }
+button[class*="bg-red-"], a[class*="bg-red-"] { color: #fff !important; background: var(--tmd-accent) !important; border-color: var(--tmd-accent) !important; }
