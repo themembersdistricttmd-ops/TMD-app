@@ -19,7 +19,8 @@ function safeNext(value: string | null, fallback = "/profile") {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) {
     return fallback;
   }
-  if (["/account", "/login", "/join", "/auth/"].some((path) => value === path || value.startsWith(path + "?") || value.startsWith(path + "/"))) {
+  const pathname = value.split(/[?#]/, 1)[0];
+  if (["/account", "/login", "/join"].includes(pathname) || pathname.startsWith("/auth/")) {
     return fallback;
   }
   return value;
@@ -66,8 +67,7 @@ export async function proxy(request: NextRequest) {
 
   // Signed-in members should never be sent back to the entry screens.
   if (user && (pathname === "/account" || pathname === "/login" || pathname === "/join")) {
-    const fallback = pathname === "/account" ? "/profile" : "/profile";
-    const destinationPath = safeNext(request.nextUrl.searchParams.get("next"), fallback);
+    const destinationPath = safeNext(request.nextUrl.searchParams.get("next"), "/profile");
     const destination = new URL(destinationPath, request.url);
     return redirectWithCookies(destination, response);
   }
