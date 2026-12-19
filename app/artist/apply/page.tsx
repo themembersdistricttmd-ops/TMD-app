@@ -82,7 +82,7 @@ export default async function ArtistApplicationPage({
     <main className="min-h-screen bg-[#090909] px-4 py-8 text-white sm:px-6">
       <div className="mx-auto max-w-2xl">
         <Link href="/profile" className="text-sm text-zinc-400 transition hover:text-white">← Back to your profile</Link>
-        <section className="relative mt-7 overflow-hidden rounded-[30px] border border-red-300/20 bg-[radial-gradient(ellipse_at_85%_0%,rgba(220, 38, 38,.2),transparent_45%),linear-gradient(145deg,#10213a,#090909_72%)] p-6 shadow-[0_24px_80px_rgba(0,0,0,.45)] sm:p-9">
+        <section className="relative mt-7 overflow-hidden rounded-[30px] border border-red-300/20 bg-[radial-gradient(ellipse_at_85%_0%,rgba(220, 38, 38,.2),transparent_45%),linear-gradient(145deg,#241010,#090909_72%)] p-6 shadow-[0_24px_80px_rgba(0,0,0,.45)] sm:p-9">
           <p className="text-[10px] font-black tracking-[.34em] text-red-300">THE MEMBERS DISTRICT · ARTIST INTAKE</p>
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Bring your work to the District.</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Artist access begins with a member application. TMD reviews every application before an artist profile is activated. Applying does not automatically grant publishing access or a verification badge.</p>
