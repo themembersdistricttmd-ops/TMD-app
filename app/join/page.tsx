@@ -24,9 +24,11 @@ const labelClass = "block text-xs font-semibold tracking-wide text-slate-300";
 export default function JoinPage() {
   const [mode, setMode] = useState<Mode>("signup");
   const [returnTo, setReturnTo] = useState("/");
+  const [compact, setCompact] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("mode") === "login") setMode("login");
+    if (params.get("compact") === "1") setCompact(true);
     const requested = params.get("next");
     if (requested && requested.startsWith("/") && !requested.startsWith("//")) setReturnTo(requested);
   }, []);
@@ -109,7 +111,7 @@ export default function JoinPage() {
     "A few important things before you join."
   ];
 
-  return <main className="tmd-app-shell min-h-screen px-4 pb-28 pt-8 text-white sm:pt-12">
+  return <main className={"tmd-app-shell tmd-join-page min-h-screen px-4 pb-28 pt-8 text-white sm:pt-12 " + (compact ? "is-compact" : "")}>
     <div className="mx-auto max-w-xl">
       <Link href="/" className="text-sm text-slate-400 transition hover:text-sky-300">← Back to TMD</Link>
 
