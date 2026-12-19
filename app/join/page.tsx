@@ -159,7 +159,7 @@ export default function JoinPage() {
           </div>
           {mode === "signup" && <div className="mt-7">
             <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-[.18em] text-slate-500"><span>Registration</span><span>Step {step + 1} of 4</span></div>
-            <div className="grid grid-cols-4 gap-2">{titles.map((title, i) => <div key={title} className={`h-1.5 rounded-full ${i <= step ? "bg-red-400 shadow-[0_0_12px_rgba(56,189,248,.65)]" : "bg-white/10"}`} />)}</div>
+            <div className="grid grid-cols-4 gap-2">{titles.map((title, i) => <div key={title} className={`h-1.5 rounded-full ${i <= step ? "bg-red-400 shadow-[0_0_12px_rgba(220, 38, 38,.65)]" : "bg-white/10"}`} />)}</div>
           </div>}
         </div>
 
