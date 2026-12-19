@@ -1,4 +1,4 @@
-export default function TermsPage(){return <main className="tmd-app-shell min-h-screen px-5 py-10 text-white"><article className="prose prose-invert mx-auto max-w-3xl prose-headings:text-sky-200 prose-a:text-sky-300"><a href="/join">← Back to registration</a><div className="mt-6 whitespace-pre-wrap leading-7">{`# TMD — The Members District Terms of Service
+export default function TermsPage(){return <main className="tmd-app-shell min-h-screen px-5 py-10 text-white"><article className="prose prose-invert mx-auto max-w-3xl prose-headings:text-red-200 prose-a:text-red-300"><a href="/join">← Back to registration</a><div className="mt-6 whitespace-pre-wrap leading-7">{`# TMD — The Members District Terms of Service
 
 **Effective date:** December 17, 2026
 
