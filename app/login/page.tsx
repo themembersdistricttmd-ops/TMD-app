@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
-  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,13 +13,13 @@ export default function LoginPage() {
   const [returnTo, setReturnTo] = useState("/profile");
 
   useEffect(() => {
-    const requested = searchParams.get("next");
+    const requested = new URLSearchParams(window.location.search).get("next");
     if (requested && requested.startsWith("/") && !requested.startsWith("//")) setReturnTo(requested);
     const db = createClient();
     db.auth.getUser().then(({ data }) => {
       if (data.user) window.location.replace("/profile");
     });
-  }, [searchParams]);
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
