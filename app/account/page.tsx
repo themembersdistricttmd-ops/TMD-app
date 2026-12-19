@@ -19,42 +19,51 @@ export default async function AccountPage({
   const next = safeNext(params.next);
 
   if (user) redirect(next);
-
   const encodedNext = encodeURIComponent(next);
+
   return (
-    <main className="tmd-app-shell min-h-screen px-4 pb-32 pt-8 text-white sm:pt-12">
-      <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[30px] border border-white/10 bg-[#080808] shadow-[0_28px_100px_rgba(0,0,0,.65)] lg:grid-cols-[1.05fr_.95fr]">
-        <section className="relative flex min-h-[360px] flex-col justify-between overflow-hidden border-b border-white/10 bg-[radial-gradient(ellipse_at_80%_10%,rgba(229,57,69,.24),transparent_42%),linear-gradient(145deg,#171010,#050505_75%)] p-7 sm:p-10 lg:border-b-0 lg:border-r">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full border border-white/10" />
-          <div className="pointer-events-none absolute -right-4 -top-8 h-48 w-48 rounded-full border border-[#e53945]/25" />
-          <div className="relative">
-            <p className="text-[10px] font-black tracking-[.36em] text-[#f06b73]">TMD / THE MEMBERS DISTRICT</p>
-            <h1 className="mt-8 max-w-xl text-5xl font-black leading-[.94] tracking-[-.06em] sm:text-6xl">YOUR PEOPLE.<br /><span className="text-[#e53945]">YOUR PLACE.</span></h1>
-            <p className="mt-5 max-w-md text-sm leading-7 text-zinc-300">Music, culture, limited releases and real-world experiences — connected through The Members District.</p>
+    <main className="tmd-welcome min-h-[100svh] overflow-hidden px-5 pb-10 pt-8 text-white sm:px-8 sm:pt-12">
+      <div className="tmd-welcome-grain" aria-hidden="true" />
+      <div className="relative mx-auto flex min-h-[calc(100svh-4.5rem)] w-full max-w-6xl flex-col items-center justify-between">
+        <div className="flex w-full items-center justify-between">
+          <span className="text-[9px] font-black tracking-[.38em] text-white/45">TMD / EST. FOR THE CULTURE</span>
+          <span className="rounded-full border border-white/15 px-3 py-1.5 text-[9px] font-bold tracking-[.2em] text-white/55">OFFICIAL MEMBER ACCESS</span>
+        </div>
+
+        <section className="relative flex w-full flex-1 flex-col items-center justify-center py-12 text-center">
+          <div className="tmd-welcome-aura" aria-hidden="true" />
+          <div className="relative w-[min(72vw,330px)] drop-shadow-[0_14px_45px_rgba(229,57,69,.13)]">
+            <img src="/tmd-logo.svg" alt="TMD — The Members District" className="block h-auto w-full" />
           </div>
-          <div className="relative mt-10 flex flex-wrap gap-2">
-            {["FIRST LOOKS", "DISTRICT DROPS", "REAL CONNECTIONS"].map(label => (
-              <span key={label} className="rounded-full border border-white/15 bg-black/25 px-3 py-2 text-[9px] font-black tracking-[.15em] text-zinc-300">{label}</span>
-            ))}
-          </div>
-        </section>
-        <section className="flex flex-col justify-center p-6 sm:p-10">
-          <p className="mt-2 text-[10px] font-black tracking-[.3em] text-[#e95a64]">YOUR ACCOUNT STARTS HERE</p>
-          <h2 className="mt-3 text-3xl font-black tracking-tight">Welcome to TMD.</h2>
-          <p className="mt-3 text-sm leading-6 text-zinc-400">Create your free account or log in to enter The Members District. An account is required to access the app.</p>
-          <div className="mt-8 space-y-3">
-            <Link href={`/join?mode=signup&compact=1&next=${encodedNext}`} className="group flex w-full items-center justify-between rounded-2xl bg-[#e53945] px-5 py-5 text-left transition hover:bg-[#f04b56]">
-              <span><span className="block text-base font-black text-white">Create an account</span><span className="mt-1 block text-xs text-white/80">Join TMD with a free member account.</span></span>
-              <span aria-hidden="true" className="ml-4 text-xl text-white transition group-hover:translate-x-1">→</span>
+          <p className="mt-5 text-[10px] font-black tracking-[.48em] text-[#f05a65] sm:text-xs">WELCOME TO</p>
+          <h1 className="mt-3 max-w-3xl text-4xl font-black uppercase leading-[.92] tracking-[-.055em] sm:text-6xl md:text-7xl">
+            Your place in<br className="sm:hidden" /> the culture.
+          </h1>
+          <p className="mt-5 max-w-lg text-sm leading-7 text-white/55 sm:text-base">
+            More than music. A community for the artists, the fans, and everybody building what’s next.
+          </p>
+
+          <div className="mt-9 grid w-full max-w-md gap-3 sm:grid-cols-2">
+            <Link
+              href={`/join?mode=signup&compact=1&next=${encodedNext}`}
+              className="group flex min-h-[58px] items-center justify-center gap-3 rounded-full bg-[#e53945] px-6 py-4 text-xs font-black tracking-[.12em] text-white shadow-[0_10px_35px_rgba(229,57,69,.2)] transition hover:-translate-y-0.5 hover:bg-[#f04b56]"
+            >
+              CREATE ACCOUNT <span aria-hidden="true" className="text-base transition group-hover:translate-x-1">↗</span>
             </Link>
-            <Link href={`/login?next=${encodedNext}`} className="group flex w-full items-center justify-between rounded-2xl border border-white/20 bg-white/[.03] px-5 py-5 text-left transition hover:border-[#e53945]/70 hover:bg-[#e53945]/[.07]">
-              <span><span className="block text-base font-black text-white">Log in</span><span className="mt-1 block text-xs text-zinc-400">Already have an account? Pick up where you left off.</span></span>
-              <span aria-hidden="true" className="ml-4 text-xl text-[#f06b73] transition group-hover:translate-x-1">→</span>
+            <Link
+              href={`/login?next=${encodedNext}`}
+              className="group flex min-h-[58px] items-center justify-center gap-3 rounded-full border border-white/25 bg-white/[.035] px-6 py-4 text-xs font-black tracking-[.12em] text-white transition hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/[.08]"
+            >
+              LOG IN <span aria-hidden="true" className="text-base text-[#f05a65] transition group-hover:translate-x-1">→</span>
             </Link>
           </div>
-          <p className="mt-6 text-center text-[10px] leading-5 text-zinc-600">A free TMD account makes you part of The Members District. Premium is optional.</p>
-          <p className="mt-5 text-center text-[10px] leading-5 text-zinc-600">TMD — The Members District · 18+ community</p>
+          <p className="mt-5 text-[10px] leading-5 text-white/35">A free TMD account gets you in. Premium is optional.</p>
         </section>
+
+        <footer className="flex w-full flex-col items-center justify-between gap-2 border-t border-white/10 pt-5 text-[9px] font-semibold tracking-[.2em] text-white/30 sm:flex-row">
+          <span>THE MEMBERS DISTRICT</span>
+          <span>BUILT FOR THE CULTURE. MADE TO BELONG.</span>
+        </footer>
       </div>
     </main>
   );

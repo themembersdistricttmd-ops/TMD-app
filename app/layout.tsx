@@ -1,6 +1,5 @@
 import "./globals.css";
-import TMDNavigation from "@/components/TMDNavigation";
-import TMDGlobalHeader from "@/components/TMDGlobalHeader";
+import TMDAppChrome from "@/components/TMDAppChrome";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 
 export const metadata = {
@@ -16,10 +15,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <TMDGlobalHeader />
+        <TMDAppChrome />
         {children}
         <AnalyticsTracker />
-        <TMDNavigation />
       </body>
     </html>
   );

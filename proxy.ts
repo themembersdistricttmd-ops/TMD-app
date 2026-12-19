@@ -15,6 +15,23 @@ function isPublicPath(pathname: string) {
   return publicPaths.has(pathname) || pathname.startsWith("/auth/");
 }
 
+function safeNext(value: string | null, fallback = "/profile") {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+    return fallback;
+  }
+  const pathname = value.split(/[?#]/, 1)[0];
+  if (["/account", "/login", "/join"].includes(pathname) || pathname.startsWith("/auth/")) {
+    return fallback;
+  }
+  return value;
+}
+
+function redirectWithCookies(url: URL, response: NextResponse) {
+  const redirectResponse = NextResponse.redirect(url);
+  response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+  return redirectResponse;
+}
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -33,25 +50,26 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // getUser validates the session with Supabase; never trust a client-only flag.
+  // Verify the session with Supabase on every app request.
   const { data: { user } } = await supabase.auth.getUser();
   const pathname = request.nextUrl.pathname;
 
+  // A guest can see only the welcome/auth pages and the legal documents.
+  // Every app destination—including "/"—sends guests to the branded welcome screen.
   if (!user && !isPublicPath(pathname)) {
     const destination = request.nextUrl.clone();
     const requestedPath = pathname + request.nextUrl.search;
     destination.pathname = "/account";
     destination.search = "";
     destination.searchParams.set("next", requestedPath);
-    return NextResponse.redirect(destination);
+    return redirectWithCookies(destination, response);
   }
 
-  if (user && (pathname === "/login" || pathname === "/join")) {
-    const requested = request.nextUrl.searchParams.get("next");
-    const destination = requested && requested.startsWith("/") && !requested.startsWith("//")
-      ? requested
-      : "/profile";
-    return NextResponse.redirect(new URL(destination, request.url));
+  // Signed-in members should never be sent back to the entry screens.
+  if (user && (pathname === "/account" || pathname === "/login" || pathname === "/join")) {
+    const destinationPath = safeNext(request.nextUrl.searchParams.get("next"), "/profile");
+    const destination = new URL(destinationPath, request.url);
+    return redirectWithCookies(destination, response);
   }
 
   return response;
