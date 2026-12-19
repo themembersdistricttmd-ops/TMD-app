@@ -336,7 +336,7 @@ button[class*="bg-red-"], a[class*="bg-red-"], button[class*="bg-sky-"], a[class
   --tmd-surface: #101010;
   --tmd-surface-raised: #171717;
   --tmd-surface-soft: #1d1d1d;
-  --tmd-border: #292020;
+  --tmd-border: #292929;
   --tmd-text: #f5f5f5;
   --tmd-muted: #858585;
   --tmd-accent: #e53945;
@@ -349,8 +349,7 @@ button[class*="bg-red-"], a[class*="bg-red-"], button[class*="bg-sky-"], a[class
 [class*="bg-[radial-gradient"],
 [class*="bg-[linear-gradient"] {
   background-image:
-    radial-gradient(ellipse at 85% 5%, rgba(229,57,69,.18), transparent 42%),
-    linear-gradient(135deg, #241010, #070707 72%) !important;
+    linear-gradient(145deg, #101010 0%, #080808 100%) !important;
 }
 
 /* Keep the approved District red consistent even where pages use Tailwind red shades. */
