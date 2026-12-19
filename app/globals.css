@@ -398,3 +398,11 @@ button[class*="bg-rose-"], a[class*="bg-rose-"] {
   background-color: var(--tmd-surface) !important;
   background-image: none !important;
 }
+
+
+/* White utility buttons are normalized to charcoal above; keep their labels readable. */
+main [class*="text-black"],
+main [class*="text-[#03101b"],
+main [class*="text-[#04101c"] {
+  color: #fff !important;
+}
