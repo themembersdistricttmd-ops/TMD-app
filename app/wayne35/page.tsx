@@ -1,4 +1,5 @@
 import Link from "next/link";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 export default function Wayne35ArtistPage() {
   return (
@@ -15,7 +16,7 @@ export default function Wayne35ArtistPage() {
           <div className="absolute -right-12 -top-16 h-64 w-64 rounded-full border border-violet-100/10 sm:h-96 sm:w-96" />
           <div className="relative">
             <p className="text-[10px] font-bold tracking-[.4em] text-violet-200">TMD FEATURED ARTIST</p>
-            <h1 className="mt-5 text-5xl font-black tracking-tight sm:text-7xl">WAYNE35</h1>
+            <div className="mt-5 flex flex-wrap items-center gap-3"><h1 className="text-5xl font-black tracking-tight sm:text-7xl">WAYNE35</h1><VerifiedBadge className="h-8 w-8 sm:h-9 sm:w-9" label="Verified TMD owner · CEO & Founder"/></div>
             <p className="mt-4 text-sm font-semibold tracking-[.22em] text-zinc-300">RECORDING ARTIST · SONGWRITER · FOUNDER</p>
             <p className="mt-6 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">
               Wayne35 is an independent recording artist and the Founder &amp; CEO of The Members District. A Kansas City native who made his way to Los Angeles shortly after high school, he set out to build a career in music while creating something of his own beyond the music.
