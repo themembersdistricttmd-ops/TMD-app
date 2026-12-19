@@ -12,6 +12,7 @@ type ArtistApplication = {
   email: string;
   bio: string | null;
   status: string;
+  user_id: string | null;
   links: unknown;
   created_at: string;
 };
@@ -28,23 +29,15 @@ async function updateApplication(formData: FormData) {
   const status = String(formData.get("status") || "");
   if (!id || !["approved", "rejected"].includes(status)) redirect("/admin/applications");
 
-  const { data: application, error: fetchError } = await db.from("artist_applications").select("artist_name,email,bio,status").eq("id", id).single();
-  if (fetchError || !application) redirect("/admin/applications?error=load");
-
-  const { error: updateError } = await db.from("artist_applications").update({ status }).eq("id", id);
-  if (updateError) redirect("/admin/applications?error=update");
-
-  if (status === "approved" && application.status !== "approved") {
-    const { error: profileError } = await db.from("artist_profiles").insert({
-      stage_name: application.artist_name,
-      bio: application.bio || "",
-      status: "active"
-    });
-    if (profileError) redirect("/admin/applications?error=profile");
-  }
+  const { error } = await db.rpc("tmd_review_artist_application", {
+    p_application_id: id,
+    p_status: status,
+  });
+  if (error) redirect("/admin/applications?error=review");
 
   revalidatePath("/admin/applications");
   revalidatePath("/admin/artists");
+  revalidatePath("/profile");
   redirect("/admin/applications");
 }
 
@@ -57,7 +50,8 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   const messages: Record<string, string> = {
     load: "Could not load that application.",
     update: "Could not update the application status.",
-    profile: "The application was approved, but its artist profile could not be created."
+    profile: "The application was approved, but its artist profile could not be created.",
+    review: "The application could not be reviewed. It may already have been handled or its member account is not linked."
   };
 
   return (
@@ -73,7 +67,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
           {applications?.map((application) => (
             <section key={application.id} className="rounded-xl border border-zinc-800 p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div><h2 className="text-xl font-semibold">{application.artist_name}</h2><p className="mt-1 text-sm text-zinc-400">{application.email}</p></div>
+                <div><h2 className="text-xl font-semibold">{application.artist_name}</h2><p className="mt-1 text-sm text-zinc-400">{application.email}</p><p className="mt-1 text-[10px] text-zinc-600">{application.user_id ? "Linked to a registered TMD member account" : "Legacy application · no member account linked"}</p></div>
                 <span className="rounded-full border border-zinc-700 px-3 py-1 text-xs uppercase tracking-wider text-zinc-300">{application.status}</span>
               </div>
               <p className="mt-4 whitespace-pre-wrap text-sm text-zinc-300">{application.bio || "No bio provided."}</p>
@@ -81,7 +75,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
               <p className="mt-3 text-xs text-zinc-500">Submitted {new Date(application.created_at).toLocaleDateString()}</p>
               {application.status === "pending" && <form action={updateApplication} className="mt-5 flex gap-3">
                 <input type="hidden" name="id" value={application.id} />
-                <button name="status" value="approved" type="submit" className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black">Approve & create artist profile</button>
+                <button name="status" value="approved" type="submit" className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black">Approve & activate verified artist profile</button>
                 <button name="status" value="rejected" type="submit" className="rounded-lg border border-zinc-700 px-4 py-2 text-sm hover:border-white">Reject</button>
               </form>}
             </section>
