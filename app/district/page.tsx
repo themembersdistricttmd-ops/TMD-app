@@ -141,7 +141,7 @@ export default function DistrictPage() {
 
         <section id="opportunities" className="mt-10 scroll-mt-24">
           <p className={eyebrow}>MAKE YOUR MOVE</p><h2 className="mt-2 text-2xl font-black">Opportunities</h2>
-          <div className={panel + " mt-4 p-5 sm:p-6"}><div className="flex items-start gap-4"><span className="text-2xl text-sky-200">⌁</span><div><h3 className="font-black">Your next opportunity could start here.</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Have a talent, an idea, or just the energy to make something happen? This is where TMD will share ways to connect, collaborate, and help shape what comes next. Official opportunities will appear here as they open.</p><Link href="/apply" className="mt-4 inline-flex rounded-full border border-sky-300/25 px-4 py-2.5 text-xs font-bold text-sky-100">Apply to join TMD ↗</Link></div></div></div>
+          <div className={panel + " mt-4 p-5 sm:p-6"}><div className="flex items-start gap-4"><span className="text-2xl text-sky-200">⌁</span><div><h3 className="font-black">Your next opportunity could start here.</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Have a talent, an idea, or just the energy to make something happen? This is where TMD will share ways to connect, collaborate, and help shape what comes next. Official opportunities will appear here as they open.</p><Link href="/apply" className="mt-4 inline-flex rounded-full border border-sky-300/25 px-4 py-2.5 text-xs font-bold text-sky-100">Submit an artist application ↗</Link></div></div></div>
         </section>
 
         <section id="experiences" className="mt-10 scroll-mt-24">
