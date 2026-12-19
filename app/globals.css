@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* TMD — unified X-inspired dark mode with a restrained red signature */
+/* TMD — unified X-inspired dark mode with a restrained neutral silver */
 :root {
   color-scheme: dark;
   --tmd-bg: #000000;
@@ -10,10 +10,10 @@
   --tmd-border: #252525;
   --tmd-text: #f5f5f5;
   --tmd-muted: #858585;
-  --tmd-red: #e53945;
-  --tmd-red-hover: #f04b56;
-  --tmd-red-soft: rgba(229, 57, 69, .14);
-  --tmd-red-border: rgba(229, 57, 69, .42);
+  --tmd-red: #a1a1aa;
+  --tmd-red-hover: #e4e4e7;
+  --tmd-red-soft: rgba(255,255,255,.08);
+  --tmd-red-border: rgba(255,255,255,.24);
 }
 * { box-sizing: border-box; }
 html, body {
@@ -36,7 +36,7 @@ body {
 body::before { content: none !important; }
 body > * { position: relative; }
 .tmd-app-shell, main, .min-h-screen { background-color: transparent !important; }
-::selection { background: rgba(229, 57, 69, .42); color: #fff; }
+::selection { background: rgba(255,255,255,.24); color: #fff; }
 
 /* Consistent dark surfaces and quiet dividers across every route. */
 [class*="bg-white"], [class*="bg-zinc-"], [class*="bg-slate-"],
@@ -58,7 +58,7 @@ input::placeholder, textarea::placeholder { color: #777 !important; }
   border-color: var(--tmd-border) !important;
 }
 
-/* One accent family: replace blue, cyan, purple, pink, orange and green UI accents with TMD red. */
+/* One accent family: replace blue, cyan, purple, pink, orange and green UI accents with TMD neutral. */
 [class*="text-blue-"], [class*="text-sky-"], [class*="text-cyan-"],
 [class*="text-teal-"], [class*="text-indigo-"], [class*="text-violet-"],
 [class*="text-purple-"], [class*="text-fuchsia-"], [class*="text-pink-"],
@@ -85,7 +85,7 @@ input::placeholder, textarea::placeholder { color: #777 !important; }
 [class*="from-pink-"], [class*="from-fuchsia-"], [class*="from-emerald-"],
 [class*="from-green-"], [class*="from-amber-"], [class*="from-orange-"] {
   --tw-gradient-from: var(--tmd-red) var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgba(229, 57, 69, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-to: rgba(255, 255, 255, 0) var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 [class*="via-blue-"], [class*="via-sky-"], [class*="via-cyan-"],
@@ -101,7 +101,7 @@ button, a {
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: 2px solid var(--tmd-red);
   outline-offset: 3px;
-  box-shadow: 0 0 0 4px rgba(229, 57, 69, .13);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, .13);
 }
 button:hover, a:hover { text-shadow: none; }
 
@@ -109,14 +109,14 @@ button:hover, a:hover { text-shadow: none; }
 [class*="bg-[radial-gradient"], [class*="bg-[linear-gradient"] {
   background-image: linear-gradient(135deg, #111111 0%, #080808 68%, #120607 100%) !important;
 }
-/* Keep any remaining utility gradient accent inside the TMD red family. */
+/* Keep any remaining utility gradient accent inside the TMD neutral family. */
 [class*="bg-gradient-to"]:not(button):not(a) {
-  --tw-gradient-from: #e53945 var(--tw-gradient-from-position) !important;
+  --tw-gradient-from: #a1a1aa var(--tw-gradient-from-position) !important;
   --tw-gradient-to: #350b10 var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 
-/* Standard primary actions: consistent TMD red, not a mix of blues and purples. */
+/* Standard primary actions: consistent TMD neutral, not a mix of blues and purples. */
 button[class*="bg-blue-"], button[class*="bg-sky-"], button[class*="bg-cyan-"],
 button[class*="bg-indigo-"], button[class*="bg-violet-"], button[class*="bg-purple-"],
 button[class*="bg-fuchsia-"], button[class*="bg-pink-"], button[class*="bg-emerald-"],
@@ -162,7 +162,7 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
   inset: 0 12% auto;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(229,57,69,.55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
 }
 .tmd-bottom-nav-item {
   position: relative;
@@ -200,7 +200,7 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
 .tmd-create-nav-item .tmd-create-nav-icon svg { width: 22px; height: 22px; }
 .tmd-create-nav-item { gap: 2px; }
 
-/* Camera controls retain their layout and familiar neutral controls; red is the active/recording accent. */
+/* Camera controls retain their layout and familiar neutral controls; neutral is the active accent. */
 .tmd-camera-shell { background: #000 !important; isolation: isolate; }
 .tmd-camera-topbar { background: rgba(5,5,5,.96); border-bottom: 1px solid #252525; box-shadow: none; }
 .tmd-camera-icon-btn {
