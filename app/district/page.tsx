@@ -113,7 +113,7 @@ export default function DistrictPage() {
         </section>
 
         <section id="one-of-one" className="mt-10 scroll-mt-24">
-          <div className="relative overflow-hidden rounded-[28px] border border-red-300/25 bg-[radial-gradient(ellipse_at_90%_0%,rgba(14,165,233,.22),transparent_42%),linear-gradient(135deg,#101b2c,#070b12_72%)] p-6 sm:p-8">
+          <div className="relative overflow-hidden rounded-[28px] border border-red-300/25 bg-[radial-gradient(ellipse_at_90%_0%,rgba(220, 38, 38,.22),transparent_42%),linear-gradient(135deg,#101b2c,#070b12_72%)] p-6 sm:p-8">
             <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full border border-red-200/10" />
             <div className="relative">
               <div className="flex flex-wrap items-center justify-between gap-3">
