@@ -55,13 +55,13 @@ export default async function ArtistEarningsPage() {
       <div className="mx-auto max-w-4xl">
         <Link href="/artist/studio" className="text-sm font-semibold text-zinc-400 hover:text-white">← Artist Studio</Link>
         <header className="mt-8">
-          <p className="text-[10px] font-black tracking-[.32em] text-sky-300">THE MEMBERS DISTRICT · CREATOR TOOLS</p>
+          <p className="text-[10px] font-black tracking-[.32em] text-red-300">THE MEMBERS DISTRICT · CREATOR TOOLS</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Creator Earnings</h1>
           <p className="mt-2 text-sm leading-6 text-zinc-400">Your TMD revenue workspace, {artist.stage_name}.</p>
         </header>
 
-        <section className="mt-7 rounded-[24px] border border-sky-300/20 bg-sky-400/[.06] p-5 sm:p-6">
-          <p className="text-[10px] font-black tracking-[.25em] text-sky-200">APPROVED EARNINGS</p>
+        <section className="mt-7 rounded-[24px] border border-red-300/20 bg-red-400/[.06] p-5 sm:p-6">
+          <p className="text-[10px] font-black tracking-[.25em] text-red-200">APPROVED EARNINGS</p>
           <p className="mt-3 text-4xl font-black tabular-nums">{trackingReady ? money(approvedTotal, currency) : "—"}</p>
           <p className="mt-2 text-xs leading-5 text-zinc-400">Only approved earning records are included. This is not a payout balance.</p>
           {!trackingReady && <p className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[.06] p-3 text-xs leading-5 text-amber-100">Creator monetization tables are not available yet. Apply the creator monetization Supabase migration to activate this reporting screen.</p>}
@@ -69,7 +69,7 @@ export default async function ArtistEarningsPage() {
 
         <section className="mt-7 grid gap-3 sm:grid-cols-3">
           {channels.map((item) => (
-            <article key={item.title} className="rounded-2xl border border-sky-300/15 bg-[#091321]/85 p-4">
+            <article key={item.title} className="rounded-2xl border border-red-300/15 bg-[#111111]/85 p-4">
               <h2 className="text-sm font-black">{item.title}</h2>
               <p className="mt-3 text-2xl font-black tabular-nums">{trackingReady ? money(item.amount, currency) : "—"}</p>
               <p className="mt-2 text-xs leading-5 text-zinc-500">{item.description}</p>
@@ -84,7 +84,7 @@ export default async function ArtistEarningsPage() {
         </section>
 
         <section className="mt-8">
-          <div className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-black tracking-[.28em] text-sky-300/80">MONTHLY REPORTING</p><h2 className="mt-2 text-xl font-black">Creator statements</h2></div><span className="text-[10px] text-zinc-500">Published statements</span></div>
+          <div className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-black tracking-[.28em] text-red-300/80">MONTHLY REPORTING</p><h2 className="mt-2 text-xl font-black">Creator statements</h2></div><span className="text-[10px] text-zinc-500">Published statements</span></div>
           {!statements.length ? <p className="mt-4 rounded-2xl border border-white/10 p-5 text-sm leading-6 text-zinc-500">Your monthly statements will appear here after TMD closes and publishes a reporting period.</p> : <div className="mt-4 grid gap-3">{statements.map((statement) => <article key={statement.id} className="rounded-2xl border border-white/10 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{new Date(statement.period_start + "T00:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h3><strong>{money(Number(statement.total_earnings_cents), statement.currency)}</strong></div><div className="mt-3 grid grid-cols-3 gap-2 text-xs text-zinc-500"><span>Streams<br/><b className="text-zinc-200">{money(Number(statement.music_stream_earnings_cents), statement.currency)}</b></span><span>Episodes<br/><b className="text-zinc-200">{money(Number(statement.episode_view_earnings_cents), statement.currency)}</b></span><span>Sponsors<br/><b className="text-zinc-200">{money(Number(statement.sponsorship_earnings_cents), statement.currency)}</b></span></div></article>)}</div>}
         </section>
 
