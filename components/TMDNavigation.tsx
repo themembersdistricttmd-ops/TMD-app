@@ -41,6 +41,7 @@ export default function TMDNavigation() {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={true}
             aria-current={active ? "page" : undefined}
             className={"tmd-bottom-nav-item " + (active ? "is-active" : "")}
             onClick={event => {
