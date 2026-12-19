@@ -6,8 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 
 type Announcement = { id: string; title: string; body: string; created_at: string };
 
-const panel = "rounded-[24px] border border-sky-300/15 bg-[#081321]/85 shadow-[0_18px_55px_rgba(0,0,0,.22)]";
-const eyebrow = "text-[9px] font-black tracking-[.28em] text-sky-300";
+const panel = "rounded-[24px] border border-red-300/15 bg-[#101010]/85 shadow-[0_18px_55px_rgba(0,0,0,.22)]";
+const eyebrow = "text-[9px] font-black tracking-[.28em] text-red-300";
 
 function formatDate(value: string | null) {
   if (!value) return "Date to be announced";
@@ -57,35 +57,35 @@ export default function DistrictPage() {
     <main className="tmd-app-shell min-h-screen px-4 pb-32 pt-6 text-white sm:px-6">
       <div className="mx-auto max-w-5xl">
         <header className="flex items-center justify-between border-b border-white/10 pb-5">
-          <Link href="/" className="text-sm font-black tracking-[.2em] text-white">TMD <span className="text-sky-300">/ DISTRICT</span></Link>
+          <Link href="/" className="text-sm font-black tracking-[.2em] text-white">TMD <span className="text-red-300">/ DISTRICT</span></Link>
           <div className="flex items-center gap-2">
-            <span className="hidden rounded-full border border-sky-300/20 bg-sky-400/5 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-sky-100 sm:inline">THE MEMBERS DISTRICT</span>
+            <span className="hidden rounded-full border border-red-300/20 bg-red-400/5 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-red-100 sm:inline">THE MEMBERS DISTRICT</span>
             <Link href="/profile" className="rounded-full border border-white/15 px-3 py-2 text-xs font-bold text-zinc-200">Your District profile</Link>
           </div>
         </header>
 
-        <section className="relative mt-6 overflow-hidden rounded-[30px] border border-sky-300/20 bg-[radial-gradient(ellipse_at_85%_5%,rgba(0,150,255,.25),transparent_42%),radial-gradient(ellipse_at_5%_100%,rgba(59,130,246,.12),transparent_45%),linear-gradient(135deg,#0b1728,#05080e_72%)] px-6 py-9 sm:px-10 sm:py-12">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border border-sky-200/10" />
+        <section className="relative mt-6 overflow-hidden rounded-[30px] border border-red-300/20 bg-[radial-gradient(ellipse_at_85%_5%,rgba(220, 38, 38,.25),transparent_42%),radial-gradient(ellipse_at_5%_100%,rgba(220, 38, 38,.12),transparent_45%),linear-gradient(135deg,#241010,#05080e_72%)] px-6 py-9 sm:px-10 sm:py-12">
+          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border border-red-200/10" />
           <div className="relative">
             <p className={eyebrow}>COME FOR THE CULTURE. STAY FOR THE CONNECTION.</p>
-            <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight sm:text-6xl">THERE'S A PLACE<br/><span className="text-sky-300">FOR YOU HERE.</span></h1>
+            <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight sm:text-6xl">THERE'S A PLACE<br/><span className="text-red-300">FOR YOU HERE.</span></h1>
             <p className="mt-5 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">More than a feed. More than a follow. The Members District brings artists, creators, tastemakers, and culture lovers closer to the things they care about — with first looks, limited pieces, real-world experiences, and a community that keeps creating what’s next. Find your people. Discover something new. Be part of the story while it’s being written.</p>
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-emerald-200">TMD FREE MEMBER</span>
-              <span className="text-[11px] text-sky-100/65">Signed in{email ? ` as ${email}` : ""}</span>
+              <span className="text-[11px] text-red-100/65">Signed in{email ? ` as ${email}` : ""}</span>
             </div>
             <div className="mt-7 flex flex-wrap gap-2">
-              <a href="#community" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore your District</a>
+              <a href="#community" className="rounded-full bg-red-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore your District</a>
               <a href="#premium" className="rounded-full border border-white/20 bg-white/[.04] px-5 py-3 text-xs font-bold text-white">Preview Premium access</a>
             </div>
           </div>
         </section>
 
         <section className="mt-7 grid gap-3 sm:grid-cols-2">
-          <a href="#drops" className={panel + " group p-5 transition hover:border-sky-300/35"}><p className="text-2xl text-sky-200">✦</p><h2 className="mt-3 text-lg font-black">Exclusive drops</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Limited gear, selected releases, and first access to what is next.</p><span className="mt-4 inline-block text-xs font-bold text-sky-200">Explore drops ↗</span></a>
-          <a href="#opportunities" className={panel + " group p-5 transition hover:border-sky-300/35"}><p className="text-2xl text-sky-200">⌁</p><h2 className="mt-3 text-lg font-black">Opportunities</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Find calls for collaborators, creators, and people ready to contribute.</p><span className="mt-4 inline-block text-xs font-bold text-sky-200">See opportunities ↗</span></a>
-          <a href="#experiences" className={panel + " group p-5 transition hover:border-sky-300/35"}><p className="text-2xl text-sky-200">◎</p><h2 className="mt-3 text-lg font-black">Events & experiences</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Pop-ups, showcases, meetups, and moments beyond the screen.</p><span className="mt-4 inline-block text-xs font-bold text-sky-200">Find experiences ↗</span></a>
-          <a href="#community" className={panel + " group p-5 transition hover:border-sky-300/35"}><p className="text-2xl text-sky-200">＋</p><h2 className="mt-3 text-lg font-black">Community projects</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Discover District announcements and ways to build something together.</p><span className="mt-4 inline-block text-xs font-bold text-sky-200">Get involved ↗</span></a>
+          <a href="#drops" className={panel + " group p-5 transition hover:border-red-300/35"}><p className="text-2xl text-red-200">✦</p><h2 className="mt-3 text-lg font-black">Exclusive drops</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Limited gear, selected releases, and first access to what is next.</p><span className="mt-4 inline-block text-xs font-bold text-red-200">Explore drops ↗</span></a>
+          <a href="#opportunities" className={panel + " group p-5 transition hover:border-red-300/35"}><p className="text-2xl text-red-200">⌁</p><h2 className="mt-3 text-lg font-black">Opportunities</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Find calls for collaborators, creators, and people ready to contribute.</p><span className="mt-4 inline-block text-xs font-bold text-red-200">See opportunities ↗</span></a>
+          <a href="#experiences" className={panel + " group p-5 transition hover:border-red-300/35"}><p className="text-2xl text-red-200">◎</p><h2 className="mt-3 text-lg font-black">Events & experiences</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Pop-ups, showcases, meetups, and moments beyond the screen.</p><span className="mt-4 inline-block text-xs font-bold text-red-200">Find experiences ↗</span></a>
+          <a href="#community" className={panel + " group p-5 transition hover:border-red-300/35"}><p className="text-2xl text-red-200">＋</p><h2 className="mt-3 text-lg font-black">Community projects</h2><p className="mt-1 text-sm leading-6 text-zinc-400">Discover District announcements and ways to build something together.</p><span className="mt-4 inline-block text-xs font-bold text-red-200">Get involved ↗</span></a>
         </section>
 
         <section id="premium" className="mt-10 scroll-mt-24">
@@ -113,35 +113,35 @@ export default function DistrictPage() {
         </section>
 
         <section id="one-of-one" className="mt-10 scroll-mt-24">
-          <div className="relative overflow-hidden rounded-[28px] border border-sky-300/25 bg-[radial-gradient(ellipse_at_90%_0%,rgba(14,165,233,.22),transparent_42%),linear-gradient(135deg,#101b2c,#070b12_72%)] p-6 sm:p-8">
-            <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full border border-sky-200/10" />
+          <div className="relative overflow-hidden rounded-[28px] border border-red-300/25 bg-[radial-gradient(ellipse_at_90%_0%,rgba(14,165,233,.22),transparent_42%),linear-gradient(135deg,#101b2c,#070b12_72%)] p-6 sm:p-8">
+            <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full border border-red-200/10" />
             <div className="relative">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className={eyebrow}>THE DISTRICT APPRECIATION SERIES</p>
-                <span className="rounded-full border border-sky-200/25 bg-sky-300/10 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-sky-100">QUARTERLY MEMBER GIFT</span>
+                <span className="rounded-full border border-red-200/25 bg-red-300/10 px-3 py-1.5 text-[9px] font-black tracking-[.18em] text-red-100">QUARTERLY MEMBER GIFT</span>
               </div>
-              <h2 className="mt-4 text-3xl font-black leading-tight sm:text-5xl">ONE OF ONE.<br/><span className="text-sky-300">ONE AND DONE.</span></h2>
+              <h2 className="mt-4 text-3xl font-black leading-tight sm:text-5xl">ONE OF ONE.<br/><span className="text-red-300">ONE AND DONE.</span></h2>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-300 sm:text-base">Imagine opening a package from TMD and finding a piece made in a run so limited it will never come back. That’s the spirit of One of One. Every eligible active paid member is set to receive a surprise appreciation piece each quarter — our way of saying you’re not just watching the culture happen. You’re part of it.</p>
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">01</p><h3 className="mt-2 text-sm font-black">A surprise piece</h3><p className="mt-1 text-xs leading-5 text-zinc-400">A surprise TMD piece chosen for your quarterly member gift.</p></div>
-                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">02</p><h3 className="mt-2 text-sm font-black">Limited by design</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Made in a limited run, then retired. No restocks. No second run.</p></div>
-                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-sky-200">03</p><h3 className="mt-2 text-sm font-black">Every quarter</h3><p className="mt-1 text-xs leading-5 text-zinc-400">A new chance to feel the love from TMD every quarter.</p></div>
+                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-red-200">01</p><h3 className="mt-2 text-sm font-black">A surprise piece</h3><p className="mt-1 text-xs leading-5 text-zinc-400">A surprise TMD piece chosen for your quarterly member gift.</p></div>
+                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-red-200">02</p><h3 className="mt-2 text-sm font-black">Limited by design</h3><p className="mt-1 text-xs leading-5 text-zinc-400">Made in a limited run, then retired. No restocks. No second run.</p></div>
+                <div className="rounded-2xl border border-white/10 bg-black/25 p-4"><p className="text-2xl font-black text-red-200">03</p><h3 className="mt-2 text-sm font-black">Every quarter</h3><p className="mt-1 text-xs leading-5 text-zinc-400">A new chance to feel the love from TMD every quarter.</p></div>
               </div>
-              <div className="mt-6 rounded-2xl border border-sky-200/15 bg-sky-300/[.06] p-4 sm:p-5">
-                <p className="text-[9px] font-black tracking-[.25em] text-sky-200">THE ONE-AND-DONE RULE</p>
+              <div className="mt-6 rounded-2xl border border-red-200/15 bg-red-300/[.06] p-4 sm:p-5">
+                <p className="text-[9px] font-black tracking-[.25em] text-red-200">THE ONE-AND-DONE RULE</p>
                 <p className="mt-2 text-sm leading-6 text-zinc-200">These pieces aren’t mass-market merch. They’re little chapters in TMD history, created for the people who make the District what it is. When a design’s run is finished, it’s archived for good. If you have one, you were there.</p>
               </div>
               <p className="mt-4 text-[10px] leading-5 text-zinc-500">Program preview: paid-member verification, quarterly fulfillment, shipping-address collection, and gift assignment are not activated in this beta yet. TMD will publish the eligibility cutoff and fulfillment details before the first gift cycle.</p>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {["Q1 · JAN–MAR","Q2 · APR–JUN","Q3 · JUL–SEP","Q4 · OCT–DEC"].map((quarter) => <div key={quarter} className={panel + " p-4 text-center"}><p className="text-[10px] font-black tracking-[.16em] text-sky-200">{quarter}</p><p className="mt-2 text-xs text-zinc-400">District appreciation</p></div>)}
+            {["Q1 · JAN–MAR","Q2 · APR–JUN","Q3 · JUL–SEP","Q4 · OCT–DEC"].map((quarter) => <div key={quarter} className={panel + " p-4 text-center"}><p className="text-[10px] font-black tracking-[.16em] text-red-200">{quarter}</p><p className="mt-2 text-xs text-zinc-400">District appreciation</p></div>)}
           </div>
         </section>
 
         <section id="opportunities" className="mt-10 scroll-mt-24">
           <p className={eyebrow}>MAKE YOUR MOVE</p><h2 className="mt-2 text-2xl font-black">Opportunities</h2>
-          <div className={panel + " mt-4 p-5 sm:p-6"}><div className="flex items-start gap-4"><span className="text-2xl text-sky-200">⌁</span><div><h3 className="font-black">Your next opportunity could start here.</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Have a talent, an idea, or just the energy to make something happen? This is where TMD will share ways to connect, collaborate, and help shape what comes next. Official opportunities will appear here as they open.</p><Link href="/apply" className="mt-4 inline-flex rounded-full border border-sky-300/25 px-4 py-2.5 text-xs font-bold text-sky-100">Submit an artist application ↗</Link></div></div></div>
+          <div className={panel + " mt-4 p-5 sm:p-6"}><div className="flex items-start gap-4"><span className="text-2xl text-red-200">⌁</span><div><h3 className="font-black">Your next opportunity could start here.</h3><p className="mt-2 text-sm leading-6 text-zinc-400">Have a talent, an idea, or just the energy to make something happen? This is where TMD will share ways to connect, collaborate, and help shape what comes next. Official opportunities will appear here as they open.</p><Link href="/apply" className="mt-4 inline-flex rounded-full border border-red-300/25 px-4 py-2.5 text-xs font-bold text-red-100">Submit an artist application ↗</Link></div></div></div>
         </section>
 
         <section id="experiences" className="mt-10 scroll-mt-24">
@@ -164,9 +164,9 @@ export default function DistrictPage() {
 
         <section className={panel + " mt-10 p-5 sm:p-7"}>
           <p className={eyebrow}>THE MEMBERS DISTRICT</p><h2 className="mt-2 text-xl font-black">Don't just watch what's next. Be part of it.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">The District is being built for people who want more from the culture: closer connections, memorable experiences, limited TMD pieces, and a place to contribute. Step inside, meet your people, and help shape what comes next. Some membership and booking features are still being activated during beta.</p>
-          <div className="mt-5 flex flex-wrap gap-2"><Link href="/explore" className="rounded-full bg-sky-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore artists & culture</Link><Link href="/profile" className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white">Open your member profile</Link></div>
+          <div className="mt-5 flex flex-wrap gap-2"><Link href="/explore" className="rounded-full bg-red-300 px-5 py-3 text-xs font-black text-[#03101b]">Explore artists & culture</Link><Link href="/profile" className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-white">Open your member profile</Link></div>
         </section>
-        {notice && <p role="status" className="mt-5 rounded-xl border border-sky-300/15 bg-sky-400/[.06] p-3 text-xs leading-5 text-sky-100/80">{notice}</p>}
+        {notice && <p role="status" className="mt-5 rounded-xl border border-red-300/15 bg-red-400/[.06] p-3 text-xs leading-5 text-red-100/80">{notice}</p>}
       </div>
     </main>
   );
