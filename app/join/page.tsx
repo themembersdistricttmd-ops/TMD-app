@@ -18,7 +18,7 @@ function is18OrOlder(value: string) {
   return age >= 18;
 }
 
-const inputClass = "mt-2 w-full rounded-2xl border border-white/10 bg-[#050b16]/90 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-sky-400/70 focus:ring-2 focus:ring-sky-400/10";
+const inputClass = "mt-2 w-full rounded-2xl border border-white/10 bg-[#050b16]/90 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-red-400/70 focus:ring-2 focus:ring-red-400/10";
 const labelClass = "block text-xs font-semibold tracking-wide text-slate-300";
 
 export default function JoinPage() {
@@ -115,51 +115,51 @@ export default function JoinPage() {
 
   return <main className={"tmd-app-shell tmd-join-page min-h-screen px-4 pb-28 pt-8 text-white sm:pt-12 " + (compact ? "is-compact" : "")}>
     <div className="mx-auto max-w-xl">
-      <Link href="/" className="text-sm text-slate-400 transition hover:text-sky-300">← Back to TMD</Link>
+      <Link href="/" className="text-sm text-slate-400 transition hover:text-red-300">← Back to TMD</Link>
 
-      <section className="relative mt-6 overflow-hidden rounded-[30px] border border-sky-300/20 bg-[radial-gradient(ellipse_at_82%_8%,rgba(0,132,255,.25),transparent_42%),linear-gradient(145deg,#101f36,#050a13_72%)] px-6 py-9 shadow-[0_25px_90px_rgba(0,0,0,.5)] sm:px-9 sm:py-12">
-        <p className="text-[10px] font-black tracking-[.38em] text-sky-300">THE MEMBERS DISTRICT</p>
+      <section className="relative mt-6 overflow-hidden rounded-[30px] border border-red-300/20 bg-[radial-gradient(ellipse_at_82%_8%,rgba(220, 38, 38,.25),transparent_42%),linear-gradient(145deg,#211010,#050a13_72%)] px-6 py-9 shadow-[0_25px_90px_rgba(0,0,0,.5)] sm:px-9 sm:py-12">
+        <p className="text-[10px] font-black tracking-[.38em] text-red-300">THE MEMBERS DISTRICT</p>
         <h1 className="mt-5 max-w-lg text-4xl font-black leading-[1.04] tracking-tight sm:text-5xl">THERE'S A PLACE FOR YOU HERE.</h1>
         <p className="mt-4 max-w-lg text-base leading-7 text-slate-300">Come for the culture. Stay for the connection. TMD brings artists, creators, tastemakers and culture lovers closer to the music, ideas, people and experiences moving things forward.</p>
         <div className="mt-7 flex flex-wrap gap-2">
-          {["FIRST LOOKS", "LIMITED TMD PIECES", "REAL-WORLD EXPERIENCES", "YOUR PEOPLE"].map(item => <span key={item} className="rounded-full border border-sky-300/20 bg-sky-300/[.07] px-3 py-2 text-[9px] font-black tracking-[.14em] text-sky-100">{item}</span>)}
+          {["FIRST LOOKS", "LIMITED TMD PIECES", "REAL-WORLD EXPERIENCES", "YOUR PEOPLE"].map(item => <span key={item} className="rounded-full border border-red-300/20 bg-red-300/[.07] px-3 py-2 text-[9px] font-black tracking-[.14em] text-red-100">{item}</span>)}
         </div>
         <p className="mt-8 text-sm font-bold text-white">Don't just watch what's next. Be part of it.</p>
         <p className="mt-2 max-w-lg text-xs leading-6 text-slate-400">Discover what inspires you, connect with the culture and help shape a District that grows with its people.</p>
       </section>
 
       <section className="mt-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] font-black tracking-[.2em] text-sky-300">01 / DISCOVER</p><h2 className="mt-2 text-sm font-bold">Closer to the culture.</h2><p className="mt-1 text-xs leading-5 text-slate-400">Find music, creators, projects and stories worth knowing.</p></div>
-        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] font-black tracking-[.2em] text-sky-300">02 / EXPERIENCE</p><h2 className="mt-2 text-sm font-bold">Be part of the moment.</h2><p className="mt-1 text-xs leading-5 text-slate-400">Get closer to drops, events, opportunities and what's happening around TMD.</p></div>
-        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] font-black tracking-[.2em] text-sky-300">03 / BELONG</p><h2 className="mt-2 text-sm font-bold">Make it mean something.</h2><p className="mt-1 text-xs leading-5 text-slate-400">Build your identity, find your people and help write the next chapter.</p></div>
+        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] font-black tracking-[.2em] text-red-300">01 / DISCOVER</p><h2 className="mt-2 text-sm font-bold">Closer to the culture.</h2><p className="mt-1 text-xs leading-5 text-slate-400">Find music, creators, projects and stories worth knowing.</p></div>
+        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] font-black tracking-[.2em] text-red-300">02 / EXPERIENCE</p><h2 className="mt-2 text-sm font-bold">Be part of the moment.</h2><p className="mt-1 text-xs leading-5 text-slate-400">Get closer to drops, events, opportunities and what's happening around TMD.</p></div>
+        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] font-black tracking-[.2em] text-red-300">03 / BELONG</p><h2 className="mt-2 text-sm font-bold">Make it mean something.</h2><p className="mt-1 text-xs leading-5 text-slate-400">Build your identity, find your people and help write the next chapter.</p></div>
       </section>
 
-      <section className="mt-4 overflow-hidden rounded-[24px] border border-sky-300/20 bg-[linear-gradient(120deg,rgba(14,39,66,.85),rgba(5,10,18,.96))] p-5 sm:p-6">
+      <section className="mt-4 overflow-hidden rounded-[24px] border border-red-300/20 bg-[linear-gradient(120deg,rgba(14,39,66,.85),rgba(5,10,18,.96))] p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><p className="text-[9px] font-black tracking-[.24em] text-sky-300">THE DISTRICT APPRECIATION SERIES</p><h2 className="mt-2 text-2xl font-black">ONE OF ONE. ONE AND DONE.</h2></div>
-          <span className="rounded-full border border-sky-300/20 px-3 py-1.5 text-[9px] font-bold tracking-widest text-sky-200">A TMD PROMISE IN THE MAKING</span>
+          <div><p className="text-[9px] font-black tracking-[.24em] text-red-300">THE DISTRICT APPRECIATION SERIES</p><h2 className="mt-2 text-2xl font-black">ONE OF ONE. ONE AND DONE.</h2></div>
+          <span className="rounded-full border border-red-300/20 px-3 py-1.5 text-[9px] font-bold tracking-widest text-red-200">A TMD PROMISE IN THE MAKING</span>
         </div>
         <p className="mt-3 max-w-lg text-sm leading-6 text-slate-300">Imagine receiving a piece made in a run so limited it will never come back. TMD is building a quarterly appreciation series for eligible active paid members — surprise pieces created to celebrate the people who make the District what it is.</p>
         <p className="mt-3 text-[11px] leading-5 text-slate-500">The quarterly gift program is planned but not active during beta. Paid membership, eligibility cutoffs and fulfillment details will be published before the first gift cycle.</p>
       </section>
 
-      <div className="mt-7 overflow-hidden rounded-[30px] border border-sky-300/15 bg-[radial-gradient(ellipse_at_80%_0%,rgba(0,132,255,.17),transparent_48%),linear-gradient(145deg,rgba(13,27,48,.97),rgba(3,7,14,.98))] shadow-[0_25px_90px_rgba(0,0,0,.55),0_0_45px_rgba(0,105,255,.08)]">
+      <div className="mt-7 overflow-hidden rounded-[30px] border border-red-300/15 bg-[radial-gradient(ellipse_at_80%_0%,rgba(220, 38, 38,.17),transparent_48%),linear-gradient(145deg,rgba(13,27,48,.97),rgba(3,7,14,.98))] shadow-[0_25px_90px_rgba(0,0,0,.55),0_0_45px_rgba(220, 38, 38,.08)]">
         <div className="border-b border-white/10 px-6 pb-6 pt-7 sm:px-9">
-          <p className="text-[10px] font-black tracking-[.38em] text-sky-300">THE MEMBERS DISTRICT</p>
+          <p className="text-[10px] font-black tracking-[.38em] text-red-300">THE MEMBERS DISTRICT</p>
           <div className="mt-3 flex items-end justify-between gap-3">
             <div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">{mode === "login" ? "Welcome back." : "Find your people."}</h1>
               <p className="mt-2 max-w-sm text-sm leading-6 text-slate-400">{mode === "login" ? "Sign in and pick up where your District left off." : "Create your free TMD account. You belong in the District from day one. Premium is an optional upgrade for extra access."}</p>
             </div>
-            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-sky-300/30 bg-sky-400/10 text-xl font-black text-sky-200 shadow-[0_0_25px_rgba(0,145,255,.18)] sm:flex">TMD</div>
+            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-red-300/30 bg-red-400/10 text-xl font-black text-red-200 shadow-[0_0_25px_rgba(220, 38, 38,.18)] sm:flex">TMD</div>
           </div>
           <div className="mt-6 flex items-center gap-2">
-            <button type="button" onClick={() => {setMode("signup");setStep(0);resetMessages();}} className={`rounded-full px-4 py-2 text-xs font-bold ${mode === "signup" ? "bg-sky-300 text-slate-950" : "bg-white/5 text-slate-400"}`}>Create account</button>
-            <button type="button" onClick={() => {setMode("login");resetMessages();}} className={`rounded-full px-4 py-2 text-xs font-bold ${mode === "login" ? "bg-sky-300 text-slate-950" : "bg-white/5 text-slate-400"}`}>Sign in</button>
+            <button type="button" onClick={() => {setMode("signup");setStep(0);resetMessages();}} className={`rounded-full px-4 py-2 text-xs font-bold ${mode === "signup" ? "bg-red-300 text-slate-950" : "bg-white/5 text-slate-400"}`}>Create account</button>
+            <button type="button" onClick={() => {setMode("login");resetMessages();}} className={`rounded-full px-4 py-2 text-xs font-bold ${mode === "login" ? "bg-red-300 text-slate-950" : "bg-white/5 text-slate-400"}`}>Sign in</button>
             <span className="ml-auto text-[10px] font-bold tracking-widest text-slate-500">{mode === "signup" ? "18+ ONLY" : "MEMBER ACCESS"}</span>
           </div>
           {mode === "signup" && <div className="mt-7">
             <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-[.18em] text-slate-500"><span>Registration</span><span>Step {step + 1} of 4</span></div>
-            <div className="grid grid-cols-4 gap-2">{titles.map((title, i) => <div key={title} className={`h-1.5 rounded-full ${i <= step ? "bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,.65)]" : "bg-white/10"}`} />)}</div>
+            <div className="grid grid-cols-4 gap-2">{titles.map((title, i) => <div key={title} className={`h-1.5 rounded-full ${i <= step ? "bg-red-400 shadow-[0_0_12px_rgba(56,189,248,.65)]" : "bg-white/10"}`} />)}</div>
           </div>}
         </div>
 
@@ -168,15 +168,15 @@ export default function JoinPage() {
             <div><h2 className="text-xl font-bold">Sign in to your account</h2><p className="mt-1 text-xs text-slate-500">Use the email and password you registered with.</p></div>
             <label className={labelClass}>Email address<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
             <label className={labelClass}>Password<input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/></label>
-            <button disabled={busy} className="w-full rounded-2xl bg-gradient-to-r from-sky-300 to-blue-500 px-5 py-4 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(0,132,255,.22)] disabled:opacity-50">{busy ? "Signing in…" : "Enter the District"}</button>
+            <button disabled={busy} className="w-full rounded-2xl bg-gradient-to-r from-red-300 to-red-500 px-5 py-4 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(220, 38, 38,.22)] disabled:opacity-50">{busy ? "Signing in…" : "Enter the District"}</button>
           </div> : <div>
-            <div className="mb-6"><p className="text-[10px] font-black tracking-[.22em] text-sky-300">STEP {step + 1}</p><h2 className="mt-2 text-2xl font-black">{titles[step]}</h2><p className="mt-1 text-sm text-slate-400">{descriptions[step]}</p></div>
+            <div className="mb-6"><p className="text-[10px] font-black tracking-[.22em] text-red-300">STEP {step + 1}</p><h2 className="mt-2 text-2xl font-black">{titles[step]}</h2><p className="mt-1 text-sm text-slate-400">{descriptions[step]}</p></div>
             {step === 0 && <div className="space-y-5">
               <label className={labelClass}>Display name<input className={inputClass} value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} autoComplete="name" placeholder="What should we call you?"/></label>
-              <label className={labelClass}>Your username<div className="relative"><span className="absolute left-4 top-[26px] text-sky-300">@</span><input className={inputClass + " pl-9"} value={username} onChange={e=>setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g,"").slice(0,24))} minLength={3} maxLength={24} autoComplete="username" placeholder="yourname"/></div><span className="mt-2 block text-[11px] font-normal text-slate-500">3–24 characters. Letters, numbers and underscores. Your username is your District identity.</span></label>
+              <label className={labelClass}>Your username<div className="relative"><span className="absolute left-4 top-[26px] text-red-300">@</span><input className={inputClass + " pl-9"} value={username} onChange={e=>setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g,"").slice(0,24))} minLength={3} maxLength={24} autoComplete="username" placeholder="yourname"/></div><span className="mt-2 block text-[11px] font-normal text-slate-500">3–24 characters. Letters, numbers and underscores. Your username is your District identity.</span></label>
             </div>}
             {step === 1 && <div className="space-y-5">
-              <div className="rounded-2xl border border-sky-300/20 bg-sky-400/[.07] p-4"><p className="text-sm font-bold text-sky-100">TMD is an 18+ community.</p><p className="mt-1 text-xs leading-5 text-slate-400">Enter your real date of birth. People under 18 cannot register. Your birth date is kept private and is not shown on your public profile.</p></div>
+              <div className="rounded-2xl border border-red-300/20 bg-red-400/[.07] p-4"><p className="text-sm font-bold text-red-100">TMD is an 18+ community.</p><p className="mt-1 text-xs leading-5 text-slate-400">Enter your real date of birth. People under 18 cannot register. Your birth date is kept private and is not shown on your public profile.</p></div>
               <label className={labelClass}>Date of birth<input className={inputClass + " [color-scheme:dark]"} type="date" required max={new Date().toISOString().slice(0,10)} value={birthDate} onChange={e=>setBirthDate(e.target.value)}/></label>
               {birthDate && <p className={`text-xs ${is18OrOlder(birthDate) ? "text-emerald-300" : "text-amber-300"}`}>{is18OrOlder(birthDate) ? "Age requirement met." : "You must be at least 18 years old to join TMD."}</p>}
               <label className={labelClass}>Email address<input className={inputClass} type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
@@ -185,19 +185,19 @@ export default function JoinPage() {
             </div>}
             {step === 2 && <div>
               <p className="mb-4 text-sm text-slate-300">Pick at least one. You can change your interests later.</p>
-              <div className="grid grid-cols-2 gap-3">{interestOptions.map(item => <button key={item} type="button" onClick={()=>toggleInterest(item)} className={`rounded-2xl border px-4 py-4 text-left text-sm font-semibold transition ${interests.includes(item) ? "border-sky-300/60 bg-sky-400/15 text-sky-100 shadow-[0_0_18px_rgba(0,145,255,.12)]" : "border-white/10 bg-white/[.025] text-slate-400 hover:border-white/20"}`}><span className="mr-2">{interests.includes(item) ? "✓" : "+"}</span>{item}</button>)}</div>
+              <div className="grid grid-cols-2 gap-3">{interestOptions.map(item => <button key={item} type="button" onClick={()=>toggleInterest(item)} className={`rounded-2xl border px-4 py-4 text-left text-sm font-semibold transition ${interests.includes(item) ? "border-red-300/60 bg-red-400/15 text-red-100 shadow-[0_0_18px_rgba(220, 38, 38,.12)]" : "border-white/10 bg-white/[.025] text-slate-400 hover:border-white/20"}`}><span className="mr-2">{interests.includes(item) ? "✓" : "+"}</span>{item}</button>)}</div>
               <p className="mt-4 text-xs text-slate-500">{interests.length} selected</p>
             </div>}
             {step === 3 && <div className="space-y-4">
               <div className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><h3 className="text-sm font-bold">Your District. Your responsibility.</h3><p className="mt-2 text-xs leading-5 text-slate-400">Respect other members. No harassment, threats, hate, impersonation, or unlawful content. TMD may remove content or restrict accounts that violate its rules.</p></div>
-              <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-sky-400" type="checkbox" checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)}/><span>I agree to the <Link className="text-sky-300 underline" href="/terms" target="_blank">Terms of Service</Link>.</span></label>
-              <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-sky-400" type="checkbox" checked={acceptedPrivacy} onChange={e=>setAcceptedPrivacy(e.target.checked)}/><span>I have read the <Link className="text-sky-300 underline" href="/privacy" target="_blank">Privacy Notice</Link>.</span></label>
-              <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-sky-400" type="checkbox" checked={acceptedGuidelines} onChange={e=>setAcceptedGuidelines(e.target.checked)}/><span>I agree to follow the <Link className="text-sky-300 underline" href="/community-guidelines" target="_blank">Community Guidelines</Link>.</span></label>
-              <p className="rounded-xl border border-sky-300/15 bg-sky-400/[.05] p-3 text-[11px] leading-5 text-slate-400">After registration, confirm your email to activate your membership. Members can discover and interact with TMD content; publishing is reserved for TMD and its authorized artists.</p>
+              <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-red-400" type="checkbox" checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)}/><span>I agree to the <Link className="text-red-300 underline" href="/terms" target="_blank">Terms of Service</Link>.</span></label>
+              <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-red-400" type="checkbox" checked={acceptedPrivacy} onChange={e=>setAcceptedPrivacy(e.target.checked)}/><span>I have read the <Link className="text-red-300 underline" href="/privacy" target="_blank">Privacy Notice</Link>.</span></label>
+              <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-red-400" type="checkbox" checked={acceptedGuidelines} onChange={e=>setAcceptedGuidelines(e.target.checked)}/><span>I agree to follow the <Link className="text-red-300 underline" href="/community-guidelines" target="_blank">Community Guidelines</Link>.</span></label>
+              <p className="rounded-xl border border-red-300/15 bg-red-400/[.05] p-3 text-[11px] leading-5 text-slate-400">After registration, confirm your email to activate your membership. Members can discover and interact with TMD content; publishing is reserved for TMD and its authorized artists.</p>
             </div>}
             <div className="mt-8 flex gap-3">
               {step > 0 && <button type="button" onClick={()=>{resetMessages();setStep(s=>s-1);}} className="rounded-2xl border border-white/10 px-5 py-3.5 text-sm font-bold text-slate-300">Back</button>}
-              {step < 3 ? <button type="button" onClick={nextStep} className="flex-1 rounded-2xl bg-gradient-to-r from-sky-300 to-blue-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(0,132,255,.22)]">Continue <span aria-hidden="true">→</span></button> : <button type="submit" disabled={busy || !acceptedTerms || !acceptedPrivacy || !acceptedGuidelines} className="flex-1 rounded-2xl bg-gradient-to-r from-sky-300 to-blue-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(0,132,255,.22)] disabled:opacity-40">{busy ? "Creating your account…" : "Create my TMD account"}</button>}
+              {step < 3 ? <button type="button" onClick={nextStep} className="flex-1 rounded-2xl bg-gradient-to-r from-red-300 to-red-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(220, 38, 38,.22)]">Continue <span aria-hidden="true">→</span></button> : <button type="submit" disabled={busy || !acceptedTerms || !acceptedPrivacy || !acceptedGuidelines} className="flex-1 rounded-2xl bg-gradient-to-r from-red-300 to-red-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(220, 38, 38,.22)] disabled:opacity-40">{busy ? "Creating your account…" : "Create my TMD account"}</button>}
             </div>
           </div>}
           {error && <p role="alert" className="mt-5 rounded-2xl border border-red-400/20 bg-red-400/10 p-3 text-xs leading-5 text-red-200">{error}</p>}
