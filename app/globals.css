@@ -4,16 +4,16 @@
 :root {
   color-scheme: dark;
   --tmd-bg: #000000;
-  --tmd-surface: #080808;
-  --tmd-surface-raised: #111111;
-  --tmd-surface-soft: #181818;
+  --tmd-surface: #101010;
+  --tmd-surface-raised: #171717;
+  --tmd-surface-soft: #1d1d1d;
   --tmd-border: #252525;
   --tmd-text: #f5f5f5;
   --tmd-muted: #858585;
-  --tmd-accent: #ef4444;
-  --tmd-accent-hover: #f87171;
-  --tmd-accent-soft: rgba(239, 68, 68, .16);
-  --tmd-accent-border: rgba(239, 68, 68, .42);
+  --tmd-accent: #e53945;
+  --tmd-accent-hover: #f06b73;
+  --tmd-accent-soft: rgba(229, 57, 69, .16);
+  --tmd-accent-border: rgba(229, 57, 69, .42);
 }
 * { box-sizing: border-box; }
 html, body {
@@ -40,8 +40,7 @@ body > * { position: relative; }
 
 /* Consistent dark surfaces and quiet dividers across every route. */
 [class*="bg-white"], [class*="bg-zinc-"], [class*="bg-slate-"],
-[class*="bg-gray-"], [class*="bg-neutral-"], [class*="bg-black/"],
-[class*="bg-[#"] {
+[class*="bg-gray-"], [class*="bg-neutral-"], [class*="bg-black/"] {
   background-color: var(--tmd-surface) !important;
 }
 article, aside, [role="dialog"], header, section {
@@ -329,3 +328,36 @@ button[class*="bg-red-"], a[class*="bg-red-"], button[class*="bg-sky-"], a[class
 [class*="from-sky-"], [class*="from-blue-"], [class*="from-cyan-"], [class*="from-violet-"], [class*="from-purple-"], [class*="from-indigo-"], [class*="from-fuchsia-"], [class*="from-pink-"] { --tw-gradient-from: var(--tmd-accent) var(--tw-gradient-from-position) !important; --tw-gradient-to: transparent var(--tw-gradient-to-position) !important; }
 [class*="via-sky-"], [class*="via-blue-"], [class*="via-cyan-"], [class*="via-violet-"], [class*="via-purple-"], [class*="via-indigo-"], [class*="via-fuchsia-"], [class*="via-pink-"] { --tw-gradient-stops: var(--tw-gradient-from), var(--tmd-accent) var(--tw-gradient-via-position), var(--tw-gradient-to) !important; }
 [class*="to-sky-"], [class*="to-blue-"], [class*="to-cyan-"], [class*="to-violet-"], [class*="to-purple-"], [class*="to-indigo-"], [class*="to-fuchsia-"], [class*="to-pink-"] { --tw-gradient-to: var(--tmd-accent) var(--tw-gradient-to-position) !important; }
+
+
+/* District page palette is the single source of truth across every route. */
+:root {
+  --tmd-bg: #070707;
+  --tmd-surface: #101010;
+  --tmd-surface-raised: #171717;
+  --tmd-surface-soft: #1d1d1d;
+  --tmd-border: #292020;
+  --tmd-text: #f5f5f5;
+  --tmd-muted: #858585;
+  --tmd-accent: #e53945;
+  --tmd-accent-hover: #f06b73;
+  --tmd-accent-soft: rgba(229, 57, 69, .16);
+  --tmd-accent-border: rgba(229, 57, 69, .42);
+}
+
+/* Bring page-level decorative gradients onto the District's black / deep-red palette. */
+[class*="bg-[radial-gradient"],
+[class*="bg-[linear-gradient"] {
+  background-image:
+    radial-gradient(ellipse at 85% 5%, rgba(229,57,69,.18), transparent 42%),
+    linear-gradient(135deg, #241010, #070707 72%) !important;
+}
+
+/* Keep the approved District red consistent even where pages use Tailwind red shades. */
+[class*="text-red-"] { color: var(--tmd-accent-hover) !important; }
+[class*="border-red-"] { border-color: var(--tmd-accent-border) !important; }
+button[class*="bg-red-"], a[class*="bg-red-"] {
+  color: #fff !important;
+  background: var(--tmd-accent) !important;
+  border-color: var(--tmd-accent) !important;
+}
