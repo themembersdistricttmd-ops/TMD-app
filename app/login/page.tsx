@@ -43,7 +43,7 @@ export default function LoginPage() {
     <main className="tmd-app-shell min-h-screen px-4 pb-12 pt-5 text-white sm:pt-8">
       <section className="mx-auto w-full max-w-md rounded-[30px] border border-white/10 bg-[#080808] p-6 shadow-[0_28px_100px_rgba(0,0,0,.65)] sm:p-9">
         <Link href="/" className="text-xs font-bold text-zinc-500 transition hover:text-white">← Back to TMD</Link>
-        <p className="mt-7 text-[10px] font-black tracking-[.3em] text-[#e95a64]">TMD / THE MEMBERS DISTRICT</p>
+        <p className="mt-7 text-[10px] font-black tracking-[.3em] text-[#d4d4d8]">TMD / THE MEMBERS DISTRICT</p>
         <h1 className="mt-3 text-3xl font-black tracking-tight">Welcome back.</h1>
         <p className="mt-2 text-sm leading-6 text-zinc-400">Sign in to your account and step back into your District.</p>
         <form onSubmit={submit} className="mt-7 space-y-5">
@@ -58,7 +58,7 @@ export default function LoginPage() {
         </form>
         <div className="mt-7 border-t border-white/10 pt-6">
           <p className="text-sm text-zinc-400">New to the District?</p>
-          <Link href="/join?mode=signup&compact=1" className="mt-3 flex w-full items-center justify-center rounded-2xl border border-white/20 px-5 py-4 text-sm font-bold text-white transition hover:border-[#e53945] hover:bg-[#e53945]/10">Create your TMD account <span className="ml-2 text-[#e95a64]">↗</span></Link>
+          <Link href="/join?mode=signup&compact=1" className="mt-3 flex w-full items-center justify-center rounded-2xl border border-white/20 px-5 py-4 text-sm font-bold text-white transition hover:border-[#e53945] hover:bg-[#e53945]/10">Create your TMD account <span className="ml-2 text-[#d4d4d8]">↗</span></Link>
         </div>
         <p className="mt-6 text-center text-[10px] leading-5 text-zinc-600">TMD — The Members District · 18+ community</p>
       </section>
