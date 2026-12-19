@@ -361,3 +361,41 @@ button[class*="bg-red-"], a[class*="bg-red-"] {
   background: var(--tmd-accent) !important;
   border-color: var(--tmd-accent) !important;
 }
+
+
+/* Enforce the District palette on every page-level accent, including legacy utilities. */
+[class*="text-emerald-"], [class*="text-green-"], [class*="text-lime-"],
+[class*="text-yellow-"], [class*="text-amber-"], [class*="text-orange-"],
+[class*="text-teal-"], [class*="text-rose-"] {
+  color: var(--tmd-accent-hover) !important;
+}
+[class*="bg-emerald-"], [class*="bg-green-"], [class*="bg-lime-"],
+[class*="bg-yellow-"], [class*="bg-amber-"], [class*="bg-orange-"],
+[class*="bg-teal-"], [class*="bg-rose-"] {
+  background-color: var(--tmd-accent-soft) !important;
+}
+[class*="border-emerald-"], [class*="border-green-"], [class*="border-lime-"],
+[class*="border-yellow-"], [class*="border-amber-"], [class*="border-orange-"],
+[class*="border-teal-"], [class*="border-rose-"] {
+  border-color: var(--tmd-accent-border) !important;
+}
+button[class*="bg-emerald-"], a[class*="bg-emerald-"],
+button[class*="bg-green-"], a[class*="bg-green-"],
+button[class*="bg-amber-"], a[class*="bg-amber-"],
+button[class*="bg-rose-"], a[class*="bg-rose-"] {
+  color: #fff !important;
+  background: var(--tmd-accent) !important;
+  border-color: var(--tmd-accent) !important;
+}
+/* Legacy blue/navy inline and arbitrary-value surfaces become neutral charcoal. */
+[style*="#04101c"], [style*="#03101b"], [style*="#101b2c"],
+[style*="#080d16"], [style*="#03101d"], [style*="#04101C"],
+[style*="#03101B"], [style*="#101B2C"] {
+  background-color: var(--tmd-surface) !important;
+  background-image: none !important;
+}
+[class*="bg-[#04101c"], [class*="bg-[#03101b"], [class*="bg-[#101b2c"],
+[class*="bg-[#080d16"], [class*="bg-[#03101d"] {
+  background-color: var(--tmd-surface) !important;
+  background-image: none !important;
+}
