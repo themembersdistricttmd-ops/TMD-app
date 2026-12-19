@@ -64,23 +64,23 @@ export default function AdminLoginPage() {
     }
   }
 
-  return <main className="min-h-screen bg-[#050a12] px-5 py-12 text-white">
+  return <main className="min-h-screen bg-[#090909] px-5 py-12 text-white">
     <div className="mx-auto max-w-md">
       <Link href="/" className="text-sm text-zinc-400 hover:text-white">← Back to TMD</Link>
-      <section className="mt-10 rounded-3xl border border-sky-300/20 bg-[#081321] p-7 shadow-2xl">
-        <p className="text-[10px] font-black tracking-[.35em] text-sky-300">THE MEMBERS DISTRICT · OWNER ACCESS</p>
+      <section className="mt-10 rounded-3xl border border-red-300/20 bg-[#101010] p-7 shadow-2xl">
+        <p className="text-[10px] font-black tracking-[.35em] text-red-300">THE MEMBERS DISTRICT · OWNER ACCESS</p>
         <h1 className="mt-3 text-3xl font-black">{mode==="forgot"?"Reset your password":mode==="recovery"?"Choose a new password":"TMD Management"}</h1>
         <p className="mt-2 text-sm leading-6 text-zinc-400">{mode==="forgot"?"Enter your owner account email and we’ll send a secure reset link.":mode==="recovery"?"Create a new password for your authorized TMD owner account.":"Sign in with an account already authorized in the TMD admin roster."}</p>
         <form onSubmit={submit} className="mt-7 grid gap-4">
-          {mode!=="recovery"&&<label className="grid gap-2 text-xs font-semibold text-zinc-300">Email<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} className="rounded-xl border border-white/10 bg-black px-4 py-3 text-sm text-white outline-none focus:border-sky-300/50"/></label>}
-          {mode==="login"&&<label className="grid gap-2 text-xs font-semibold text-zinc-300">Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} className="rounded-xl border border-white/10 bg-black px-4 py-3 text-sm text-white outline-none focus:border-sky-300/50"/></label>}
-          {mode==="recovery"&&<label className="grid gap-2 text-xs font-semibold text-zinc-300">New password<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e=>setNewPassword(e.target.value)} className="rounded-xl border border-white/10 bg-black px-4 py-3 text-sm text-white outline-none focus:border-sky-300/50"/></label>}
+          {mode!=="recovery"&&<label className="grid gap-2 text-xs font-semibold text-zinc-300">Email<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} className="rounded-xl border border-white/10 bg-black px-4 py-3 text-sm text-white outline-none focus:border-red-300/50"/></label>}
+          {mode==="login"&&<label className="grid gap-2 text-xs font-semibold text-zinc-300">Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} className="rounded-xl border border-white/10 bg-black px-4 py-3 text-sm text-white outline-none focus:border-red-300/50"/></label>}
+          {mode==="recovery"&&<label className="grid gap-2 text-xs font-semibold text-zinc-300">New password<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e=>setNewPassword(e.target.value)} className="rounded-xl border border-white/10 bg-black px-4 py-3 text-sm text-white outline-none focus:border-red-300/50"/></label>}
           {error&&<p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-xs leading-5 text-rose-100">{error}</p>}
-          {notice&&<p role="status" className="rounded-xl border border-sky-300/20 bg-sky-300/10 p-3 text-xs leading-5 text-sky-100">{notice}</p>}
-          <button disabled={busy} className="rounded-xl bg-sky-300 px-5 py-3 text-sm font-black text-[#04101c] disabled:opacity-50">{busy?"Please wait…":mode==="forgot"?"Send password reset link":mode==="recovery"?"Save new password":"Sign in to management"}</button>
+          {notice&&<p role="status" className="rounded-xl border border-red-300/20 bg-red-300/10 p-3 text-xs leading-5 text-red-100">{notice}</p>}
+          <button disabled={busy} className="rounded-xl bg-red-300 px-5 py-3 text-sm font-black text-[#04101c] disabled:opacity-50">{busy?"Please wait…":mode==="forgot"?"Send password reset link":mode==="recovery"?"Save new password":"Sign in to management"}</button>
         </form>
         <div className="mt-5 text-center text-xs">
-          {mode==="login"?<button type="button" onClick={()=>{setMode("forgot");setError("");setNotice("");}} className="text-sky-200 hover:text-white">Forgot password?</button>:<button type="button" onClick={()=>{setMode("login");setError("");setNotice("");}} className="text-sky-200 hover:text-white">Back to owner login</button>}
+          {mode==="login"?<button type="button" onClick={()=>{setMode("forgot");setError("");setNotice("");}} className="text-red-200 hover:text-white">Forgot password?</button>:<button type="button" onClick={()=>{setMode("login");setError("");setNotice("");}} className="text-red-200 hover:text-white">Back to owner login</button>}
         </div>
       </section>
     </div>
