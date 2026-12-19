@@ -80,7 +80,7 @@ export default function FounderPage() {
           </div>
         </div>
 
-        <section className="relative mt-20 overflow-hidden rounded-[2rem] border border-violet-200/20 bg-[radial-gradient(ellipse_at_90%_0%,rgba(59,130,246,.20),transparent_45%),linear-gradient(120deg,#10162b,#070b18_65%)] p-8 sm:p-12 lg:p-16">
+        <section className="relative mt-20 overflow-hidden rounded-[2rem] border border-violet-200/20 bg-[radial-gradient(ellipse_at_90%_0%,rgba(220, 38, 38,.20),transparent_45%),linear-gradient(120deg,#10162b,#070b18_65%)] p-8 sm:p-12 lg:p-16">
           <p className="text-[10px] font-bold uppercase tracking-[.35em] text-violet-200">The vision</p>
           <h2 className="mt-5 max-w-4xl text-4xl font-black leading-[1.02] tracking-tight sm:text-6xl">More than music.<br /><span className="text-violet-200">A place to belong.</span></h2>
           <p className="mt-7 max-w-3xl text-base leading-8 text-zinc-300">
