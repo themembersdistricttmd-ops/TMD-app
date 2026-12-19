@@ -382,3 +382,6 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
 [class*="bg-red-"] { background-color: rgba(255,255,255,.08) !important; }
 [class*="border-red-"] { border-color: rgba(255,255,255,.22) !important; }
 [class*="from-red-"], [class*="via-red-"], [class*="to-red-"] { --tw-gradient-from: #a1a1aa !important; --tw-gradient-to: rgba(161,161,170,0) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
+
+.tmd-light-action { background: #e4e4e7 !important; color: #080808 !important; border: 1px solid #e4e4e7 !important; }
+.tmd-light-action:hover { background: #ffffff !important; color: #000000 !important; }
