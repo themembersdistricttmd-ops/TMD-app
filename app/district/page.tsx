@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type Announcement = { id: string; title: string; body: string; created_at: string };
@@ -19,6 +20,8 @@ function formatDate(value: string | null) {
 }
 
 export default function DistrictPage() {
+  const router = useRouter();
+  const [authChecked, setAuthChecked] = useState(false);
   const [email, setEmail] = useState("");
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -33,22 +36,31 @@ export default function DistrictPage() {
     const db = createClient();
     if (!db) {
       setNotice("The District preview is available, but live listings need the Supabase connection.");
+      setAuthChecked(true);
       setLoading(false);
       return;
     }
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) {
-      window.location.href = "/join?next=/district";
-      return;
-    }
-    setEmail(user.email || "");
+
     try {
+      const { data: { user }, error: authError } = await db.auth.getUser();
+      if (authError) throw authError;
+
+      if (!user) {
+        // Keep this an in-app transition; a full document reload causes a visible flash.
+        router.replace("/join?next=/district");
+        return;
+      }
+
+      setEmail(user.email || "");
+      setAuthChecked(true);
+
       const [announcementResult, eventResult, popupResult, dropResult] = await Promise.all([
         db.from("announcements").select("id,title,body,created_at").eq("published", true).order("created_at", { ascending: false }).limit(8),
         db.from("events").select("id,title,description,location,event_date").eq("status", "published").order("event_date", { ascending: true }).limit(8),
         db.from("pop_ups").select("id,title,description,location,event_date,image_url").eq("status", "published").order("event_date", { ascending: true }).limit(8),
         db.from("merch_items").select("id,title,description,price,image_url,product_url").eq("status", "published").order("created_at", { ascending: false }).limit(8),
       ]);
+
       if (announcementResult.error || eventResult.error) throw announcementResult.error || eventResult.error;
       setAnnouncements(announcementResult.data || []);
       setEvents(eventResult.data || []);
@@ -56,11 +68,12 @@ export default function DistrictPage() {
       setDrops(dropResult.data || []);
       if (popupResult.error || dropResult.error) setNotice("Some District shelves are waiting for the latest database setup. Published announcements and events are still available.");
     } catch {
+      setAuthChecked(true);
       setNotice("We couldn't load the live District listings. Please refresh in a moment.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     try {
@@ -80,6 +93,19 @@ export default function DistrictPage() {
     });
   }
 
+  if (!authChecked) {
+    return (
+      <main className="tmd-app-shell flex min-h-[65vh] items-center justify-center px-5 pb-32 pt-10 text-white" aria-busy="true">
+        <div className="w-full max-w-md rounded-[24px] border border-sky-300/15 bg-[#081321]/85 p-7 text-center">
+          <p className={eyebrow}>THE MEMBERS DISTRICT</p>
+          <p className="mt-3 text-sm font-semibold text-zinc-200">Opening your District…</p>
+          <div className="mx-auto mt-5 h-1 w-24 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-sky-300" />
+          </div>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="tmd-app-shell min-h-screen px-4 pb-32 pt-6 text-white sm:px-6">
       <div className="mx-auto max-w-5xl">
