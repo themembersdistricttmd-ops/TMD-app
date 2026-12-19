@@ -376,3 +376,9 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .tmd-profile-glass-menu { background: rgba(17,25,37,.97) !important; }
 }
+
+/* No red UI: unfinished warning/marketing color is not part of the member experience. */
+[class*="text-red-"] { color: #d4d4d8 !important; }
+[class*="bg-red-"] { background-color: rgba(255,255,255,.08) !important; }
+[class*="border-red-"] { border-color: rgba(255,255,255,.22) !important; }
+[class*="from-red-"], [class*="via-red-"], [class*="to-red-"] { --tw-gradient-from: #a1a1aa !important; --tw-gradient-to: rgba(161,161,170,0) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important; }
