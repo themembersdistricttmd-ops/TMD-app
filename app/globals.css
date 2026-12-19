@@ -302,3 +302,44 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
 .tmd-bottom-nav-item { font-size: clamp(8px, 2.3vw, 10px); }
 
 
+
+
+/* Full-screen TMD first-entry experience. The supplied official SVG mark is used intact. */
+.tmd-welcome {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 50% 43%, rgba(130, 20, 29, .22) 0%, rgba(40, 7, 11, .13) 27%, transparent 58%),
+    linear-gradient(155deg, #080808 0%, #000 52%, #090304 100%) !important;
+}
+.tmd-welcome-grain {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .14;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E");
+}
+.tmd-welcome-aura {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  z-index: -1;
+  width: min(88vw, 760px);
+  aspect-ratio: 1.9;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(170, 25, 38, .16), rgba(90, 10, 20, .055) 45%, transparent 72%);
+  filter: blur(24px);
+}
+.tmd-welcome a { text-decoration: none; }
+.tmd-welcome a:focus-visible { outline-color: #f05a65; }
+@media (max-height: 700px) {
+  .tmd-welcome section { padding-top: 24px; padding-bottom: 24px; }
+  .tmd-welcome section > div:nth-of-type(2) { width: min(58vw, 230px); }
+  .tmd-welcome section h1 { font-size: clamp(2.25rem, 7vw, 4rem); }
+  .tmd-welcome section p { margin-top: 12px; }
+  .tmd-welcome section .mt-9 { margin-top: 18px; }
+}
