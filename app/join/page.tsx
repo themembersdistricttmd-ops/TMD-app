@@ -95,9 +95,11 @@ export default function JoinPage() {
         } }
       });
       if (error) throw error;
-      setNotice(data.session
-        ? "Your account has been created. Welcome to the District."
-        : "One last step: check your inbox for the TMD confirmation email. Confirm your email to activate your account.");
+      if (data.session) {
+        window.location.assign(returnTo);
+        return;
+      }
+      setNotice("One last step: check your inbox for the TMD confirmation email. Confirm your email to activate your account, then log in to enter the District.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn't complete that request. Please try again.");
     } finally { setBusy(false); }
