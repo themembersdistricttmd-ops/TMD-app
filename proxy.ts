@@ -16,7 +16,7 @@ function isPublicPath(pathname: string) {
 }
 
 function safeNext(value: string | null, fallback = "/profile") {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
     return fallback;
   }
   const pathname = value.split(/[?#]/, 1)[0];
