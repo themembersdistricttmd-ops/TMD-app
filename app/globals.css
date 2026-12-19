@@ -155,7 +155,7 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
   overflow: hidden;
   isolation: isolate;
 }
-.tmd-bottom-nav.is-owner { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tmd-bottom-nav.is-owner { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .tmd-bottom-nav::before {
   content: "";
   position: absolute;
@@ -295,8 +295,8 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
 
 
 /* Account access: keep registration and sign-in above the fold when opened from Account. */
-.tmd-bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.tmd-bottom-nav.is-owner { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tmd-bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tmd-bottom-nav.is-owner { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .tmd-join-page.is-compact > div > section:nth-of-type(-n+3) { display: none; }
 .tmd-join-page.is-compact { padding-top: 24px; }
 .tmd-bottom-nav-item { font-size: clamp(8px, 2.3vw, 10px); }
