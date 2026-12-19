@@ -292,3 +292,59 @@ a[class*="bg-blue-"]:hover, a[class*="bg-gradient-to"]:hover {
   white-space: nowrap;
 }
 .tmd-owner-dashboard-link:hover { background: var(--tmd-red) !important; }
+
+
+/* Interaction and small-screen finishing pass. */
+html {
+  scroll-padding-top: 1rem;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  width: 100%;
+  min-width: 0;
+  overscroll-behavior-x: none;
+}
+main, section, article, nav, header, footer {
+  min-width: 0;
+}
+img, video, audio, canvas {
+  max-width: 100%;
+}
+a, button, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:disabled, [aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .58;
+}
+a[class*="bg-white"], button[class*="bg-white"] {
+  background-color: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #080808 !important;
+}
+a[class*="bg-white"]:hover, button[class*="bg-white"]:hover {
+  background-color: #dedede !important;
+  border-color: #dedede !important;
+}
+.tmd-global-header {
+  min-height: calc(76px + env(safe-area-inset-top));
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+.tmd-bottom-nav {
+  padding-bottom: max(7px, env(safe-area-inset-bottom));
+}
+.tmd-bottom-nav-item {
+  min-height: 54px;
+}
+@media (max-width: 420px) {
+  .tmd-global-header { padding-inline: 14px; }
+  .tmd-global-header a { width: min(180px, 52vw); }
+  .tmd-owner-dashboard-link { min-height: 38px; padding-inline: 11px; font-size: 10px; }
+  .tmd-bottom-nav { inset-inline: 7px; padding-inline: 4px; border-radius: 18px; }
+  .tmd-bottom-nav-item { gap: 3px; font-size: 9px; }
+  .tmd-bottom-nav-icon { width: 21px; height: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse { animation: none !important; }
+}
