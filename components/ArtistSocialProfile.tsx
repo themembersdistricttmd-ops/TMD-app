@@ -79,7 +79,6 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   async function deleteHighlight(highlight:Highlight){
     if(!db||!currentUserId||!isOwnerArtist)return;
     if(!window.confirm("Delete this highlight and all of its stories?"))return;
-    const paths=highlight.items.map(item=>item.id);
     const {data:rows}=await db.from("artist_story_highlight_items").select("storage_path").eq("highlight_id",highlight.id);
     const {error}=await db.from("artist_story_highlights").delete().eq("id",highlight.id);
     if(error){setNotice("That highlight couldn't be deleted.");return;}
@@ -172,27 +171,28 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
   return (
     <section className="mx-auto mt-8 max-w-4xl">
-      <header className="flex flex-col gap-6 border-b border-white/10 pb-7 sm:flex-row sm:items-center sm:gap-12">
-        <div className="flex justify-center sm:w-1/3">
-          {avatarUrl
-            ? <img src={avatarUrl} alt={artistName} className="h-28 w-28 rounded-full border border-white/15 object-cover sm:h-36 sm:w-36"/>
-            : <div className="flex h-28 w-28 items-center justify-center rounded-full border border-white/15 bg-zinc-800 text-4xl font-black sm:h-36 sm:w-36">{artistName.slice(0,1)}</div>}
+      <header className="border-b border-white/10 pb-6">
+        <div className="flex items-center gap-4 sm:gap-12">
+          <div className="flex shrink-0 justify-center sm:w-1/3">
+            {avatarUrl
+              ? <img src={avatarUrl} alt={artistName} className="h-20 w-20 rounded-full border border-white/15 object-cover sm:h-36 sm:w-36"/>
+              : <div className="flex h-20 w-20 items-center justify-center rounded-full border border-white/15 bg-zinc-800 text-3xl font-black sm:h-36 sm:w-36 sm:text-4xl">{artistName.slice(0,1)}</div>}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h1 className="truncate text-lg font-normal sm:text-2xl">{artistName}</h1>
+              <span className="rounded-full border border-red-300/30 px-2 py-1 text-[8px] font-black tracking-[.16em] text-red-200 sm:text-[9px]">TMD VERIFIED</span>
+              {currentUserId!==artistUserId&&artistUserId&&<button onClick={toggleFollow} disabled={busy} className="rounded-lg bg-red-400 px-4 py-2 text-xs font-black text-black disabled:opacity-50">{busy?"Saving…":following?"Following":"Follow"}</button>}
+            </div>
+            <div className="mt-5 grid grid-cols-3 gap-1 text-center text-xs sm:text-sm">
+              <p><strong className="block text-sm sm:text-base">{postCount.toLocaleString()}</strong><span className="text-zinc-400">posts</span></p>
+              <p><strong className="block text-sm sm:text-base">{followers.toLocaleString()}</strong><span className="text-zinc-400">followers</span></p>
+              <p><strong className="block text-sm sm:text-base">{followingCount.toLocaleString()}</strong><span className="text-zinc-400">following</span></p>
+            </div>
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-normal">{artistName}</h1>
-            <span className="rounded-full border border-red-300/30 px-2.5 py-1 text-[9px] font-black tracking-[.18em] text-red-200">TMD VERIFIED</span>
-            {currentUserId!==artistUserId&&artistUserId&&<button onClick={toggleFollow} disabled={busy} className="rounded-lg bg-red-400 px-5 py-2 text-xs font-black text-black disabled:opacity-50">{busy?"Saving…":following?"Following":"Follow"}</button>}
-          </div>
-          <div className="mt-5 flex flex-wrap gap-x-8 gap-y-3 text-sm">
-            <p><strong>{postCount.toLocaleString()}</strong> posts</p>
-            <p><strong>{followers.toLocaleString()}</strong> followers</p>
-            <p><strong>{followingCount.toLocaleString()}</strong> following</p>
-          </div>
-          <div className="mt-5">
-            <p className="text-sm font-bold">{artistName}</p>
-            <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p>
-          </div>
+        <div className="mt-4">
+          <p className="whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p>
         </div>
       </header>
 
