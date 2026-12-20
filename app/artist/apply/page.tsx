@@ -30,17 +30,20 @@ async function submitArtistApplication(formData: FormData) {
     .select("id,status").eq("user_id", user.id)
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
 
-  if (existing?.status === "pending") redirect("/artist/apply?state=pending");
   if (existing?.status === "approved") redirect("/artist/apply?state=approved");
 
-  const { error } = await db.from("artist_applications").insert({
+  const applicationData = {
     user_id: user.id,
     artist_name: artistName,
     email: accountEmail,
     bio,
     links: { website, instagram, music: musicLink },
     status: "pending",
-  });
+  };
+
+  const { error } = existing
+    ? await db.from("artist_applications").update(applicationData).eq("id", existing.id).eq("user_id", user.id)
+    : await db.from("artist_applications").insert(applicationData);
   if (error) {
     if (error.code === "23505") redirect("/artist/apply?state=pending");
     redirect("/artist/apply?error=submit");
@@ -63,13 +66,14 @@ export default async function ArtistApplicationPage({
   const [{ data: artist }, { data: application }] = await Promise.all([
     db.from("artist_profiles").select("id,stage_name,status")
       .eq("user_id", user.id).eq("status", "active").maybeSingle(),
-    db.from("artist_applications").select("artist_name,status,created_at")
+    db.from("artist_applications").select("artist_name,status,created_at,bio,links")
       .eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
   if (artist) redirect("/artist/studio");
 
   const state = params.state || application?.status || "";
+  const applicationLinks = (application?.links ?? {}) as { website?: string; instagram?: string; music?: string };
   const messages: Record<string, string> = {
     email: "Your TMD account needs a confirmed email address before you can apply.",
     name: "Enter an artist name between 2 and 80 characters.",
@@ -108,19 +112,19 @@ export default async function ArtistApplicationPage({
           </section>
         )}
 
-        {(!state || state === "rejected") && (
+        {state !== "approved" && (
           <form action={submitArtistApplication} className="mt-5 space-y-5 rounded-[26px] border border-white/10 bg-white/[.035] p-6 sm:p-8">
             {state === "rejected" && <p className="rounded-xl border border-red-300/20 bg-red-300/[.07] p-3 text-xs text-red-100">Your previous application was not approved. You may submit an updated application for review.</p>}
-            <div><h2 className="text-xl font-black">Artist application</h2><p className="mt-1 text-xs text-zinc-500">Submitting as {user.email}</p></div>
-            <label className="block text-xs font-bold text-zinc-300">Official artist / stage name<input name="artist_name" required minLength={2} maxLength={80} placeholder="Your artist name" className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-red-300/60"/></label>
-            <label className="block text-xs font-bold text-zinc-300">Artist bio<textarea name="bio" rows={5} maxLength={1000} placeholder="Tell TMD about your sound, story and creative direction…" className="mt-2 w-full resize-y rounded-2xl border border-white/10 bg-black/30 px-4 py-3.5 text-sm leading-6 text-white outline-none transition placeholder:text-zinc-600 focus:border-red-300/60"/></label>
+            <div><h2 className="text-xl font-black">{state === "pending" || state === "submitted" ? "Your artist application" : "Artist application"}</h2><p className="mt-1 text-xs text-zinc-500">Submitting as {user.email}</p></div>
+            <label className="block text-xs font-bold text-zinc-300">Official artist / stage name<input name="artist_name" required minLength={2} maxLength={80} defaultValue={application?.artist_name || ""} placeholder="Your artist name" className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-red-300/60"/></label>
+            <label className="block text-xs font-bold text-zinc-300">Artist bio<textarea name="bio" rows={5} maxLength={1000} defaultValue={application?.bio || ""} placeholder="Tell TMD about your sound, story and creative direction…" className="mt-2 w-full resize-y rounded-2xl border border-white/10 bg-black/30 px-4 py-3.5 text-sm leading-6 text-white outline-none transition placeholder:text-zinc-600 focus:border-red-300/60"/></label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-xs font-bold text-zinc-300">Website / EPK<input name="website" type="url" maxLength={300} placeholder="https://" className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-red-300/60"/></label>
-              <label className="block text-xs font-bold text-zinc-300">Instagram<input name="instagram" maxLength={300} placeholder="@yourartistpage or link" className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-red-300/60"/></label>
+              <label className="block text-xs font-bold text-zinc-300">Website / EPK<input name="website" type="url" maxLength={300} defaultValue={applicationLinks.website || ""} placeholder="https://" className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-red-300/60"/></label>
+              <label className="block text-xs font-bold text-zinc-300">Instagram<input name="instagram" maxLength={300} defaultValue={applicationLinks.instagram || ""} placeholder="@yourartistpage or link" className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-red-300/60"/></label>
             </div>
-            <label className="block text-xs font-bold text-zinc-300">Music / video link<input name="music_link" type="url" maxLength={300} placeholder="Link to your work" className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-red-300/60"/></label>
+            <label className="block text-xs font-bold text-zinc-300">Music / video link<input name="music_link" type="url" maxLength={300} defaultValue={applicationLinks.music || ""} placeholder="Link to your work" className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-red-300/60"/></label>
             <div className="rounded-2xl border border-red-300/15 bg-red-300/[.05] p-4"><p className="text-xs font-bold text-red-100">What happens next?</p><ol className="mt-2 list-inside list-decimal space-y-1 text-xs leading-5 text-zinc-400"><li>Your application appears in the TMD owner review queue.</li><li>You decide whether to approve or reject it.</li><li>Approval creates the artist profile and connects it to this member account.</li><li>Approved artists receive Artist Studio access. Music and video submissions still require TMD review before publishing.</li></ol></div>
-            <button type="submit" className="w-full rounded-2xl bg-gradient-to-r from-red-300 to-red-500 px-5 py-4 text-sm font-black text-[#050505] shadow-[0_10px_30px_rgba(220, 38, 38,.18)] transition hover:brightness-110">Submit artist application</button>
+            <button type="submit" className="w-full rounded-2xl bg-gradient-to-r from-red-300 to-red-500 px-5 py-4 text-sm font-black text-[#050505] shadow-[0_10px_30px_rgba(220, 38, 38,.18)] transition hover:brightness-110">{state === "pending" || state === "submitted" ? "Update application" : "Submit artist application"}</button>
           </form>
         )}
       </div>
