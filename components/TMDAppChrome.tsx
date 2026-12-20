@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import TMDNavigation from "@/components/TMDNavigation";
 import TMDGlobalHeader from "@/components/TMDGlobalHeader";
+import TMDPageSwipeBack from "@/components/TMDPageSwipeBack";
 
 export default function TMDAppChrome() {
   const pathname = usePathname() || "/";
@@ -14,6 +15,7 @@ export default function TMDAppChrome() {
     <>
       <TMDGlobalHeader />
       <TMDNavigation />
+      <TMDPageSwipeBack />
     </>
   );
 }
