@@ -71,7 +71,7 @@ export default function TMDImageCropper({ file, kind, onCancel, onApply }: Props
   }
 
   return (
-    <div className="fixed inset-0 z-[160] h-[100dvh] w-screen overflow-hidden bg-black">
+    <div className="fixed inset-0 z-[20000] h-[100dvh] w-screen overflow-hidden bg-black">
       <section role="dialog" aria-modal="true" aria-labelledby="tmd-crop-title"
         className="flex h-full w-full flex-col bg-[#070707] text-white">
         <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
