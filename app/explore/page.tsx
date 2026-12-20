@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type Artist = { id: string; stage_name: string; bio: string | null; photo_url: string | null };
+type Artist = { id: string; stage_name: string; bio: string | null; photo_url: string | null; avatar_url?: string | null; cover_url?: string | null; user_id?: string | null };
 type EventItem = { id: string; title: string; description: string | null; location: string | null; event_date: string | null };
 type Announcement = { id: string; title: string; body: string; created_at: string };
 type Submission = { id: string; artist_id: string | null; title: string; submission_type: "song" | "video"; file_url: string | null; created_at: string };
@@ -49,7 +49,7 @@ export default function ExploreDistrictPage() {
           return;
         }
         const results = await Promise.all([
-          db.from("artist_profiles").select("id,stage_name,bio,photo_url").eq("status", "active").order("created_at", { ascending: false }),
+          db.from("artist_profiles").select("id,user_id,stage_name,bio,photo_url").eq("status", "active").order("created_at", { ascending: false }),
           db.from("events").select("id,title,description,location,event_date").eq("status", "published").order("event_date", { ascending: true }),
           db.from("announcements").select("id,title,body,created_at").eq("published", true).order("created_at", { ascending: false }),
           db.from("submissions").select("id,artist_id,title,submission_type,file_url,created_at").eq("status", "approved").order("created_at", { ascending: false }),
@@ -58,9 +58,24 @@ export default function ExploreDistrictPage() {
         ]);
         if (!active) return;
         if (results[0].error) throw results[0].error;
-        const dbArtists = results[0].data || [];
-        const hasWayne35 = dbArtists.some((artist: Artist) => artist.stage_name.trim().toLowerCase() === "wayne35");
-        setArtists(hasWayne35 ? dbArtists : [{ id: "wayne35-featured", stage_name: "Wayne35", bio: "First official artist on The Members District. Kansas City roots, Long Beach connection.", photo_url: null }, ...dbArtists]);
+        const dbArtists = (results[0].data || []) as Artist[];
+        const artistUserIds = [...new Set(dbArtists.map(artist => artist.user_id).filter((id): id is string => Boolean(id)))];
+        let memberProfiles: { user_id: string; avatar_url: string | null; cover_url: string | null }[] = [];
+        if (artistUserIds.length) {
+          const { data: profileImages, error: profileImagesError } = await db
+            .from("member_profiles")
+            .select("user_id,avatar_url,cover_url")
+            .in("user_id", artistUserIds);
+          if (!profileImagesError) memberProfiles = profileImages || [];
+        }
+        const profileImagesByUser = new Map(memberProfiles.map(profile => [profile.user_id, profile]));
+        const artistsWithImages = dbArtists.map(artist => ({
+          ...artist,
+          avatar_url: profileImagesByUser.get(artist.user_id || "")?.avatar_url || artist.photo_url || null,
+          cover_url: profileImagesByUser.get(artist.user_id || "")?.cover_url || null,
+        }));
+        const hasWayne35 = artistsWithImages.some((artist: Artist) => artist.stage_name.trim().toLowerCase() === "wayne35");
+        setArtists(hasWayne35 ? artistsWithImages : [{ id: "wayne35-featured", stage_name: "Wayne35", bio: "First official artist on The Members District. Kansas City roots, Long Beach connection.", photo_url: null, avatar_url: null, cover_url: null }, ...artistsWithImages]);
         setEvents(results[1].data || []);
         setAnnouncements(results[2].data || []);
         setSubmissions(results[3].data || []);
@@ -165,7 +180,7 @@ export default function ExploreDistrictPage() {
 
 function SectionTitle({title,detail}:{title:string;detail:string}){return <><h2 className="text-2xl font-bold sm:text-3xl">{title}</h2><p className="mt-2 text-sm text-zinc-500">{detail}</p></>}
 function Shelf({title,detail,count,children}:{title:string;detail:string;count:number;children:React.ReactNode}){return <section><div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-xl font-bold">{title}</h2><p className="mt-1 text-xs text-zinc-500">{detail}</p></div><span className="text-xs text-zinc-600">{count}</span></div>{children}</section>}
-function ArtistCard({artist,saved,onSave,onHome,isHome}:{artist:Artist;saved:boolean;onSave:()=>void;onHome:()=>void;isHome:boolean}){return <article className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]"><div className="relative flex h-36 items-end bg-[radial-gradient(ellipse_at_70%_20%,rgba(220, 38, 38,.22),transparent_55%),linear-gradient(135deg,#171010,#080808)] p-4">{artist.photo_url&&<img src={artist.photo_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60"/>}<span className="relative rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[9px] tracking-[.25em]">TMD APPROVED</span></div><div className="p-5"><h3 className="text-xl font-bold">{artist.stage_name}</h3><p className="mt-2 min-h-10 text-sm leading-5 text-zinc-400">{artist.bio||"Artist on The Members District."}</p><div className="mt-4 flex flex-wrap gap-2"><Link href={artist.id === "wayne35-featured" ? "/wayne35" : `/artists/${artist.id}`} className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">View profile</Link><button onClick={onSave} className="rounded-full border border-white/20 px-4 py-2 text-xs">{saved?"Following ✓":"Follow"}</button><button onClick={onHome} className="rounded-full border border-red-200/30 px-4 py-2 text-xs text-red-100">{isHome?"Home Artist ✓":"Make Home Artist"}</button></div></div></article>}
+function ArtistCard({artist,saved,onSave,onHome,isHome}:{artist:Artist;saved:boolean;onSave:()=>void;onHome:()=>void;isHome:boolean}){return <article className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0b]"><div className="relative h-36 overflow-hidden bg-[radial-gradient(ellipse_at_70%_20%,rgba(220,38,38,.22),transparent_55%),linear-gradient(135deg,#171010,#080808)]">{artist.cover_url&&<img src={artist.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover"/>}<div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/10"/><span className="absolute left-3 top-3 rounded-full border border-white/20 bg-black/55 px-3 py-1 text-[9px] tracking-[.25em] text-white">TMD APPROVED</span></div><div className="relative px-5 pb-5"><div className="-mt-10 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-[#0b0b0b] bg-[#1a1a1a] text-xl font-black text-white shadow-lg">{artist.avatar_url||artist.photo_url?<img src={artist.avatar_url||artist.photo_url||undefined} alt={`${artist.stage_name} profile`} className="h-full w-full object-cover"/>:<span>{artist.stage_name.slice(0,1).toUpperCase()}</span>}</div><h3 className="mt-3 text-xl font-bold text-white">{artist.stage_name}</h3><p className="mt-2 min-h-10 text-sm leading-5 text-zinc-400">{artist.bio||"Artist on The Members District."}</p><div className="mt-4 flex flex-wrap gap-2"><Link href={artist.id === "wayne35-featured" ? "/wayne35" : `/artists/${artist.id}`} className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">View profile</Link><button onClick={onSave} className="rounded-full border border-white/20 px-4 py-2 text-xs text-white">{saved?"Following ✓":"Follow"}</button><button onClick={onHome} className="rounded-full border border-red-200/30 px-4 py-2 text-xs text-red-100">{isHome?"Home Artist ✓":"Make Home Artist"}</button></div></div></article>}
 function ContentCard({item,artist}:{item:Submission;artist:string}){
   const mediaUrl = `/api/releases/${encodeURIComponent(item.id)}`;
   return <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
