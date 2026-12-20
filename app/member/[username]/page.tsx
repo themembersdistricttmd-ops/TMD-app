@@ -128,9 +128,7 @@ export default function PublicMemberPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2"><h1 className="text-3xl font-black">{profile.display_name}</h1>{artistVerified && <VerifiedBadge className="h-6 w-6" label="Verified TMD artist" />}</div>
                   <p className="mt-1 text-sm text-zinc-400">@{profile.username}</p>
-                  <p className="mt-3 text-xs font-semibold text-zinc-300">
-                    <span className="text-white">{followerCount.toLocaleString()}</span> {followerCount === 1 ? "follower" : "followers"}
-                  </p>
+                  <div className="mt-3 flex items-center gap-5 text-xs font-semibold text-zinc-300"><Link href={`/member/${encodeURIComponent(username)}/connections/followers`} className="group rounded-lg py-1 transition hover:text-white"><span className="text-white group-hover:text-red-300">{followerCount.toLocaleString()}</span> <span className="text-zinc-400 group-hover:text-white">Followers</span></Link><Link href={`/member/${encodeURIComponent(username)}/connections/following`} className="group rounded-lg py-1 transition hover:text-white"><span className="text-white group-hover:text-red-300">—</span> <span className="text-zinc-400 group-hover:text-white">Following</span></Link></div>
                 </div>
                 {userId !== profile.user_id && (
                   <button onClick={toggleFollow} disabled={busy} className="rounded-full bg-red-500 px-5 py-2.5 text-xs font-black text-white disabled:opacity-50">
