@@ -38,18 +38,12 @@ export default async function ArtistProfilePage({ params }: Props) {
   const highlightIds=(highlightRows||[]).map(row=>row.id);
   const {data:highlightItems}=highlightIds.length?await db.from("artist_story_highlight_items").select("id,highlight_id,media_url,media_type,sort_order,created_at").in("highlight_id",highlightIds).order("sort_order",{ascending:true}):{data:[]};
   const highlights=(highlightRows||[]).map(row=>({...row,items:(highlightItems||[]).filter(item=>item.highlight_id===row.id)})).filter(row=>row.items.length>0);
-  const music = (content || []).filter(item => item.submission_type === "song");
-  const videos = (content || []).filter(item => item.submission_type === "video");
   const avatarUrl = member?.avatar_url || artist.photo_url || null;
   return (
     <main className="min-h-screen bg-[#080808] text-white">
       <header className="border-b border-white/10 px-5 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between"><Link href="/explore" className="text-sm text-zinc-400 hover:text-white">← Back to District</Link><span className="text-xl font-black tracking-[.25em]">TMD</span></div></header>
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistBio={artist.bio||""} avatarUrl={avatarUrl} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={totalPosts||0} initiallyFollowing={Boolean(followRow)} highlights={highlights}/>
-        <section className="mt-12 grid gap-8 md:grid-cols-2">
-          <div><h2 className="text-xl font-black">Music</h2><div className="mt-3 space-y-2">{music.map(item=><a key={item.id} href={item.file_url||"#"} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/10 p-4"><p className="text-xs text-zinc-500">♫ TMD RELEASE</p><p className="mt-1 font-semibold">{item.title}</p></a>)}</div>{music.length===0&&<p className="mt-2 text-sm text-zinc-500">Approved releases will appear here.</p>}</div>
-          <div><h2 className="text-xl font-black">Videos & episodes</h2><div className="mt-3 space-y-2">{videos.map(item=><a key={item.id} href={item.file_url||"#"} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/10 p-4"><p className="text-xs text-zinc-500">▶ TMD VIDEO</p><p className="mt-1 font-semibold">{item.title}</p></a>)}</div>{videos.length===0&&<p className="mt-2 text-sm text-zinc-500">Approved videos will appear here.</p>}</div>
-        </section>
+        <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistUsername={member?.username||artist.stage_name.toLowerCase().replace(/[^a-z0-9_]+/g,"_")} artistBio={artist.bio||""} avatarUrl={avatarUrl} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={totalPosts||0} initiallyFollowing={Boolean(followRow)} highlights={highlights}/>
       </section>
     </main>
   );
