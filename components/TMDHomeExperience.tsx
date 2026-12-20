@@ -134,6 +134,7 @@ export default function TMDHomeExperience() {
   return (
     <main className="tmd-app-shell min-h-screen bg-black px-4 pb-32 pt-5 text-white sm:px-6">
       <div className="mx-auto max-w-6xl">
+        <div className="flex justify-end pb-3"><NotificationSignal /></div>
         <section className="relative isolate min-h-[440px] overflow-hidden rounded-[30px] border border-white/10 bg-[#090909] sm:min-h-[500px]">
           {featuredArtist?.cover_url ? (
             <img src={featuredArtist.cover_url} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />
@@ -158,6 +159,11 @@ export default function TMDHomeExperience() {
                 {featuredArtist?.bio || "Your place for the artists, music, stories, and experiences shaping The Members District."}
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
+                {artistRelease?.submission_type === "song" ? (
+                  <button type="button" onClick={() => { void latestAudioRef.current?.play(); }} className="inline-flex items-center justify-center rounded-full bg-red-600 px-6 py-3 text-xs font-black text-white transition hover:bg-red-500">▶ <span className="ml-2">Play Latest Release</span></button>
+                ) : (
+                  <Link href="/wayne35" className="inline-flex items-center justify-center rounded-full bg-red-600 px-6 py-3 text-xs font-black text-white transition hover:bg-red-500">Explore Music ↗</Link>
+                )}
                 <Link
                   href={featuredArtist?.id === "wayne35-featured" ? "/wayne35" : featuredArtist ? "/artists/" + featuredArtist.id : "/explore"}
                   className="inline-flex items-center justify-center rounded-full bg-red-600 px-6 py-3 text-xs font-black text-white transition hover:bg-red-500"
@@ -171,11 +177,8 @@ export default function TMDHomeExperience() {
                   {hasPersonalHomeArtist ? "Change Home Artist" : "Choose Your Home Artist"}
                 </Link>
               </div>
-              {artistRelease && (
-                <a href="#recently-added" className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-zinc-200 hover:text-white">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-black">▶</span>
-                  Latest release: {artistRelease.title}
-                </a>
+              {artistRelease?.submission_type === "song" && (
+                <audio ref={latestAudioRef} preload="none" className="mt-4 h-8 max-w-sm" src={"/api/releases/" + encodeURIComponent(artistRelease.id)}>Your browser does not support audio playback.</audio>
               )}
             </div>
           </div>
