@@ -25,7 +25,8 @@ export default function PublicMemberPage() {
   }, []);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const [following, setFollowing] = useState(false);\n  const [artistVerified, setArtistVerified] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const [artistVerified, setArtistVerified] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -44,7 +45,10 @@ export default function PublicMemberPage() {
       setUserId(user?.id || null);
       if (error) throw error;
       if (!member) { setProfile(null); setFollowerCount(0); return; }
-      setProfile(member as Profile);\n      const { data: artistRow, error: artistError } = await db.from("artist_profiles").select("id").eq("user_id", member.user_id).eq("status", "active").maybeSingle();\n      if (artistError) throw artistError;\n      setArtistVerified(Boolean(artistRow));
+      setProfile(member as Profile);
+      const { data: artistRow, error: artistError } = await db.from("artist_profiles").select("id").eq("user_id", member.user_id).eq("status", "active").maybeSingle();
+      if (artistError) throw artistError;
+      setArtistVerified(Boolean(artistRow));
 
       const [{ count, error: countError }, { data: followRow, error: followError }] = await Promise.all([
         db.from("member_follows")
