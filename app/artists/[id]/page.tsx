@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import VerifiedBadge from "@/components/VerifiedBadge";
 import ArtistSocialProfile from "@/components/ArtistSocialProfile";
 
 type Props = { params: Promise<{ id: string }> };
@@ -42,10 +41,6 @@ export default async function ArtistProfilePage({ params }: Props) {
     <main className="min-h-screen bg-[#080808] text-white">
       <header className="border-b border-white/10 px-5 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between"><Link href="/explore" className="text-sm text-zinc-400 hover:text-white">← Back to District</Link><span className="text-xl font-black tracking-[.25em]">TMD</span></div></header>
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
-          <div><p className="text-[10px] font-black tracking-[.28em] text-red-300">THE MEMBERS DISTRICT</p><p className="mt-1 text-sm text-zinc-400">Artist profile</p></div>
-          <VerifiedBadge className="h-6 w-6" label="TMD verified artist"/>
-        </div>
         <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistBio={artist.bio||""} avatarUrl={avatarUrl} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={totalPosts||0} initiallyFollowing={Boolean(followRow)}/>
         <section className="mt-12 grid gap-8 md:grid-cols-2">
           <div><h2 className="text-xl font-black">Music</h2><div className="mt-3 space-y-2">{music.map(item=><a key={item.id} href={item.file_url||"#"} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/10 p-4"><p className="text-xs text-zinc-500">♫ TMD RELEASE</p><p className="mt-1 font-semibold">{item.title}</p></a>)}</div>{music.length===0&&<p className="mt-2 text-sm text-zinc-500">Approved releases will appear here.</p>}</div>
