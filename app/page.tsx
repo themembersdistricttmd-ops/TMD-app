@@ -12,10 +12,8 @@ export default function Home() {
   return (
     <main className="tmd-app-shell min-h-screen bg-black px-4 pb-32 pt-7 text-white sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-between border-b border-white/10 pb-5">
-          <div className="flex items-center justify-end">
-            <NotificationSignal />
-          </div>
+        <div className="flex items-center justify-end border-b border-white/10 pb-5">
+          <NotificationSignal />
         </div>
 
         <section className="relative mt-8 overflow-hidden rounded-[30px] border border-white/10 bg-[#0b0b0b] px-6 py-10 sm:px-10 sm:py-14">
