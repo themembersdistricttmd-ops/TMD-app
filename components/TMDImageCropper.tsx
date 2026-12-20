@@ -82,7 +82,7 @@ export default function TMDImageCropper({ file, kind, onCancel, onApply }: Props
   if (!mounted || !imageUrl) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[2147483000] h-[100dvh] w-screen overflow-hidden overscroll-none bg-black">
+    <div data-tmd-cropper-overlay="true" className="fixed inset-0 z-[2147483000] h-[100dvh] w-screen overflow-hidden overscroll-none bg-black" style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, width: "100vw", height: "100dvh", zIndex: 2147483000 }}>
       <section role="dialog" aria-modal="true" aria-labelledby="tmd-crop-title"
         className="flex h-full w-full flex-col bg-[#070707] text-white">
         <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
