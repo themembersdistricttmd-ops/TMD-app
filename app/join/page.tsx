@@ -67,7 +67,10 @@ export default function JoinPage() {
   }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault(); resetMessages(); setBusy(true);
+    e.preventDefault(); resetMessages();
+    if (mode === "signup" && step < 3) { nextStep(); return; }
+    if (mode === "signup" && interests.length === 0) { setError("Choose at least one interest before creating your account."); return; }
+    setBusy(true);
     try {
       const db = createClient();
       if (!db) throw new Error("TMD account services are not connected yet. The site can display this page, but registration needs the Supabase public URL and key configured in Vercel.");
@@ -171,6 +174,8 @@ export default function JoinPage() {
         </div>
 
         <form id="tmd-signup-form" onSubmit={submit} className="px-6 py-7 pb-28 sm:px-9">
+          {error && <p role="alert" className="mb-5 rounded-2xl border border-red-400/20 bg-red-400/10 p-3 text-xs leading-5 text-red-200">{error}</p>}
+          {notice && <p role="status" className="mb-5 rounded-2xl border border-red-300/20 bg-red-400/[.07] p-3 text-xs leading-5 text-red-100">{notice}</p>}
           {mode === "login" ? <div className="space-y-5">
             <div><h2 className="text-xl font-bold">Sign in to your account</h2><p className="mt-1 text-xs text-slate-500">Use the email and password you registered with.</p></div>
             <label className={labelClass}>Email address<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
@@ -204,8 +209,6 @@ export default function JoinPage() {
             </div>}
             <div className="mt-8 text-center text-[11px] text-slate-500">Use the red action bar at the bottom of your screen to move between steps.</div>
           </div>}
-          {error && <p role="alert" className="mt-5 rounded-2xl border border-red-400/20 bg-red-400/10 p-3 text-xs leading-5 text-red-200">{error}</p>}
-          {notice && <p role="status" className="mt-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs leading-5 text-emerald-200">{notice}</p>}
         </form>
       </div>
       {mode === "signup" && <div className="fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-[120] mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-red-300/25 bg-[#090909]/95 p-3 shadow-[0_12px_40px_rgba(0,0,0,.8)] backdrop-blur-xl">
