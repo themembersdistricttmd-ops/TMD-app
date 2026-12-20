@@ -43,17 +43,24 @@ export default function NotificationSignal() {
       title="The Signal"
       className="relative inline-flex h-11 w-11 items-center justify-center text-white transition-colors hover:text-red-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
     >
-      <svg viewBox="0 0 24 24" className="h-[26px] w-[26px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 21V9" />
-        <path d="m8 21 4-12 4 12" />
-        <path d="M7 15h10M9 9l3-6 3 6" />
-        <path d="M3.5 8.5a12 12 0 0 1 0 7M20.5 8.5a12 12 0 0 0 0 7" />
-        <path d="M1 5a17 17 0 0 1 0 14M23 5a17 17 0 0 0 0 14" />
+      <svg viewBox="0 0 32 32" className="h-[30px] w-[30px]" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {/* Transmission waves */}
+        <path d="M5.1 10.1a15.3 15.3 0 0 0 0 11.8M26.9 10.1a15.3 15.3 0 0 1 0 11.8" />
+        <path d="M2.2 6.8a20.2 20.2 0 0 0 0 18.4M29.8 6.8a20.2 20.2 0 0 1 0 18.4" />
+        {/* Tall steel lattice mast */}
+        <path d="M16 4.2 8.1 28h15.8L16 4.2Z" />
+        {/* Cross members */}
+        <path d="M12.9 13.5h6.2M11.2 18.7h9.6M9.5 23.8h13" />
+        {/* Cross-braced steel sections */}
+        <path d="m12.9 13.5 6.7 5.2-8.4 5.1 11.3 4.2M19.1 13.5l-6.7 5.2 8.4 5.1-11.3 4.2" />
+        {/* Antenna crown */}
+        <path d="M16 4.2V1.8M13.7 4.9h4.6" />
       </svg>
       {count > 0 && (
-        <span className="absolute right-0 top-0 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-black bg-[#e53945] px-1 text-[9px] font-black leading-none text-white">
-          {count > 99 ? "99+" : count}
-        </span>
+        <span
+          aria-hidden="true"
+          className="absolute right-[5px] top-[5px] h-[8px] w-[8px] rounded-full border border-black bg-[#e53945]"
+        />
       )}
     </Link>
   );
