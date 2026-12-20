@@ -97,6 +97,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     setComments(v=>({...v,[postId]:[...(v[postId]||[]),{id:data.id,body:text,created_at:data.created_at,display_name:"You"}]}));
   }
 
+  // One root wrapper contains the posts column and artist sidebar.
   return <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
     <section className="min-w-0">
       <div className="mb-5 flex items-center justify-between"><div><p className="text-[10px] font-black tracking-[.3em] text-red-300">FROM THE ARTIST</p><h2 className="mt-1 text-2xl font-black">Posts</h2></div><span className="text-xs text-zinc-500">{postCount.toLocaleString()} posts</span></div>
