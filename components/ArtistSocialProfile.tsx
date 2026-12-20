@@ -97,31 +97,68 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     setComments(v=>({...v,[postId]:[...(v[postId]||[]),{id:data.id,body:text,created_at:data.created_at,display_name:"You"}]}));
   }
 
-  // One root wrapper contains the posts column and artist sidebar.
-  return <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-    <section className="min-w-0">
-      <div className="mb-5 flex items-center justify-between"><div><p className="text-[10px] font-black tracking-[.3em] text-red-300">FROM THE ARTIST</p><h2 className="mt-1 text-2xl font-black">Posts</h2></div><span className="text-xs text-zinc-500">{postCount.toLocaleString()} posts</span></div>
-      {isOwnerArtist&&<section className="mb-6 rounded-2xl border border-red-300/20 bg-[#101010] p-4">
-        <div className="flex items-center gap-3">{avatarUrl?<img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover"/>:<div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 font-black">{artistName.slice(0,1)}</div>}<div><p className="text-sm font-bold">{artistName}</p><p className="text-[10px] text-zinc-500">Share something with the District</p></div></div>
-        <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} placeholder="How are you feeling? What's happening?" className="mt-4 min-h-24 w-full resize-y rounded-xl border border-white/10 bg-black p-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/>
-        {file&&<p className="mt-2 text-xs text-zinc-400">{file.name} <button onClick={()=>{setFile(null);if(fileRef.current)fileRef.current.value="";}} className="ml-2 text-red-200">Remove</button></p>}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><label className="cursor-pointer rounded-full border border-white/15 px-4 py-2 text-xs text-zinc-200">＋ Add photo/video<input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-full bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
-      </section>}
-      {posts.length===0?<div className="rounded-2xl border border-dashed border-white/15 px-6 py-12 text-center"><p className="font-bold">The first post is waiting.</p><p className="mt-2 text-sm text-zinc-500">When {artistName} shares a moment, it will show up here.</p></div>:<div className="space-y-6">{posts.map(post=><article key={post.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0c]">
-        <div className="flex items-center gap-3 p-4">{avatarUrl?<img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover"/>:<div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 font-black">{artistName.slice(0,1)}</div>}<div className="min-w-0 flex-1"><p className="text-sm font-bold">{artistName}</p><p className="text-[10px] text-zinc-500">{new Date(post.created_at).toLocaleString()}</p></div><span className="text-[10px] tracking-[.2em] text-red-300">TMD ARTIST</span></div>
-        {post.media_url&&(post.media_type==="video"?<video src={post.media_url} controls playsInline preload="metadata" className="max-h-[680px] w-full bg-black object-contain"/>:<img src={post.media_url} alt={artistName+" post"} className="max-h-[680px] w-full bg-black object-contain"/>)}
-        <div className="p-4"><div className="flex items-center gap-5"><button onClick={()=>toggleLike(post)} className={post.liked?"text-red-400":"text-white"} aria-label={post.liked?"Unlike post":"Like post"}><span className="text-2xl">{post.liked?"♥":"♡"}</span></button><button onClick={()=>loadComments(post.id)} className="text-2xl text-white" aria-label="View comments">○</button><span className="ml-auto text-[10px] text-zinc-500">{post.like_count.toLocaleString()} likes · {post.comment_count.toLocaleString()} comments</span></div>
-          {post.like_count>0&&<p className="mt-2 text-xs font-bold">{post.like_count.toLocaleString()} likes</p>}{post.body&&<p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-200"><strong className="mr-2">{artistName}</strong>{post.body}</p>}
-          {openComments===post.id&&<div className="mt-4 border-t border-white/10 pt-3"><div className="space-y-3">{(comments[post.id]||[]).map(comment=><p key={comment.id} className="text-xs text-zinc-300"><strong className="mr-2">{comment.display_name}</strong>{comment.body}</p>)}</div><div className="mt-3 flex gap-2"><input value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a comment…" maxLength={1000} className="min-w-0 flex-1 rounded-full border border-white/10 bg-black px-4 py-2 text-xs outline-none focus:border-red-300/40"/><button onClick={()=>addComment(post.id)} className="text-xs font-bold text-red-200">Post</button></div></div>}
+  return (
+    <section className="mx-auto mt-8 max-w-4xl">
+      <header className="flex flex-col gap-6 border-b border-white/10 pb-7 sm:flex-row sm:items-center sm:gap-12">
+        <div className="flex justify-center sm:w-1/3">
+          {avatarUrl
+            ? <img src={avatarUrl} alt={artistName} className="h-28 w-28 rounded-full border border-white/15 object-cover sm:h-36 sm:w-36"/>
+            : <div className="flex h-28 w-28 items-center justify-center rounded-full border border-white/15 bg-zinc-800 text-4xl font-black sm:h-36 sm:w-36">{artistName.slice(0,1)}</div>}
         </div>
-      </article>)}</div>}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-normal">{artistName}</h1>
+            <span className="rounded-full border border-red-300/30 px-2.5 py-1 text-[9px] font-black tracking-[.18em] text-red-200">TMD VERIFIED</span>
+            {currentUserId!==artistUserId&&artistUserId&&<button onClick={toggleFollow} disabled={busy} className="rounded-lg bg-red-400 px-5 py-2 text-xs font-black text-black disabled:opacity-50">{busy?"Saving…":following?"Following":"Follow"}</button>}
+          </div>
+          <div className="mt-5 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+            <p><strong>{postCount.toLocaleString()}</strong> posts</p>
+            <p><strong>{followers.toLocaleString()}</strong> followers</p>
+            <p><strong>{followingCount.toLocaleString()}</strong> following</p>
+          </div>
+          <div className="mt-5">
+            <p className="text-sm font-bold">{artistName}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p>
+          </div>
+        </div>
+      </header>
+
+      {notice&&<p role="status" className="mt-4 rounded-lg border border-red-300/20 bg-red-300/5 px-4 py-3 text-xs text-red-100">{notice}</p>}
+
+      {isOwnerArtist&&<section className="mt-6 rounded-xl border border-white/10 bg-[#101010] p-4">
+        <div className="flex items-center gap-3">{avatarUrl?<img src={avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover"/>:<div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 font-black">{artistName.slice(0,1)}</div>}<p className="text-sm font-bold">Share with the District</p></div>
+        <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} placeholder="How are you feeling? What's happening?" className="mt-4 min-h-20 w-full resize-y rounded-lg border border-white/10 bg-black p-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/>
+        {file&&<p className="mt-2 text-xs text-zinc-400">{file.name} <button onClick={()=>{setFile(null);if(fileRef.current)fileRef.current.value="";}} className="ml-2 text-red-200">Remove</button></p>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><label className="cursor-pointer rounded-lg border border-white/15 px-4 py-2 text-xs text-zinc-200">＋ Add photo/video<input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-lg bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
+      </section>}
+
+      <div className="mt-8 flex items-center justify-center gap-12 border-y border-white/10 py-4 text-[10px] font-black tracking-[.24em] text-zinc-300">
+        <span className="border-b-2 border-red-300 py-4 -my-4 text-white">▦ POSTS</span>
+        <span className="text-zinc-500">THE ARTIST</span>
+      </div>
+
+      {posts.length===0
+        ? <div className="px-6 py-16 text-center"><p className="font-bold">No posts yet</p><p className="mt-2 text-sm text-zinc-500">When ${artistName} shares a moment, it will appear here.</p></div>
+        : <div className="mt-1 grid grid-cols-3 gap-1 sm:gap-3">{posts.map(post=><article key={post.id} className="group relative aspect-square overflow-hidden bg-[#111]">
+            {post.media_url
+              ? post.media_type==="video"
+                ? <video src={post.media_url} controls playsInline preload="metadata" className="h-full w-full object-cover"/>
+                : <img src={post.media_url} alt={artistName+" post"} className="h-full w-full object-cover"/>
+              : <div className="flex h-full w-full items-center justify-center p-3 sm:p-6"><p className="line-clamp-6 whitespace-pre-wrap text-center text-xs leading-5 text-zinc-200 sm:text-sm">{post.body||" "}</p></div>}
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 pt-8 text-[10px] text-white sm:p-3 sm:pt-10">
+              <div className="flex items-center justify-center gap-3 sm:gap-5">
+                <button onClick={()=>toggleLike(post)} className={post.liked?"font-bold text-red-300":"font-bold"} aria-label={post.liked?"Unlike post":"Like post"}>{post.liked?"♥":"♡"} {post.like_count}</button>
+                <button onClick={()=>loadComments(post.id)} className="font-bold" aria-label="View comments">◯ {post.comment_count}</button>
+              </div>
+              {post.body&&post.media_url&&<p className="mt-2 hidden line-clamp-2 text-center sm:block">{post.body}</p>}
+            </div>
+            {openComments===post.id&&<div className="absolute inset-x-0 bottom-0 z-10 max-h-2/3 overflow-y-auto border-t border-white/10 bg-black/95 p-3 text-xs">
+              <div className="mb-2 flex justify-between"><strong>Comments</strong><button onClick={()=>setOpenComments(null)} aria-label="Close comments">✕</button></div>
+              {(comments[post.id]||[]).map(comment=><p key={comment.id} className="mb-2 text-zinc-300"><strong className="mr-2">{comment.display_name}</strong>{comment.body}</p>)}
+              <div className="mt-2 flex gap-2"><input value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a comment…" maxLength={1000} className="min-w-0 flex-1 rounded-full border border-white/10 bg-[#111] px-3 py-2 outline-none"/><button onClick={()=>addComment(post.id)} className="font-bold text-red-200">Post</button></div>
+            </div>}
+          </article>)}</div>}
+      <p className="mt-6 text-center text-[10px] text-zinc-600">Only approved artists can publish posts. District members can follow, like and comment.</p>
     </section>
-    <aside className="h-fit rounded-2xl border border-white/10 bg-[#101010] p-5 lg:sticky lg:top-6">
-      <p className="text-[10px] font-black tracking-[.28em] text-red-300">ARTIST PROFILE</p><div className="mt-4 flex items-center gap-3">{avatarUrl?<img src={avatarUrl} alt="" className="h-14 w-14 rounded-full object-cover"/>:<div className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-800 text-xl font-black">{artistName.slice(0,1)}</div>}<div><h3 className="font-black">{artistName}</h3><p className="text-[10px] text-zinc-500">TMD verified artist</p></div></div>
-      <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p>
-      <div className="mt-5 grid grid-cols-3 gap-2 border-y border-white/10 py-4 text-center"><div><p className="text-lg font-black">{followingCount.toLocaleString()}</p><p className="text-[10px] text-zinc-500">Following</p></div><div><p className="text-lg font-black">{followers.toLocaleString()}</p><p className="text-[10px] text-zinc-500">Followers</p></div><div><p className="text-lg font-black">{postCount.toLocaleString()}</p><p className="text-[10px] text-zinc-500">Posts</p></div></div>
-      {currentUserId!==artistUserId&&artistUserId&&<button onClick={toggleFollow} disabled={busy} className="mt-4 w-full rounded-full bg-red-400 px-5 py-3 text-xs font-black text-black disabled:opacity-50">{busy?"Saving…":following?"Following":"Follow artist"}</button>}
-      <p className="mt-3 text-[10px] leading-5 text-zinc-600">Only approved artists can publish posts. District members can follow, like and comment.</p>
-    </aside>
-  </div>;
+  );
 }
