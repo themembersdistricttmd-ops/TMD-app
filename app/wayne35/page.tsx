@@ -25,7 +25,8 @@ export default function Wayne35ArtistPage() {
               His journey as an artist has shaped his approach to business, creativity, and independence. Wayne35 brings his own perspective, sound, and story to every record—while building TMD into a platform where artists and the culture around them can grow together.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href="https://www.instagram.com/Wayne35__/" target="_blank" rel="noreferrer" className="rounded-full bg-white px-5 py-3 text-xs font-bold text-black hover:bg-zinc-200">Follow on Instagram ↗</a>
+              <Link href="/member/wayne35__" className="rounded-full bg-red-600 px-5 py-3 text-xs font-bold text-white hover:bg-red-500">Follow Wayne35 on TMD</Link>
+              <a href="https://www.instagram.com/Wayne35__/" target="_blank" rel="noreferrer" className="rounded-full border border-white/20 px-5 py-3 text-xs font-bold text-white hover:border-red-400/50">Instagram ↗</a>
               <Link href="/explore" className="rounded-full border border-white/25 px-5 py-3 text-xs font-semibold hover:bg-white/10">Explore TMD</Link>
             </div>
           </div>

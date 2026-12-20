@@ -1,5 +1,5 @@
 import Link from "next/link";
-import NotificationHeart from "@/components/NotificationHeart";
+import NotificationSignal from "@/components/NotificationSignal";
 
 const destinations = [
   { eyebrow: "DISCOVER", title: "Artists & culture", copy: "Find the voices, creators, and talent shaping the District.", href: "/explore", action: "Explore the roster" },
@@ -13,11 +13,8 @@ export default function Home() {
     <main className="tmd-app-shell min-h-screen bg-black px-4 pb-32 pt-7 text-white sm:px-6">
       <div className="mx-auto max-w-5xl">
         <div className="flex items-center justify-between border-b border-white/10 pb-5">
-          <div className="flex items-center gap-3">
-          <NotificationHeart />
-          <Link href="/login" className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:border-red-400/50 hover:text-white">
-            Login
-          </Link>
+          <div className="flex items-center justify-end">
+            <NotificationSignal />
           </div>
         </div>
 
