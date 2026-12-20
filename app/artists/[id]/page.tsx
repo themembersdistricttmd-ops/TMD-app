@@ -15,11 +15,12 @@ export default async function ArtistProfilePage({ params }: Props) {
     db.auth.getUser(),
   ]);
   if (!artist) notFound();
-  const [{ data: member }, { count: followers }, { count: following }, { data: rawPosts }, { data: followRow }] = await Promise.all([
+  const [{ data: member }, { count: followers }, { count: following }, { data: rawPosts }, { count: totalPosts }, { data: followRow }] = await Promise.all([
     artist.user_id ? db.from("member_profiles").select("avatar_url,username").eq("user_id",artist.user_id).maybeSingle() : Promise.resolve({data:null}),
     artist.user_id ? db.from("member_follows").select("follower_id",{count:"exact",head:true}).eq("followed_id",artist.user_id) : Promise.resolve({count:0}),
     artist.user_id ? db.from("member_follows").select("followed_id",{count:"exact",head:true}).eq("follower_id",artist.user_id) : Promise.resolve({count:0}),
     artist.user_id ? db.from("posts").select("id,author_id,body,media_url,media_type,created_at").eq("author_id",artist.user_id).eq("status","published").order("created_at",{ascending:false}).limit(50) : Promise.resolve({data:[]}),
+    artist.user_id ? db.from("posts").select("id",{count:"exact",head:true}).eq("author_id",artist.user_id).eq("status","published") : Promise.resolve({count:0}),
     user&&artist.user_id&&user.id!==artist.user_id ? db.from("member_follows").select("follower_id").eq("follower_id",user.id).eq("followed_id",artist.user_id).maybeSingle() : Promise.resolve({data:null}),
   ]);
   const posts = rawPosts || [];
@@ -49,7 +50,7 @@ export default async function ArtistProfilePage({ params }: Props) {
             <div className="min-w-0 flex-1"><p className="text-[10px] font-black tracking-[.3em] text-red-300">TMD APPROVED ARTIST</p><div className="mt-2 flex flex-wrap items-center gap-3"><h1 className="text-4xl font-black sm:text-5xl">{artist.stage_name}</h1><VerifiedBadge className="h-7 w-7" label="TMD verified artist"/></div><p className="mt-2 text-sm text-zinc-300">@{member?.username||artist.stage_name.toLowerCase().replace(/[^a-z0-9_]/g,"")}</p></div>
           </div>
         </div>
-        <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistBio={artist.bio||""} avatarUrl={avatarUrl} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={posts.length} initiallyFollowing={Boolean(followRow)}/>
+        <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistBio={artist.bio||""} avatarUrl={avatarUrl} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={totalPosts||0} initiallyFollowing={Boolean(followRow)}/>
         <section className="mt-12 grid gap-8 md:grid-cols-2">
           <div><h2 className="text-xl font-black">Music</h2><div className="mt-3 space-y-2">{music.map(item=><a key={item.id} href={item.file_url||"#"} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/10 p-4"><p className="text-xs text-zinc-500">♫ TMD RELEASE</p><p className="mt-1 font-semibold">{item.title}</p></a>)}</div>{music.length===0&&<p className="mt-2 text-sm text-zinc-500">Approved releases will appear here.</p>}</div>
           <div><h2 className="text-xl font-black">Videos & episodes</h2><div className="mt-3 space-y-2">{videos.map(item=><a key={item.id} href={item.file_url||"#"} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/10 p-4"><p className="text-xs text-zinc-500">▶ TMD VIDEO</p><p className="mt-1 font-semibold">{item.title}</p></a>)}</div>{videos.length===0&&<p className="mt-2 text-sm text-zinc-500">Approved videos will appear here.</p>}</div>
