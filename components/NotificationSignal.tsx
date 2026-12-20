@@ -44,9 +44,9 @@ export default function NotificationSignal() {
       className="relative inline-flex h-11 w-11 items-center justify-center text-white transition-colors hover:text-red-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400"
     >
       <svg viewBox="0 0 32 32" className="h-[30px] w-[30px]" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {/* Transmission waves */}
-        <path d="M5.1 10.1a15.3 15.3 0 0 0 0 11.8M26.9 10.1a15.3 15.3 0 0 1 0 11.8" />
-        <path d="M2.2 6.8a20.2 20.2 0 0 0 0 18.4M29.8 6.8a20.2 20.2 0 0 1 0 18.4" />
+        {/* Transmission waves radiating above the tower crown */}
+        <path d="M9 7 Q16 -1 23 7" />
+        <path d="M12 9 Q16 5 20 9" />
         {/* Tall steel lattice mast */}
         <path d="M16 4.2 8.1 28h15.8L16 4.2Z" />
         {/* Cross members */}
