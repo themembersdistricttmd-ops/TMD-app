@@ -15,27 +15,16 @@ function createCroppedImage(imageSrc: string, crop: Area, kind: Props["kind"]): 
     const image = new Image();
     image.onload = () => {
       try {
-        const outputWidth = kind === "cover" ? 1600 : 900;
-        const outputHeight = kind === "cover" ? 500 : 900;
+        const width = kind === "cover" ? 1600 : 900;
+        const height = kind === "cover" ? 500 : 900;
         const canvas = document.createElement("canvas");
-        canvas.width = outputWidth;
-        canvas.height = outputHeight;
+        canvas.width = width;
+        canvas.height = height;
         const context = canvas.getContext("2d");
         if (!context) throw new Error("Your browser couldn't prepare this image. Please try again.");
-
         context.imageSmoothingEnabled = true;
         context.imageSmoothingQuality = "high";
-        context.drawImage(
-          image,
-          crop.x,
-          crop.y,
-          crop.width,
-          crop.height,
-          0,
-          0,
-          outputWidth,
-          outputHeight
-        );
+        context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
         canvas.toBlob((blob) => {
           if (!blob) {
             reject(new Error("We couldn't finish cropping this image. Please try again."));
@@ -45,7 +34,7 @@ function createCroppedImage(imageSrc: string, crop: Area, kind: Props["kind"]): 
             type: "image/jpeg",
             lastModified: Date.now(),
           }));
-        }, "image/jpeg", 0.92);
+        }, "image/jpeg", 0.94);
       } catch (error) {
         reject(error instanceof Error ? error : new Error("We couldn't crop that image."));
       }
@@ -62,9 +51,9 @@ export default function TMDImageCropper({ file, kind, onCancel, onApply }: Props
   const [croppedArea, setCroppedArea] = useState<Area | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const isCover = kind === "cover";
 
   useEffect(() => () => URL.revokeObjectURL(imageUrl), [imageUrl]);
-
   const onCropComplete = useCallback((_area: Area, areaPixels: Area) => {
     setCroppedArea(areaPixels);
   }, []);
@@ -74,79 +63,74 @@ export default function TMDImageCropper({ file, kind, onCancel, onApply }: Props
     setBusy(true);
     setError("");
     try {
-      const croppedFile = await createCroppedImage(imageUrl, croppedArea, kind);
-      onApply(croppedFile);
+      onApply(await createCroppedImage(imageUrl, croppedArea, kind));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn't crop that image. Please try again.");
       setBusy(false);
     }
   }
 
-  const isCover = kind === "cover";
-
   return (
-    <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/90 backdrop-blur-md sm:items-center sm:p-5">
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tmd-crop-title"
-        className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#090909] shadow-[0_24px_90px_rgba(0,0,0,.75)] sm:rounded-[28px]"
-      >
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
+    <div className="fixed inset-0 z-[160] h-[100dvh] w-screen overflow-hidden bg-black">
+      <section role="dialog" aria-modal="true" aria-labelledby="tmd-crop-title"
+        className="flex h-full w-full flex-col bg-[#070707] text-white">
+        <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
           <div>
-            <p className="text-[9px] font-black tracking-[.28em] text-red-300">THE MEMBERS DISTRICT</p>
-            <h2 id="tmd-crop-title" className="mt-1 text-lg font-black text-white">
-              Position your {isCover ? "cover photo" : "profile photo"}
+            <p className="text-[9px] font-black tracking-[.3em] text-red-300">THE MEMBERS DISTRICT</p>
+            <h2 id="tmd-crop-title" className="mt-1 text-xl font-black tracking-tight">
+              {isCover ? "Edit cover photo" : "Edit profile photo"}
             </h2>
-            <p className="mt-1 text-xs text-zinc-400">Drag the photo to frame it. Pinch or zoom to get it right.</p>
+            <p className="mt-1 text-xs text-zinc-400">Move the photo with one finger. Pinch to zoom.</p>
           </div>
-          <button type="button" onClick={onCancel} disabled={busy} aria-label="Cancel cropping" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[.04] text-xl text-zinc-300 transition hover:bg-white/[.09] disabled:opacity-40">×</button>
+          <button type="button" onClick={onCancel} disabled={busy} aria-label="Cancel editing"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#151515] text-2xl text-white disabled:opacity-40">×</button>
         </header>
 
-        <div className="min-h-0 flex-1 px-3 py-4 sm:px-6">
-          <div className={isCover
-            ? "relative mx-auto h-[min(42vw,260px)] min-h-[150px] w-full overflow-hidden rounded-xl bg-[#171717]"
-            : "relative mx-auto h-[min(72vw,320px)] w-full max-w-[320px] overflow-hidden rounded-full bg-[#171717]"
-          }>
-            <Cropper
-              image={imageUrl}
-              crop={crop}
-              zoom={zoom}
-              minZoom={1}
-              maxZoom={4}
-              aspect={isCover ? 16 / 5 : 1}
-              objectFit="cover"
-              restrictPosition
-              showGrid={false}
-              zoomWithScroll={false}
-              cropShape={isCover ? "rect" : "round"}
-              onCropChange={setCrop}
-              onZoomChange={setZoom}
-              onCropComplete={onCropComplete}
-            />
+        <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-0 py-6">
+          <div className="w-full shrink-0 px-0">
+            <div className={isCover
+              ? "relative mx-auto h-auto aspect-[16/5] w-full overflow-hidden bg-[#171717] ring-1 ring-white/15"
+              : "relative mx-auto aspect-square w-[min(78vw,390px)] overflow-hidden rounded-full bg-[#171717] ring-1 ring-white/15"
+            }>
+              <Cropper
+                image={imageUrl}
+                crop={crop}
+                zoom={zoom}
+                minZoom={1}
+                maxZoom={5}
+                aspect={isCover ? 16 / 5 : 1}
+                objectFit="cover"
+                restrictPosition
+                showGrid={false}
+                zoomWithScroll={false}
+                cropShape={isCover ? "rect" : "round"}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={onCropComplete}
+                style={{
+                  containerStyle: { background: "#080808", touchAction: "none" },
+                  mediaStyle: { touchAction: "none" },
+                  cropAreaStyle: { border: isCover ? "1px solid rgba(255,255,255,.72)" : "2px solid rgba(255,255,255,.82)" },
+                }}
+              />
+            </div>
           </div>
-
-          <div className="mx-auto mt-5 flex max-w-md items-center gap-3">
-            <span className="text-[9px] font-black tracking-[.18em] text-zinc-500">ZOOM OUT</span>
-            <input
-              aria-label="Zoom photo"
-              type="range"
-              min={1}
-              max={4}
-              step={0.01}
-              value={zoom}
-              onChange={(event) => setZoom(Number(event.target.value))}
-              className="h-1.5 min-w-0 flex-1 cursor-pointer accent-red-500"
-            />
-            <span className="text-[9px] font-black tracking-[.18em] text-zinc-500">IN</span>
+          <div className="px-6 text-center">
+            <p className="text-sm font-semibold text-white">Make it yours.</p>
+            <p className="mt-1 text-xs leading-5 text-zinc-500">
+              {isCover ? "Your photo will fill the cover frame. Drag and pinch until it looks right." : "Drag and pinch to frame your profile picture."}
+            </p>
+            {error && <p role="alert" className="mt-3 text-xs text-red-300">{error}</p>}
           </div>
-          <p className="mt-3 text-center text-[11px] text-zinc-500">Only the area inside the frame will be saved.</p>
-          {error && <p role="alert" className="mt-3 text-center text-xs text-red-300">{error}</p>}
-        </div>
+        </main>
 
-        <footer className="flex shrink-0 gap-3 border-t border-white/10 bg-[#090909] px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6">
-          <button type="button" onClick={onCancel} disabled={busy} className="flex-1 rounded-full border border-white/15 px-5 py-3.5 text-xs font-bold text-zinc-200 transition hover:bg-white/[.06] disabled:opacity-40">Cancel</button>
-          <button type="button" onClick={applyCrop} disabled={busy || !croppedArea} className="flex-1 rounded-full bg-[#e53945] px-5 py-3.5 text-xs font-black text-white transition hover:bg-[#f04b56] disabled:opacity-50">{busy ? "Preparing photo…" : "Save crop"}</button>
+        <footer className="flex shrink-0 gap-3 border-t border-white/10 bg-[#080808] px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <button type="button" onClick={onCancel} disabled={busy}
+            className="flex-1 rounded-full border border-white/15 px-5 py-4 text-sm font-bold text-zinc-200 disabled:opacity-40">Cancel</button>
+          <button type="button" onClick={applyCrop} disabled={busy || !croppedArea}
+            className="flex-1 rounded-full bg-[#e53945] px-5 py-4 text-sm font-black text-white disabled:opacity-50">
+            {busy ? "Preparing photo…" : "Use Photo"}
+          </button>
         </footer>
       </section>
     </div>
