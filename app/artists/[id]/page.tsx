@@ -8,9 +8,8 @@ type Props = { params: Promise<{ id: string }> };
 export default async function ArtistProfilePage({ params }: Props) {
   const { id } = await params;
   const db = await createClient();
-  const [{ data: artist }, { data: content }, { data: { user } }] = await Promise.all([
+  const [{ data: artist }, { data: { user } }] = await Promise.all([
     db.from("artist_profiles").select("id,user_id,stage_name,bio,photo_url,cover_url,created_at").eq("id", id).eq("status", "active").maybeSingle(),
-    db.from("submissions").select("id,title,submission_type,file_url,created_at").eq("artist_id", id).eq("status", "approved").order("created_at", { ascending: false }),
     db.auth.getUser(),
   ]);
   if (!artist) notFound();
