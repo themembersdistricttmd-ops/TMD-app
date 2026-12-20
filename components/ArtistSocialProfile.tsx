@@ -122,5 +122,6 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
       {currentUserId!==artistUserId&&artistUserId&&<button onClick={toggleFollow} disabled={busy} className="mt-4 w-full rounded-full bg-red-400 px-5 py-3 text-xs font-black text-black disabled:opacity-50">{busy?"Saving…":following?"Following":"Follow artist"}</button>}
       <p className="mt-3 text-[10px] leading-5 text-zinc-600">Only approved artists can publish posts. District members can follow, like and comment.</p>
     </aside>
+    </div>
   </div>;
 }
