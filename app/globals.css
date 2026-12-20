@@ -429,3 +429,20 @@ main [class*="text-[#04101c"] {
   will-change: auto !important;
   isolation: isolate;
 }
+
+/* The cropper is portaled directly under body. Keep it fixed to the viewport, overriding body > * { position: relative; }. */
+body > [data-tmd-cropper-overlay="true"] {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  transform: none !important;
+  z-index: 2147483000 !important;
+}
