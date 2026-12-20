@@ -70,7 +70,7 @@ export default function Home() {
             <p className="mt-1 max-w-xl text-sm text-zinc-400">TMD is focused on discovery, belonging, and real opportunities—not an open promotion feed.</p>
           </div>
           <Link href="/apply" className="shrink-0 rounded-full border border-red-500/40 bg-black px-5 py-3 text-center text-xs font-black text-red-300 transition hover:border-red-400 hover:text-white">
-            Apply to join
+            Apply as a TMD artist
           </Link>
         </section>
       </div>
