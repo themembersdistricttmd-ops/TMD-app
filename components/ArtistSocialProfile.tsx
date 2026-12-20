@@ -4,11 +4,21 @@ import { createClient } from "@/lib/supabase/client";
 
 type Post = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
 type Comment = { id:string; body:string; created_at:string; display_name:string };
-type Props = { artistId:string; artistUserId:string|null; artistName:string; artistBio:string; avatarUrl:string|null; posts:Post[]; currentUserId:string|null; isOwnerArtist:boolean; followerCount:number; followingCount:number; postCount:number; initiallyFollowing:boolean };
+type HighlightItem = { id:string; media_url:string; media_type:"image"|"video"; sort_order:number; created_at:string };
+type Highlight = { id:string; title:string; cover_url:string|null; sort_order:number; items:HighlightItem[] };
+type Props = { artistId:string; artistUserId:string|null; artistName:string; artistBio:string; avatarUrl:string|null; posts:Post[]; currentUserId:string|null; isOwnerArtist:boolean; followerCount:number; followingCount:number; postCount:number; initiallyFollowing:boolean; highlights:Highlight[] };
 
-export default function ArtistSocialProfile({artistId,artistUserId,artistName,artistBio,avatarUrl,posts:initialPosts,currentUserId,isOwnerArtist,followerCount:initialFollowers,followingCount,postCount:initialPostCount,initiallyFollowing}:Props) {
+export default function ArtistSocialProfile({artistId,artistUserId,artistName,artistBio,avatarUrl,posts:initialPosts,currentUserId,isOwnerArtist,followerCount:initialFollowers,followingCount,postCount:initialPostCount,initiallyFollowing,highlights:initialHighlights}:Props) {
   const db=useMemo(()=>createClient(),[]);
   const [posts,setPosts]=useState(initialPosts);
+  const [highlights,setHighlights]=useState(initialHighlights);
+  const [showHighlightCreator,setShowHighlightCreator]=useState(false);
+  const [highlightTitle,setHighlightTitle]=useState("");
+  const [highlightFiles,setHighlightFiles]=useState<File[]>([]);
+  const [savingHighlight,setSavingHighlight]=useState(false);
+  const [activeHighlight,setActiveHighlight]=useState<Highlight|null>(null);
+  const [activeStoryIndex,setActiveStoryIndex]=useState(0);
+  const highlightFileRef=useRef<HTMLInputElement|null>(null);
   const [followers,setFollowers]=useState(initialFollowers);
   const [postCount,setPostCount]=useState(initialPostCount);
   const [following,setFollowing]=useState(initiallyFollowing);
@@ -21,6 +31,69 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [comments,setComments]=useState<Record<string,Comment[]>>({});
   const [commentDraft,setCommentDraft]=useState("");
   const fileRef=useRef<HTMLInputElement|null>(null);
+
+  async function createHighlight(){
+    if(!db||!currentUserId||!isOwnerArtist||savingHighlight)return;
+    const title=highlightTitle.trim();
+    if(!title||title.length>32){setNotice("Give your highlight a name (up to 32 characters).");return;}
+    if(!highlightFiles.length){setNotice("Choose at least one photo or video for this highlight.");return;}
+    if(highlightFiles.length>20){setNotice("A highlight can contain up to 20 story items.");return;}
+    setSavingHighlight(true);setNotice("");
+    let highlightId:string|null=null;
+    const uploaded:string[]=[];
+    try{
+      const {data:created,error:createError}=await db.from("artist_story_highlights").insert({artist_id:artistId,user_id:currentUserId,title,sort_order:highlights.length}).select("id,title,cover_url,sort_order").single();
+      if(createError)throw createError;
+      highlightId=created.id;
+      const items=[];
+      for(let index=0;index<highlightFiles.length;index++){
+        const item=highlightFiles[index];
+        const isVideo=item.type.startsWith("video/");
+        if(!item.type.startsWith("image/")&&!isVideo)throw new Error("Choose only photos or videos.");
+        if(item.size>100*1024*1024)throw new Error("Each highlight item must be 100 MB or smaller.");
+        const ext=item.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
+        const path=currentUserId+"/"+artistId+"/"+highlightId+"/"+crypto.randomUUID()+"."+ext;
+        const {error:uploadError}=await db.storage.from("tmd-artist-highlights").upload(path,item,{upsert:false,contentType:item.type});
+        if(uploadError)throw uploadError;
+        uploaded.push(path);
+        const mediaUrl=db.storage.from("tmd-artist-highlights").getPublicUrl(path).data.publicUrl;
+        items.push({highlight_id:highlightId,artist_id:artistId,user_id:currentUserId,media_url:mediaUrl,media_type:isVideo?"video":"image",storage_path:path,sort_order:index});
+      }
+      const {data:savedItems,error:itemError}=await db.from("artist_story_highlight_items").insert(items).select("id,media_url,media_type,sort_order,created_at");
+      if(itemError)throw itemError;
+      const coverUrl=items[0].media_url;
+      const {error:updateError}=await db.from("artist_story_highlights").update({cover_url:coverUrl}).eq("id",highlightId);
+      if(updateError)throw updateError;
+      const saved:Highlight={...created,cover_url:coverUrl,items:savedItems||[]};
+      setHighlights(current=>[...current,saved]);
+      setHighlightTitle("");setHighlightFiles([]);setShowHighlightCreator(false);
+      if(highlightFileRef.current)highlightFileRef.current.value="";
+      setNotice("Highlight added to your profile.");
+    }catch(e){
+      if(uploaded.length)await db.storage.from("tmd-artist-highlights").remove(uploaded);
+      if(highlightId)await db.from("artist_story_highlights").delete().eq("id",highlightId);
+      setNotice(e instanceof Error?e.message:"Your highlight couldn't be saved. Please try again.");
+    }finally{setSavingHighlight(false);}
+  }
+
+  async function deleteHighlight(highlight:Highlight){
+    if(!db||!currentUserId||!isOwnerArtist)return;
+    if(!window.confirm("Delete this highlight and all of its stories?"))return;
+    const paths=highlight.items.map(item=>item.id);
+    const {data:rows}=await db.from("artist_story_highlight_items").select("storage_path").eq("highlight_id",highlight.id);
+    const {error}=await db.from("artist_story_highlights").delete().eq("id",highlight.id);
+    if(error){setNotice("That highlight couldn't be deleted.");return;}
+    const storagePaths=(rows||[]).map(row=>row.storage_path);
+    if(storagePaths.length)await db.storage.from("tmd-artist-highlights").remove(storagePaths);
+    setHighlights(current=>current.filter(item=>item.id!==highlight.id));
+    setActiveHighlight(null);setNotice("Highlight deleted.");
+  }
+
+  function openHighlight(highlight:Highlight){setActiveHighlight(highlight);setActiveStoryIndex(0);}
+  function moveStory(direction:number){
+    if(!activeHighlight)return;
+    setActiveStoryIndex(index=>Math.min(activeHighlight.items.length-1,Math.max(0,index+direction)));
+  }
 
   async function toggleFollow(){
     if(!db||busy||!artistUserId)return;
@@ -132,9 +205,41 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><label className="cursor-pointer rounded-lg border border-white/15 px-4 py-2 text-xs text-zinc-200">＋ Add photo/video<input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-lg bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
       </section>}
 
-      <div className="mt-8 flex items-center justify-center gap-12 border-y border-white/10 py-4 text-[10px] font-black tracking-[.24em] text-zinc-300">
-        <span className="border-b-2 border-red-300 py-4 -my-4 text-white">▦ POSTS</span>
-      </div>
+      <section className="mt-7 border-b border-white/10 pb-7">
+        <div className="flex items-start gap-5 overflow-x-auto pb-2">
+          {isOwnerArtist&&<button type="button" onClick={()=>setShowHighlightCreator(true)} className="flex w-[76px] shrink-0 flex-col items-center gap-2 text-[11px] text-zinc-300">
+            <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full border border-white/30 bg-[#111] text-3xl font-light text-white">+</span>
+            <span>New</span>
+          </button>}
+          {highlights.map(highlight=><button type="button" key={highlight.id} onClick={()=>openHighlight(highlight)} className="flex w-[76px] shrink-0 flex-col items-center gap-2 text-[11px] text-zinc-300">
+            <span className="h-[68px] w-[68px] overflow-hidden rounded-full border-2 border-red-300/80 p-[3px]"><span className="block h-full w-full overflow-hidden rounded-full bg-[#171717]">{highlight.cover_url?<img src={highlight.cover_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-xl">✦</span>}</span></span>
+            <span className="max-w-full truncate">{highlight.title}</span>
+          </button>)}
+        </div>
+      </section>
+
+      {showHighlightCreator&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center">
+        <section role="dialog" aria-modal="true" aria-labelledby="highlight-create-title" className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#111] p-5 shadow-2xl">
+          <div className="flex items-center justify-between"><h2 id="highlight-create-title" className="text-lg font-bold">New highlight</h2><button type="button" onClick={()=>setShowHighlightCreator(false)} className="text-xl text-zinc-400" aria-label="Close">×</button></div>
+          <label className="mt-5 block text-xs font-semibold text-zinc-400">Name</label>
+          <input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Behind the scenes" className="mt-2 w-full rounded-lg border border-white/10 bg-black px-3 py-3 text-sm outline-none focus:border-red-300/50"/>
+          <label className="mt-4 block text-xs font-semibold text-zinc-400">Add photos or videos (up to 20)</label>
+          <input ref={highlightFileRef} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple onChange={e=>setHighlightFiles(Array.from(e.target.files||[]))} className="mt-2 block w-full text-xs text-zinc-400 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-xs file:text-white"/>
+          {highlightFiles.length>0&&<p className="mt-2 text-xs text-zinc-500">{highlightFiles.length} item(s) selected</p>}
+          <div className="mt-6 flex justify-end gap-3"><button type="button" onClick={()=>setShowHighlightCreator(false)} className="rounded-full px-4 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={createHighlight} disabled={savingHighlight||!highlightTitle.trim()||!highlightFiles.length} className="rounded-full bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{savingHighlight?"Saving…":"Add highlight"}</button></div>
+        </section>
+      </div>}
+
+      {activeHighlight&&activeHighlight.items.length>0&&<div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 p-3 sm:p-6">
+        <section className="relative flex h-[min(82vh,760px)] w-full max-w-md flex-col overflow-hidden rounded-xl bg-[#101010]">
+          <div className="absolute left-0 right-0 top-0 z-20 flex gap-1 p-3">{activeHighlight.items.map((item,index)=><span key={item.id} className="h-[2px] flex-1 rounded-full bg-white/30"><span className={"block h-full rounded-full "+(index<=activeStoryIndex?"bg-white":"bg-transparent")}/></span>)}</div>
+          <div className="absolute left-0 right-0 top-5 z-20 flex items-center justify-between p-4 pt-3"><div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black text-xs font-bold">{artistName.slice(0,1)}</span><strong className="text-sm drop-shadow">{activeHighlight.title}</strong></div><div className="flex items-center gap-4"><span className="text-[10px] text-white/70">{activeStoryIndex+1}/{activeHighlight.items.length}</span>{isOwnerArtist&&<button type="button" onClick={()=>deleteHighlight(activeHighlight)} className="text-xs text-white/80">Delete</button>}<button type="button" onClick={()=>setActiveHighlight(null)} className="text-2xl leading-none" aria-label="Close story">×</button></div></div>
+          <div className="relative flex min-h-0 flex-1 items-center justify-center">{activeHighlight.items[activeStoryIndex].media_type==="video"?<video key={activeHighlight.items[activeStoryIndex].id} src={activeHighlight.items[activeStoryIndex].media_url} controls autoPlay playsInline className="h-full w-full object-contain"/>:<img src={activeHighlight.items[activeStoryIndex].media_url} alt={activeHighlight.title} className="h-full w-full object-contain"/>}
+            <button type="button" onClick={()=>moveStory(-1)} disabled={activeStoryIndex===0} className="absolute inset-y-16 left-0 w-1/3 disabled:cursor-default" aria-label="Previous story"/>
+            <button type="button" onClick={()=>activeStoryIndex===activeHighlight.items.length-1?setActiveHighlight(null):moveStory(1)} className="absolute inset-y-16 right-0 w-1/3" aria-label="Next story"/>
+          </div>
+        </section>
+      </div>}
 
       {posts.length===0
         ? <div className="px-6 py-16 text-center"><p className="font-bold">No posts yet</p><p className="mt-2 text-sm text-zinc-500">When {artistName} shares a moment, it will appear here.</p></div>
