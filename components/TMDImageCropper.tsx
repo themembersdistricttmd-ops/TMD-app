@@ -8,7 +8,7 @@ type Props = {
   file: File;
   kind: "cover" | "avatar";
   onCancel: () => void;
-  onApply: (file: File) => void;
+  onApply: (file: File) => void | Promise<void>;
 };
 
 function createCroppedImage(imageSrc: string, crop: Area, kind: Props["kind"]): Promise<File> {
@@ -72,7 +72,7 @@ export default function TMDImageCropper({ file, kind, onCancel, onApply }: Props
     setError("");
     try {
       const croppedFile = await createCroppedImage(imageUrl, croppedArea, kind);
-      onApply(croppedFile);
+      await onApply(croppedFile);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn't crop that image. Please try again.");
       setBusy(false);
