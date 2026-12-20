@@ -1,7 +1,8 @@
 "use client";
 
 import Cropper, { type Area } from "react-easy-crop";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { useCallback, useEffect, useState } from "react";
 
 type Props = {
   file: File;
@@ -36,7 +37,7 @@ function createCroppedImage(imageSrc: string, crop: Area, kind: Props["kind"]): 
           }));
         }, "image/jpeg", 0.94);
       } catch (error) {
-        reject(error instanceof Error ? error : new Error("We couldn't crop that image."));
+        reject(error instanceof Error ? error : new Error("We couldn't crop this image."));
       }
     };
     image.onerror = () => reject(new Error("This image couldn't be opened. Try another photo."));
@@ -45,7 +46,8 @@ function createCroppedImage(imageSrc: string, crop: Area, kind: Props["kind"]): 
 }
 
 export default function TMDImageCropper({ file, kind, onCancel, onApply }: Props) {
-  const imageUrl = useMemo(() => URL.createObjectURL(file), [file]);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedArea, setCroppedArea] = useState<Area | null>(null);
@@ -53,29 +55,38 @@ export default function TMDImageCropper({ file, kind, onCancel, onApply }: Props
   const [error, setError] = useState("");
   const isCover = kind === "cover";
 
-  useEffect(() => () => URL.revokeObjectURL(imageUrl), [imageUrl]);
+  useEffect(() => {
+    setMounted(true);
+    const url = URL.createObjectURL(file);
+    setImageUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
   const onCropComplete = useCallback((_area: Area, areaPixels: Area) => {
     setCroppedArea(areaPixels);
   }, []);
 
-  async function applyCrop() {
-    if (!croppedArea || busy) return;
+  async function saveCrop() {
+    if (!imageUrl || !croppedArea || busy) return;
     setBusy(true);
     setError("");
     try {
-      onApply(await createCroppedImage(imageUrl, croppedArea, kind));
+      const croppedFile = await createCroppedImage(imageUrl, croppedArea, kind);
+      onApply(croppedFile);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn't crop that image. Please try again.");
       setBusy(false);
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-[160] h-[100dvh] w-screen overflow-hidden bg-black">
+  if (!mounted || !imageUrl) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[2147483000] h-[100dvh] w-screen overflow-hidden overscroll-none bg-black">
       <section role="dialog" aria-modal="true" aria-labelledby="tmd-crop-title"
         className="flex h-full w-full flex-col bg-[#070707] text-white">
         <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
-          <div>
+          <div className="min-w-0">
             <p className="text-[9px] font-black tracking-[.3em] text-red-300">THE MEMBERS DISTRICT</p>
             <h2 id="tmd-crop-title" className="mt-1 text-xl font-black tracking-tight">
               {isCover ? "Edit cover photo" : "Edit profile photo"}
@@ -86,10 +97,10 @@ export default function TMDImageCropper({ file, kind, onCancel, onApply }: Props
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#151515] text-2xl text-white disabled:opacity-40">×</button>
         </header>
 
-        <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-0 py-6">
+        <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-0 py-6">
           <div className="w-full shrink-0 px-0">
             <div className={isCover
-              ? "relative mx-auto h-auto aspect-[16/5] w-full overflow-hidden bg-[#171717] ring-1 ring-white/15"
+              ? "relative mx-auto aspect-[16/5] w-full overflow-hidden bg-[#171717] ring-1 ring-white/15"
               : "relative mx-auto aspect-square w-[min(78vw,390px)] overflow-hidden rounded-full bg-[#171717] ring-1 ring-white/15"
             }>
               <Cropper
@@ -124,15 +135,16 @@ export default function TMDImageCropper({ file, kind, onCancel, onApply }: Props
           </div>
         </main>
 
-        <footer className="flex shrink-0 gap-3 border-t border-white/10 bg-[#080808] px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <footer className="flex shrink-0 gap-3 border-t border-white/10 bg-[#080808] px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <button type="button" onClick={onCancel} disabled={busy}
-            className="flex-1 rounded-full border border-white/15 px-5 py-4 text-sm font-bold text-zinc-200 disabled:opacity-40">Cancel</button>
-          <button type="button" onClick={applyCrop} disabled={busy || !croppedArea}
-            className="flex-1 rounded-full bg-[#e53945] px-5 py-4 text-sm font-black text-white disabled:opacity-50">
-            {busy ? "Preparing photo…" : "Use Photo"}
+            className="min-h-14 flex-1 rounded-full border border-white/15 px-5 py-4 text-sm font-bold text-zinc-200 disabled:opacity-40">Cancel</button>
+          <button type="button" onClick={saveCrop} disabled={busy || !croppedArea}
+            className="min-h-14 flex-1 rounded-full bg-[#e53945] px-5 py-4 text-sm font-black text-white disabled:opacity-50">
+            {busy ? "Saving crop…" : "Save Crop"}
           </button>
         </footer>
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }
