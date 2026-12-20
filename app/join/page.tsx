@@ -112,6 +112,13 @@ export default function JoinPage() {
     "Tell us what parts of the District interest you.",
     "A few important things before you join."
   ];
+  const stepPrompts = [
+    "Enter a display name and username, then tap Continue below.",
+    "Complete your date of birth, email and password details, then tap Continue.",
+    "Select at least one interest, then tap Continue.",
+    "Review and check all three commitments, then tap Create my TMD account."
+  ];
+  const nextLabels = ["Continue to account details", "Continue to your interests", "Continue to community commitments"];
 
   return <main className={"tmd-app-shell tmd-join-page min-h-screen px-4 pb-28 pt-8 text-white sm:pt-12 " + (compact ? "is-compact" : "")}>
     <div className="mx-auto max-w-xl">
@@ -163,14 +170,14 @@ export default function JoinPage() {
           </div>}
         </div>
 
-        <form onSubmit={submit} className="px-6 py-7 sm:px-9">
+        <form id="tmd-signup-form" onSubmit={submit} className="px-6 py-7 pb-28 sm:px-9">
           {mode === "login" ? <div className="space-y-5">
             <div><h2 className="text-xl font-bold">Sign in to your account</h2><p className="mt-1 text-xs text-slate-500">Use the email and password you registered with.</p></div>
             <label className={labelClass}>Email address<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
             <label className={labelClass}>Password<input className={inputClass} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/></label>
             <button disabled={busy} className="w-full rounded-2xl bg-gradient-to-r from-red-300 to-red-500 px-5 py-4 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(220, 38, 38,.22)] disabled:opacity-50">{busy ? "Signing in…" : "Enter the District"}</button>
           </div> : <div>
-            <div className="mb-6"><p className="text-[10px] font-black tracking-[.22em] text-red-300">STEP {step + 1}</p><h2 className="mt-2 text-2xl font-black">{titles[step]}</h2><p className="mt-1 text-sm text-slate-400">{descriptions[step]}</p></div>
+            <div className="mb-6"><p className="text-[10px] font-black tracking-[.22em] text-red-300">STEP {step + 1}</p><h2 className="mt-2 text-2xl font-black">{titles[step]}</h2><p className="mt-1 text-sm text-slate-400">{descriptions[step]}</p><p className="mt-4 rounded-xl border border-red-300/20 bg-red-400/[.07] px-3 py-3 text-xs font-semibold leading-5 text-red-100">{stepPrompts[step]}</p></div>
             {step === 0 && <div className="space-y-5">
               <label className={labelClass}>Display name<input className={inputClass} value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} autoComplete="name" placeholder="What should we call you?"/></label>
               <label className={labelClass}>Your username<div className="relative"><span className="absolute left-4 top-[26px] text-red-300">@</span><input className={inputClass + " pl-9"} value={username} onChange={e=>setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g,"").slice(0,24))} minLength={3} maxLength={24} autoComplete="username" placeholder="yourname"/></div><span className="mt-2 block text-[11px] font-normal text-slate-500">3–24 characters. Letters, numbers and underscores. Your username is your District identity.</span></label>
@@ -195,15 +202,16 @@ export default function JoinPage() {
               <label className="flex items-start gap-3 text-xs leading-5 text-slate-300"><input className="mt-1 accent-red-400" type="checkbox" checked={acceptedGuidelines} onChange={e=>setAcceptedGuidelines(e.target.checked)}/><span>I agree to follow the <Link className="text-red-300 underline" href="/community-guidelines" target="_blank">Community Guidelines</Link>.</span></label>
               <p className="rounded-xl border border-red-300/15 bg-red-400/[.05] p-3 text-[11px] leading-5 text-slate-400">After registration, confirm your email to activate your membership. Members can discover and interact with TMD content; publishing is reserved for TMD and its authorized artists.</p>
             </div>}
-            <div className="mt-8 flex gap-3">
-              {step > 0 && <button type="button" onClick={()=>{resetMessages();setStep(s=>s-1);}} className="rounded-2xl border border-white/10 px-5 py-3.5 text-sm font-bold text-slate-300">Back</button>}
-              {step < 3 ? <button type="button" onClick={nextStep} className="flex-1 rounded-2xl bg-gradient-to-r from-red-300 to-red-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(220, 38, 38,.22)]">Continue <span aria-hidden="true">→</span></button> : <button type="submit" disabled={busy || !acceptedTerms || !acceptedPrivacy || !acceptedGuidelines} className="flex-1 rounded-2xl bg-gradient-to-r from-red-300 to-red-500 px-5 py-3.5 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(220, 38, 38,.22)] disabled:opacity-40">{busy ? "Creating your account…" : "Create my TMD account"}</button>}
-            </div>
+            <div className="mt-8 text-center text-[11px] text-slate-500">Use the red action bar at the bottom of your screen to move between steps.</div>
           </div>}
           {error && <p role="alert" className="mt-5 rounded-2xl border border-red-400/20 bg-red-400/10 p-3 text-xs leading-5 text-red-200">{error}</p>}
           {notice && <p role="status" className="mt-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs leading-5 text-emerald-200">{notice}</p>}
         </form>
       </div>
+      {mode === "signup" && <div className="fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-[120] mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-red-300/25 bg-[#090909]/95 p-3 shadow-[0_12px_40px_rgba(0,0,0,.8)] backdrop-blur-xl">
+        {step > 0 && <button type="button" onClick={()=>{resetMessages();setStep(s=>s-1);}} className="min-h-12 rounded-xl border border-white/15 px-4 text-sm font-bold text-slate-200">Back</button>}
+        {step < 3 ? <button type="button" onClick={nextStep} className="min-h-12 flex-1 rounded-xl bg-[#e53945] px-4 text-sm font-black text-white shadow-[0_0_22px_rgba(229,57,69,.25)]">{nextLabels[step]} <span aria-hidden="true">→</span></button> : <button type="submit" form="tmd-signup-form" disabled={busy || !acceptedTerms || !acceptedPrivacy || !acceptedGuidelines} className="min-h-12 flex-1 rounded-xl bg-[#e53945] px-4 text-sm font-black text-white disabled:opacity-40">{busy ? "Creating your account…" : "Create my TMD account"}</button>}
+      </div>}
       <p className="mx-auto mt-5 max-w-md text-center text-[10px] leading-5 text-slate-600">TMD — The Members District · Private beta · Membership is limited to adults 18 and older.</p>
     </div>
   </main>;
