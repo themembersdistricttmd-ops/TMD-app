@@ -50,7 +50,7 @@ export default function ExploreDistrictPage() {
           return;
         }
         const results = await Promise.all([
-          db.from("artist_profiles").select("id,user_id,stage_name,bio,photo_url").eq("status", "active").order("created_at", { ascending: false }),
+          db.from("artist_profiles").select("id,user_id,stage_name,bio,photo_url,cover_url").eq("status", "active").order("created_at", { ascending: false }),
           db.from("events").select("id,title,description,location,event_date").eq("status", "published").order("event_date", { ascending: true }),
           db.from("announcements").select("id,title,body,created_at").eq("published", true).order("created_at", { ascending: false }),
           db.from("submissions").select("id,artist_id,title,submission_type,file_url,created_at").eq("status", "approved").order("created_at", { ascending: false }),
@@ -61,11 +61,11 @@ export default function ExploreDistrictPage() {
         if (results[0].error) throw results[0].error;
         const dbArtists = (results[0].data || []) as Artist[];
         const artistUserIds = [...new Set(dbArtists.map(artist => artist.user_id).filter((id): id is string => Boolean(id)))];
-        let memberProfiles: { user_id: string; avatar_url: string | null; cover_url: string | null }[] = [];
+        let memberProfiles: { user_id: string; avatar_url: string | null; cover_url: string | null; username?: string | null }[] = [];
         if (artistUserIds.length) {
           const { data: profileImages, error: profileImagesError } = await db
             .from("member_profiles")
-            .select("user_id,avatar_url,cover_url")
+            .select("user_id,username,avatar_url,cover_url")
             .in("user_id", artistUserIds);
           if (!profileImagesError) memberProfiles = profileImages || [];
         }
@@ -73,10 +73,28 @@ export default function ExploreDistrictPage() {
         const artistsWithImages = dbArtists.map(artist => ({
           ...artist,
           avatar_url: profileImagesByUser.get(artist.user_id || "")?.avatar_url || artist.photo_url || null,
-          cover_url: profileImagesByUser.get(artist.user_id || "")?.cover_url || null,
+          cover_url: profileImagesByUser.get(artist.user_id || "")?.cover_url || artist.cover_url || null,
         }));
         const hasWayne35 = artistsWithImages.some((artist: Artist) => artist.stage_name.trim().toLowerCase() === "wayne35");
-        setArtists(hasWayne35 ? artistsWithImages : [{ id: "wayne35-featured", stage_name: "Wayne35", bio: "First official artist on The Members District. Kansas City roots, Long Beach connection.", photo_url: null, avatar_url: null, cover_url: null }, ...artistsWithImages]);
+        let wayneProfile: { user_id: string; avatar_url: string | null; cover_url: string | null } | null = null;
+        if (!hasWayne35) {
+          const { data: profile } = await db
+            .from("member_profiles")
+            .select("user_id,avatar_url,cover_url")
+            .eq("username", "wayne35__")
+            .maybeSingle();
+          wayneProfile = profile;
+        }
+        const featuredWayne: Artist = {
+          id: "wayne35-featured",
+          stage_name: "Wayne35",
+          bio: "First official artist on The Members District. Kansas City roots, Long Beach connection.",
+          photo_url: null,
+          user_id: wayneProfile?.user_id || null,
+          avatar_url: wayneProfile?.avatar_url || null,
+          cover_url: wayneProfile?.cover_url || null,
+        };
+        setArtists(hasWayne35 ? artistsWithImages : [featuredWayne, ...artistsWithImages]);
         setEvents(results[1].data || []);
         setAnnouncements(results[2].data || []);
         setSubmissions(results[3].data || []);
