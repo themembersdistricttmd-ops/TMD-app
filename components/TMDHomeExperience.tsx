@@ -24,13 +24,6 @@ type Release = {
   created_at: string;
 };
 
-const shortcuts = [
-  { label: "Music", detail: "Listen to the District", href: "/wayne35", icon: "♫" },
-  { label: "Artists", detail: "Meet the roster", href: "/explore", icon: "✳" },
-  { label: "Series", detail: "Watch TMD originals", href: "/series", icon: "▶" },
-  { label: "Events", detail: "Find your next link-up", href: "/district", icon: "✦" },
-];
-
 export default function TMDHomeExperience() {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [releases, setReleases] = useState<Release[]>([]);
@@ -132,8 +125,8 @@ export default function TMDHomeExperience() {
   const hasPersonalHomeArtist = Boolean(homeArtistId && featuredArtist?.id === homeArtistId);
 
   return (
-    <main className="tmd-app-shell min-h-screen bg-black px-4 pb-32 pt-5 text-white sm:px-6">
-      <div className="mx-auto max-w-6xl">
+    <main className="tmd-app-shell min-h-screen w-full min-w-0 overflow-x-clip bg-black px-4 pb-32 pt-5 text-white sm:px-6">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
         <div className="flex justify-end pb-3"><NotificationSignal /></div>
         <section className="relative isolate min-h-[440px] overflow-hidden rounded-[30px] border border-white/10 bg-[#090909] sm:min-h-[500px]">
           {featuredArtist?.cover_url ? (
@@ -148,7 +141,7 @@ export default function TMDHomeExperience() {
               <div className="inline-flex items-center gap-2 rounded-full border border-red-500/35 bg-black/55 px-3 py-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
                 <span className="text-[9px] font-black tracking-[.28em] text-red-200">
-                  {hasPersonalHomeArtist ? "YOUR HOME ARTIST" : "TMD HOME ARTIST SPOTLIGHT"}
+                  {hasPersonalHomeArtist ? "YOUR HOME ARTIST" : "HOME ARTIST"}
                 </span>
               </div>
               <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -187,35 +180,6 @@ export default function TMDHomeExperience() {
               <img src={featuredArtist.avatar_url} alt={featuredArtist.stage_name + " profile"} className="h-full w-full object-cover" />
             </div>
           )}
-        </section>
-
-        <section className="mt-9">
-          <div className="mb-5 flex items-end justify-between gap-3">
-            <div>
-              <p className="text-[9px] font-black tracking-[.32em] text-red-400">FIND YOUR WAY AROUND</p>
-              <h2 className="mt-2 text-2xl font-black sm:text-3xl">The District Dashboard</h2>
-            </div>
-            <span className="hidden text-[10px] tracking-[.18em] text-zinc-500 sm:block">YOUR DISTRICT · YOUR CULTURE</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {shortcuts.map((item, index) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="group relative flex min-h-[142px] flex-col justify-between overflow-hidden rounded-[22px] border border-white/10 bg-[#0b0b0b] p-4 transition hover:border-red-500/45 hover:bg-[#101010] sm:min-h-[166px] sm:p-5"
-              >
-                <span className="absolute -right-5 -top-7 text-7xl font-black text-white/[.035] transition group-hover:text-red-500/[.09]">{item.icon}</span>
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl text-red-400">{item.icon}</span>
-                  <span className="text-[9px] font-bold tracking-[.2em] text-zinc-600">0{index + 1}</span>
-                </div>
-                <div className="relative">
-                  <h3 className="text-lg font-black sm:text-xl">{item.label}</h3>
-                  <p className="mt-1 text-[11px] text-zinc-500">{item.detail}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
         </section>
 
         <section id="recently-added" className="mt-10 scroll-mt-24">
