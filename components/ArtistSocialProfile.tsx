@@ -49,7 +49,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
       for(let index=0;index<highlightFiles.length;index++){
         const item=highlightFiles[index];
         const isVideo=item.type.startsWith("video/");
-        if(!item.type.startsWith("image/")&&!isVideo)throw new Error("Choose only photos or videos.");
+        if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/quicktime","video/webm"].includes(item.type))throw new Error("Use JPG, PNG, WebP, GIF, MP4, MOV, or WebM files.");
         if(item.size>100*1024*1024)throw new Error("Each highlight item must be 100 MB or smaller.");
         const ext=item.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
         const path=currentUserId+"/"+artistId+"/"+highlightId+"/"+crypto.randomUUID()+"."+ext;
@@ -224,7 +224,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
           <label className="mt-5 block text-xs font-semibold text-zinc-400">Name</label>
           <input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Behind the scenes" className="mt-2 w-full rounded-lg border border-white/10 bg-black px-3 py-3 text-sm outline-none focus:border-red-300/50"/>
           <label className="mt-4 block text-xs font-semibold text-zinc-400">Add photos or videos (up to 20)</label>
-          <input ref={highlightFileRef} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple onChange={e=>setHighlightFiles(Array.from(e.target.files||[]))} className="mt-2 block w-full text-xs text-zinc-400 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-xs file:text-white"/>
+          <input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>setHighlightFiles(Array.from(e.target.files||[]))} className="mt-2 block w-full text-xs text-zinc-400 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-xs file:text-white"/>
           {highlightFiles.length>0&&<p className="mt-2 text-xs text-zinc-500">{highlightFiles.length} item(s) selected</p>}
           <div className="mt-6 flex justify-end gap-3"><button type="button" onClick={()=>setShowHighlightCreator(false)} className="rounded-full px-4 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={createHighlight} disabled={savingHighlight||!highlightTitle.trim()||!highlightFiles.length} className="rounded-full bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{savingHighlight?"Saving…":"Add highlight"}</button></div>
         </section>
