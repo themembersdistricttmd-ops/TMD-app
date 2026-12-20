@@ -68,7 +68,7 @@ export default function MemberConnectionsPage() {
         .select("user_id,username,display_name,avatar_url")
         .in("user_id", ids);
       if (membersError) throw membersError;
-      const byId = new Map((profiles || []).map((member: Member) => [member.user_id, member]));
+      const byId = new Map<string, Member>((profiles || []).map((member: Member) => [member.user_id, member] as const));
       setMembers(ids.map((id: string) => byId.get(id)).filter(Boolean) as Member[]);
     } catch (error) {
       console.error("TMD connections page failed:", error);
