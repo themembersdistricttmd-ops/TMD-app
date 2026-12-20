@@ -3,6 +3,7 @@ import { requireTmdAdmin } from "@/lib/supabase/require-admin";
 import { createClient } from "@/lib/supabase/server";
 
 const operations = [
+  { eyebrow: "MEMBERS", title: "Member Accounts", detail: "Track registrations, membership status and growth.", href: "/admin/members", tag: "00" },
   { eyebrow: "TALENT", title: "Artist Applications", detail: "Review and approve incoming artists.", href: "/admin/applications", tag: "01" },
   { eyebrow: "ROSTER", title: "Artist Roster", detail: "Manage the TMD-approved lineup.", href: "/admin/artists", tag: "02" },
   { eyebrow: "MUSIC", title: "Music & Video", detail: "Review artist submissions and releases.", href: "/admin/submissions", tag: "03" },
@@ -31,7 +32,7 @@ export default async function AdminDashboard() {
 
   const [
     pageViews, events, artists, pendingApplications, pendingSubmissions,
-    episodes, publishedEvents, vipMembers, announcements,
+    episodes, publishedEvents, vipMembers, announcements, memberAnalytics,
   ] = await Promise.all([
     db.from("analytics_events").select("id", { count: "exact", head: true }).eq("event_type", "page_view").gte("created_at", since),
     db.from("analytics_events").select("session_id,user_id,path,event_type,created_at").gte("created_at", since).limit(10000),
@@ -42,8 +43,10 @@ export default async function AdminDashboard() {
     db.from("events").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("vip_members").select("id", { count: "exact", head: true }).eq("status", "active"),
     db.from("announcements").select("id", { count: "exact", head: true }).eq("published", true),
+    db.rpc("tmd_admin_member_analytics"),
   ]);
 
+  const memberReport = (memberAnalytics.data ?? {}) as { total_accounts?: number; active_accounts?: number; free_members?: number; active_vip_members?: number; joined_today?: number; joined_this_week?: number; joined_this_month?: number; daily_signups?: { day: string; count: number }[] };
   const eventRows = events.data ?? [];
   const sessions = new Set(eventRows.map((row) => row.session_id));
   const signedInVisitors = new Set(eventRows.map((row) => row.user_id).filter(Boolean));
@@ -52,7 +55,7 @@ export default async function AdminDashboard() {
     if (row.event_type === "page_view") paths.set(row.path, (paths.get(row.path) ?? 0) + 1);
   }
   const topPages = [...paths.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const dataErrors = [pageViews, events, artists, pendingApplications, pendingSubmissions, episodes, publishedEvents, vipMembers, announcements].filter((item) => item.error);
+  const dataErrors = [pageViews, events, artists, pendingApplications, pendingSubmissions, episodes, publishedEvents, vipMembers, announcements, memberAnalytics].filter((item) => item.error);
   const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString("en-US");
 
   return (
@@ -77,6 +80,27 @@ export default async function AdminDashboard() {
           <Metric label="SIGNED-IN VISITORS" value={fmt(signedInVisitors.size)} note="Distinct signed-in accounts" icon="✳"/>
           <Metric label="ACTIVE ARTISTS" value={fmt(artists.count)} note="Approved active artist profiles" icon="▶"/>
         </div></section>
+
+        <section className="mb-7">
+          <PanelTitle eyebrow="DISTRICT MEMBERSHIP" title="Member growth" aside="LIVE ACCOUNT DATA · LAST 30 DAYS" />
+          <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <Metric label="TOTAL ACCOUNTS" value={fmt(memberReport.total_accounts)} note="All registered accounts" icon="◉" />
+            <Metric label="ACTIVE FREE MEMBERS" value={fmt(memberReport.free_members)} note="Accounts without active VIP access" icon="＋" />
+            <Metric label="ACTIVE VIP MEMBERS" value={fmt(memberReport.active_vip_members)} note="Active VIP access records matched to accounts" icon="✦" />
+            <Metric label="NEW THIS MONTH" value={fmt(memberReport.joined_this_month)} note={`${fmt(memberReport.joined_today)} today · ${fmt(memberReport.joined_this_week)} this week`} icon="↗" />
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[9px] font-extrabold tracking-[.17em] text-red-300">REGISTRATION TREND</p><h3 className="mt-1 text-sm font-extrabold text-white">New accounts · 30 days</h3></div><Link href="/admin/members" className="text-xs font-bold text-red-300 hover:text-white">View all member accounts →</Link></div>
+            <div className="flex h-36 items-end gap-1">
+              {(memberReport.daily_signups ?? []).map((day) => {
+                const max = Math.max(1, ...(memberReport.daily_signups ?? []).map((item) => item.count));
+                const height = day.count ? Math.max(5, day.count / max * 100) : 2;
+                return <div key={day.day} title={`${day.day}: ${day.count} new members`} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1"><div className="w-full rounded-t-sm bg-red-500/80" style={{ height: `${height}%` }} /><span className="text-[7px] text-zinc-600">{new Date(day.day + "T12:00:00").getDate() % 5 === 0 ? new Date(day.day + "T12:00:00").getDate() : ""}</span></div>;
+              })}
+            </div>
+            <p className="mt-2 text-[9px] text-zinc-600">Bars show registrations per day. The report refreshes whenever the CEO Desk is opened.</p>
+          </div>
+        </section>
 
         <section className="mb-7 grid gap-4 xl:grid-cols-[1.55fr_1fr]">
           <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6"><PanelTitle eyebrow="AUDIENCE INTELLIGENCE" title="Most visited destinations" aside="LAST 30 DAYS"/>
