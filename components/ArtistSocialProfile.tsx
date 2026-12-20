@@ -134,11 +134,10 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
       <div className="mt-8 flex items-center justify-center gap-12 border-y border-white/10 py-4 text-[10px] font-black tracking-[.24em] text-zinc-300">
         <span className="border-b-2 border-red-300 py-4 -my-4 text-white">▦ POSTS</span>
-        <span className="text-zinc-500">THE ARTIST</span>
       </div>
 
       {posts.length===0
-        ? <div className="px-6 py-16 text-center"><p className="font-bold">No posts yet</p><p className="mt-2 text-sm text-zinc-500">When ${artistName} shares a moment, it will appear here.</p></div>
+        ? <div className="px-6 py-16 text-center"><p className="font-bold">No posts yet</p><p className="mt-2 text-sm text-zinc-500">When {artistName} shares a moment, it will appear here.</p></div>
         : <div className="mt-1 grid grid-cols-3 gap-1 sm:gap-3">{posts.map(post=><article key={post.id} className="group relative aspect-square overflow-hidden bg-[#111]">
             {post.media_url
               ? post.media_type==="video"
