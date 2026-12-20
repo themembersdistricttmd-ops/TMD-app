@@ -28,6 +28,7 @@ export default function PublicMemberPage() {
   const [following, setFollowing] = useState(false);
   const [artistVerified, setArtistVerified] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
@@ -44,24 +45,27 @@ export default function PublicMemberPage() {
       ]);
       setUserId(user?.id || null);
       if (error) throw error;
-      if (!member) { setProfile(null); setFollowerCount(0); return; }
+      if (!member) { setProfile(null); setFollowerCount(0); setFollowingCount(0); return; }
       setProfile(member as Profile);
       const { data: artistRow, error: artistError } = await db.from("artist_profiles").select("id").eq("user_id", member.user_id).eq("status", "active").maybeSingle();
       if (artistError) throw artistError;
       setArtistVerified(Boolean(artistRow));
 
-      const [{ count, error: countError }, { data: followRow, error: followError }] = await Promise.all([
+      const [{ count, error: countError }, { count: followingTotal, error: followingCountError }, { data: followRow, error: followError }] = await Promise.all([
         db.from("member_follows")
           .select("follower_id", { count: "exact", head: true })
           .eq("followed_id", member.user_id),
+        db.from("member_follows").select("followed_id", { count: "exact", head: true }).eq("follower_id", member.user_id),
         user && user.id !== member.user_id
           ? db.from("member_follows").select("follower_id")
               .eq("follower_id", user.id).eq("followed_id", member.user_id).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
       ]);
       if (countError) throw countError;
+      if (followingCountError) throw followingCountError;
       if (followError) throw followError;
       setFollowerCount(count || 0);
+      setFollowingCount(followingTotal || 0);
       setFollowing(Boolean(followRow));
       setNotice("");
     } catch (error) {
@@ -128,7 +132,7 @@ export default function PublicMemberPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2"><h1 className="text-3xl font-black">{profile.display_name}</h1>{artistVerified && <VerifiedBadge className="h-6 w-6" label="Verified TMD artist" />}</div>
                   <p className="mt-1 text-sm text-zinc-400">@{profile.username}</p>
-                  <div className="mt-3 flex items-center gap-5 text-xs font-semibold text-zinc-300"><Link href={`/member/${encodeURIComponent(username)}/connections/followers`} className="group rounded-lg py-1 transition hover:text-white"><span className="text-white group-hover:text-red-300">{followerCount.toLocaleString()}</span> <span className="text-zinc-400 group-hover:text-white">Followers</span></Link><Link href={`/member/${encodeURIComponent(username)}/connections/following`} className="group rounded-lg py-1 transition hover:text-white"><span className="text-white group-hover:text-red-300">—</span> <span className="text-zinc-400 group-hover:text-white">Following</span></Link></div>
+                  <div className="mt-3 flex items-center gap-5 text-xs font-semibold text-zinc-300"><Link href={`/member/${encodeURIComponent(username)}/connections/followers`} className="group rounded-lg py-1 transition hover:text-white"><span className="text-white group-hover:text-red-300">{followerCount.toLocaleString()}</span> <span className="text-zinc-400 group-hover:text-white">Followers</span></Link><Link href={`/member/${encodeURIComponent(username)}/connections/following`} className="group rounded-lg py-1 transition hover:text-white"><span className="text-white group-hover:text-red-300">{followingCount.toLocaleString()}</span> <span className="text-zinc-400 group-hover:text-white">Following</span></Link></div>
                 </div>
                 {userId !== profile.user_id && (
                   <button onClick={toggleFollow} disabled={busy} className="rounded-full bg-red-500 px-5 py-2.5 text-xs font-black text-white disabled:opacity-50">
