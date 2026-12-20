@@ -14,6 +14,7 @@ type Artist = {
   photo_url: string | null;
   avatar_url: string | null;
   cover_url: string | null;
+  is_home_artist: boolean;
 };
 
 type Release = {
@@ -45,17 +46,10 @@ function SectionHeading({ eyebrow, title, href, linkLabel = "View all" }: {
 export default function TMDHomeExperience() {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [releases, setReleases] = useState<Release[]>([]);
-  const [homeArtistId, setHomeArtistId] = useState("");
   const [loading, setLoading] = useState(true);
   const latestAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    try {
-      setHomeArtistId(localStorage.getItem("tmd:home-artist") || "");
-    } catch {
-      setHomeArtistId("");
-    }
-
     let active = true;
 
     async function loadHome() {
@@ -68,7 +62,7 @@ export default function TMDHomeExperience() {
       try {
         const [artistResult, wayneProfileResult, releaseResult] = await Promise.all([
           db.from("artist_profiles")
-            .select("id,user_id,stage_name,bio,photo_url,cover_url")
+            .select("id,user_id,stage_name,bio,photo_url,cover_url,is_home_artist")
             .eq("status", "active")
             .order("created_at", { ascending: false }),
           db.from("member_profiles")
@@ -104,6 +98,7 @@ export default function TMDHomeExperience() {
             bio: artist.stage_name.trim().toLowerCase() === "wayne35" ? "CEO/Founder" : artist.bio,
             avatar_url: profile?.avatar_url || artist.photo_url || null,
             cover_url: profile?.cover_url || artist.cover_url || null,
+            is_home_artist: Boolean(artist.is_home_artist),
           };
         });
 
@@ -117,6 +112,7 @@ export default function TMDHomeExperience() {
             photo_url: null,
             avatar_url: wayneProfile?.avatar_url || null,
             cover_url: wayneProfile?.cover_url || null,
+            is_home_artist: true,
           });
         }
 
@@ -134,11 +130,11 @@ export default function TMDHomeExperience() {
   }, []);
 
   const featuredArtist = useMemo(() => {
-    return artists.find((artist) => artist.id === homeArtistId)
+    return artists.find((artist) => artist.is_home_artist)
       || artists.find((artist) => artist.stage_name.trim().toLowerCase() === "wayne35")
       || artists[0]
       || null;
-  }, [artists, homeArtistId]);
+  }, [artists]);
 
   const artistReleases = useMemo(() => {
     if (!featuredArtist) return [];
@@ -150,7 +146,6 @@ export default function TMDHomeExperience() {
     || releases.find((release) => release.submission_type === "video" && release.file_url)
     || null;
   const districtReleases = releases.filter((release) => release.id !== latestSong?.id).slice(0, 6);
-  const hasPersonalHomeArtist = Boolean(homeArtistId && artists.some((artist) => artist.id === homeArtistId));
 
   return (
     <main className="tmd-app-shell min-h-screen w-full min-w-0 overflow-x-clip bg-black px-4 pb-32 pt-5 text-white sm:px-6">
@@ -174,7 +169,7 @@ export default function TMDHomeExperience() {
           )}
           <div className="flex min-h-[500px] flex-col justify-end p-6 sm:min-h-[570px] sm:p-10 lg:p-12">
             <div className="max-w-2xl">
-              <p className="text-[9px] font-black tracking-[.35em] text-red-300">{hasPersonalHomeArtist ? "YOUR HOME ARTIST" : "THE DISTRICT STARTS HERE"}</p>
+              <p className="text-[9px] font-black tracking-[.35em] text-red-300">{featuredArtist ? "THE DISTRICT HOME ARTIST" : "THE DISTRICT STARTS HERE"}</p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <h1 className="text-5xl font-black leading-none tracking-tight sm:text-7xl">{featuredArtist?.stage_name || "THE DISTRICT"}</h1>
                 {featuredArtist && <VerifiedBadge className="h-7 w-7 sm:h-8 sm:w-8" label="Verified by The Members District" />}
@@ -193,17 +188,30 @@ export default function TMDHomeExperience() {
                 <Link href={featuredArtist?.id === "wayne35-featured" ? "/wayne35" : featuredArtist ? "/artists/" + featuredArtist.id : "/explore"} className="inline-flex items-center justify-center rounded-full border border-white/25 bg-black/45 px-6 py-3 text-xs font-bold text-white transition hover:border-red-400/60">
                   Artist Profile ↗
                 </Link>
-                <Link href="/explore" className="inline-flex items-center justify-center rounded-full border border-white/25 bg-black/45 px-6 py-3 text-xs font-bold text-white transition hover:border-red-400/60">
-                  {hasPersonalHomeArtist ? "Change Home Artist" : "Choose Your Home Artist"}
-                </Link>
               </div>
               {latestSong && <audio ref={latestAudioRef} preload="none" className="mt-4 h-8 max-w-sm" src={"/api/releases/" + encodeURIComponent(latestSong.id)}>Your browser does not support audio playback.</audio>}
             </div>
           </div>
         </section>
 
+
+        <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { title: "Music", detail: "Listen to the District", href: "/wayne35", mark: "♫" },
+            { title: "Artists", detail: "Meet the roster", href: "/explore", mark: "✳" },
+            { title: "Series", detail: "Watch TMD Originals", href: "/series", mark: "▶" },
+            { title: "Events", detail: "What's happening", href: "/district", mark: "⌁" },
+          ].map((tile) => (
+            <Link key={tile.title} href={tile.href} className="rounded-[20px] border border-white/10 bg-[#0b0b0b] p-4 transition hover:border-red-500/40 hover:bg-[#111]">
+              <span className="text-2xl text-red-300">{tile.mark}</span>
+              <h2 className="mt-3 text-base font-black">{tile.title}</h2>
+              <p className="mt-1 text-[10px] text-zinc-500">{tile.detail}</p>
+            </Link>
+          ))}
+        </section>
+
         <section className="mt-11">
-          <SectionHeading eyebrow={featuredArtist ? "PICKED FOR YOUR HOME ARTIST" : "FRESH INSIDE TMD"} title={featuredArtist ? "New from " + featuredArtist.stage_name : "New from the District"} href="/explore" linkLabel="Explore roster" />
+          <SectionHeading eyebrow={featuredArtist ? "THE DISTRICT HOME ARTIST" : "FRESH INSIDE TMD"} title={featuredArtist ? "New from " + featuredArtist.stage_name : "New from the District"} href="/explore" linkLabel="Explore roster" />
           {loading ? (
             <div className="flex gap-3 overflow-hidden">{[0, 1, 2].map((item) => <div key={item} className="h-56 min-w-[72%] animate-pulse rounded-[22px] border border-white/10 bg-[#0b0b0b] sm:min-w-[32%]" />)}</div>
           ) : artistReleases.length ? (
