@@ -113,7 +113,7 @@ export default async function ArtistApplicationPage({
         )}
 
         {state !== "approved" && (
-          <form action={submitArtistApplication} className="mt-5 space-y-5 rounded-[26px] border border-white/10 bg-white/[.035] p-6 sm:p-8">
+          <form id="artist-application-form" action={submitArtistApplication} className="mt-5 space-y-5 rounded-[26px] border border-white/10 bg-white/[.035] p-6 pb-8 sm:p-8">
             {state === "rejected" && <p className="rounded-xl border border-red-300/20 bg-red-300/[.07] p-3 text-xs text-red-100">Your previous application was not approved. You may submit an updated application for review.</p>}
             <div><h2 className="text-xl font-black">{state === "pending" || state === "submitted" ? "Your artist application" : "Artist application"}</h2><p className="mt-1 text-xs text-zinc-500">Submitting as {user.email}</p></div>
             <label className="block text-xs font-bold text-zinc-300">Official artist / stage name<input name="artist_name" required minLength={2} maxLength={80} defaultValue={application?.artist_name || ""} placeholder="Your artist name" className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-red-300/60"/></label>
@@ -128,6 +128,17 @@ export default async function ArtistApplicationPage({
           </form>
         )}
       </div>
+      {state !== "approved" && (
+        <div className="pointer-events-none fixed inset-x-4 bottom-[calc(82px+env(safe-area-inset-bottom))] z-[100000] mx-auto max-w-2xl">
+          <button
+            type="submit"
+            form="artist-application-form"
+            className="pointer-events-auto w-full rounded-2xl border border-red-300/30 bg-[#b91c2b] px-5 py-4 text-sm font-black text-white shadow-[0_12px_36px_rgba(0,0,0,.7)]"
+          >
+            Submit Application
+          </button>
+        </div>
+      )}
     </main>
   );
 }
