@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import NotificationSignal from "@/components/NotificationSignal";
 
 type Artist = {
   id: string;
@@ -35,6 +36,7 @@ export default function TMDHomeExperience() {
   const [releases, setReleases] = useState<Release[]>([]);
   const [homeArtistId, setHomeArtistId] = useState("");
   const [loading, setLoading] = useState(true);
+  const latestAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     try {
