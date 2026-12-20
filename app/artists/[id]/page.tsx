@@ -42,13 +42,9 @@ export default async function ArtistProfilePage({ params }: Props) {
     <main className="min-h-screen bg-[#080808] text-white">
       <header className="border-b border-white/10 px-5 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between"><Link href="/explore" className="text-sm text-zinc-400 hover:text-white">← Back to District</Link><span className="text-xl font-black tracking-[.25em]">TMD</span></div></header>
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl border border-red-300/15 bg-[#101010]">
-          {artist.cover_url&&<img src={artist.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30"/>}
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/65 to-black/10"/>
-          <div className="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-end sm:p-9">
-            {avatarUrl?<img src={avatarUrl} alt={artist.stage_name} className="h-24 w-24 rounded-full border-4 border-[#101010] object-cover sm:h-32 sm:w-32"/>:<div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-[#101010] bg-zinc-800 text-4xl font-black sm:h-32 sm:w-32">{artist.stage_name.slice(0,1)}</div>}
-            <div className="min-w-0 flex-1"><p className="text-[10px] font-black tracking-[.3em] text-red-300">TMD APPROVED ARTIST</p><div className="mt-2 flex flex-wrap items-center gap-3"><h1 className="text-4xl font-black sm:text-5xl">{artist.stage_name}</h1><VerifiedBadge className="h-7 w-7" label="TMD verified artist"/></div><p className="mt-2 text-sm text-zinc-300">@{member?.username||artist.stage_name.toLowerCase().replace(/[^a-z0-9_]/g,"")}</p></div>
-          </div>
+        <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
+          <div><p className="text-[10px] font-black tracking-[.28em] text-red-300">THE MEMBERS DISTRICT</p><p className="mt-1 text-sm text-zinc-400">Artist profile</p></div>
+          <VerifiedBadge className="h-6 w-6" label="TMD verified artist"/>
         </div>
         <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistBio={artist.bio||""} avatarUrl={avatarUrl} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={totalPosts||0} initiallyFollowing={Boolean(followRow)}/>
         <section className="mt-12 grid gap-8 md:grid-cols-2">
