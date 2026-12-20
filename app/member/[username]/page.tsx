@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 type Profile = {
   user_id: string;
@@ -25,6 +26,7 @@ export default function PublicMemberPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [following, setFollowing] = useState(false);
+  const [artistVerified, setArtistVerified] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -44,6 +46,9 @@ export default function PublicMemberPage() {
       if (error) throw error;
       if (!member) { setProfile(null); setFollowerCount(0); return; }
       setProfile(member as Profile);
+      const { data: artistRow, error: artistError } = await db.from("artist_profiles").select("id").eq("user_id", member.user_id).eq("status", "active").maybeSingle();
+      if (artistError) throw artistError;
+      setArtistVerified(Boolean(artistRow));
 
       const [{ count, error: countError }, { data: followRow, error: followError }] = await Promise.all([
         db.from("member_follows")
@@ -121,7 +126,7 @@ export default function PublicMemberPage() {
               </div>
               <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h1 className="text-3xl font-black">{profile.display_name}</h1>
+                  <div className="flex flex-wrap items-center gap-2"><h1 className="text-3xl font-black">{profile.display_name}</h1>{artistVerified && <VerifiedBadge className="h-6 w-6" label="Verified TMD artist" />}</div>
                   <p className="mt-1 text-sm text-zinc-400">@{profile.username}</p>
                   <p className="mt-3 text-xs font-semibold text-zinc-300">
                     <span className="text-white">{followerCount.toLocaleString()}</span> {followerCount === 1 ? "follower" : "followers"}
