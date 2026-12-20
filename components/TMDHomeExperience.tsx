@@ -76,6 +76,7 @@ export default function TMDHomeExperience() {
           const profile = profileByUser.get(artist.user_id || "");
           return {
             ...artist,
+            bio: artist.stage_name.trim().toLowerCase() === "wayne35" ? "CEO/Founder" : artist.bio,
             avatar_url: profile?.avatar_url || artist.photo_url || null,
             cover_url: profile?.cover_url || artist.cover_url || null,
           };
@@ -87,7 +88,7 @@ export default function TMDHomeExperience() {
             id: "wayne35-featured",
             user_id: wayneProfile?.user_id || null,
             stage_name: "Wayne35",
-            bio: "Kansas City roots. Long Beach connection. The artist behind the District.",
+            bio: "CEO/Founder",
             photo_url: null,
             avatar_url: wayneProfile?.avatar_url || null,
             cover_url: wayneProfile?.cover_url || null,
@@ -122,28 +123,20 @@ export default function TMDHomeExperience() {
   }, [featuredArtist, releases]);
 
   const recentReleases = releases.slice(0, 4);
-  const hasPersonalHomeArtist = Boolean(homeArtistId && featuredArtist?.id === homeArtistId);
 
   return (
     <main className="tmd-app-shell min-h-screen w-full min-w-0 overflow-x-clip bg-black px-4 pb-32 pt-5 text-white sm:px-6">
       <div className="mx-auto w-full min-w-0 max-w-6xl">
         <div className="flex justify-end pb-3"><NotificationSignal /></div>
-        <section className="relative isolate min-h-[440px] overflow-hidden rounded-[30px] border border-white/10 bg-[#090909] sm:min-h-[500px]">
+        <section className="relative isolate min-h-[500px] overflow-hidden rounded-[30px] border border-white/10 bg-[#090909] sm:min-h-[560px]">
           {featuredArtist?.cover_url ? (
-            <img src={featuredArtist.cover_url} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />
+            <img src={featuredArtist.cover_url} alt={featuredArtist.stage_name + " cover"} className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />
           ) : (
             <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_78%_18%,rgba(220,38,38,.32),transparent_42%),linear-gradient(125deg,#251010,#090909_65%)]" />
           )}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/75 to-black/15" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/15 to-black/10" />
-          <div className="flex min-h-[440px] flex-col justify-end p-6 sm:min-h-[500px] sm:p-10 lg:p-12">
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/95 via-black/35 to-transparent" />
+          <div className="flex min-h-[500px] flex-col justify-end p-6 sm:min-h-[560px] sm:p-10 lg:p-12">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-red-500/35 bg-black/55 px-3 py-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                <span className="text-[9px] font-black tracking-[.28em] text-red-200">
-                  {hasPersonalHomeArtist ? "YOUR HOME ARTIST" : "HOME ARTIST"}
-                </span>
-              </div>
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <h1 className="text-5xl font-black leading-none tracking-tight sm:text-7xl">{featuredArtist?.stage_name || "THE DISTRICT"}</h1>
                 {featuredArtist && <VerifiedBadge className="h-7 w-7 sm:h-8 sm:w-8" label="Verified by The Members District" />}
