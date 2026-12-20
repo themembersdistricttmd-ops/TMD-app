@@ -6,9 +6,9 @@ type Post = { id:string; author_id:string; body:string|null; media_url:string|nu
 type Comment = { id:string; body:string; created_at:string; display_name:string };
 type HighlightItem = { id:string; media_url:string; media_type:"image"|"video"; sort_order:number; created_at:string };
 type Highlight = { id:string; title:string; cover_url:string|null; sort_order:number; items:HighlightItem[] };
-type Props = { artistId:string; artistUserId:string|null; artistName:string; artistBio:string; avatarUrl:string|null; posts:Post[]; currentUserId:string|null; isOwnerArtist:boolean; followerCount:number; followingCount:number; postCount:number; initiallyFollowing:boolean; highlights:Highlight[] };
+type Props = { artistId:string; artistUserId:string|null; artistName:string; artistUsername:string; artistBio:string; avatarUrl:string|null; posts:Post[]; currentUserId:string|null; isOwnerArtist:boolean; followerCount:number; followingCount:number; postCount:number; initiallyFollowing:boolean; highlights:Highlight[] };
 
-export default function ArtistSocialProfile({artistId,artistUserId,artistName,artistBio,avatarUrl,posts:initialPosts,currentUserId,isOwnerArtist,followerCount:initialFollowers,followingCount,postCount:initialPostCount,initiallyFollowing,highlights:initialHighlights}:Props) {
+export default function ArtistSocialProfile({artistId,artistUserId,artistName,artistUsername,artistBio,avatarUrl,posts:initialPosts,currentUserId,isOwnerArtist,followerCount:initialFollowers,followingCount,postCount:initialPostCount,initiallyFollowing,highlights:initialHighlights}:Props) {
   const db=useMemo(()=>createClient(),[]);
   const [posts,setPosts]=useState(initialPosts);
   const [highlights,setHighlights]=useState(initialHighlights);
@@ -175,7 +175,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     <section className="mx-auto mt-8 max-w-4xl">
       <header className="border-b border-white/10 pb-5">
         <div className="flex items-center gap-4 sm:gap-12"><div className="flex w-[30%] shrink-0 justify-center sm:w-1/3">{avatarUrl?<img src={avatarUrl} alt={artistName} className="h-20 w-20 rounded-full border-2 border-red-300/60 p-[2px] object-cover sm:h-36 sm:w-36"/>:<div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-red-300/60 bg-zinc-800 text-3xl font-black sm:h-36 sm:w-36 sm:text-4xl">{artistName.slice(0,1)}</div>}</div>
-          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h1 className="truncate text-lg font-normal sm:text-2xl">{artistName}</h1><span aria-label="Verified TMD artist" title="Verified TMD artist" className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-red-400 text-[10px] font-black text-black">✓</span></div>
+          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><div className="min-w-0"><h1 className="truncate text-lg font-normal sm:text-2xl">{artistName}</h1><p className="mt-1 truncate text-xs text-zinc-400">@{artistUsername}</p></div><span aria-label="Verified TMD artist" title="Verified TMD artist" className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-red-400 text-[10px] font-black text-black">✓</span></div>
             <div className="mt-4 grid grid-cols-3 gap-1 text-center text-xs sm:mt-6 sm:text-sm"><p><strong className="block text-sm sm:text-base">{postCount.toLocaleString()}</strong><span className="text-zinc-400">posts</span></p><p><strong className="block text-sm sm:text-base">{followers.toLocaleString()}</strong><span className="text-zinc-400">followers</span></p><p><strong className="block text-sm sm:text-base">{followingCount.toLocaleString()}</strong><span className="text-zinc-400">following</span></p></div>
           </div></div>
         <div className="mt-4"><p className="text-sm font-semibold text-white">{artistName}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p></div>
