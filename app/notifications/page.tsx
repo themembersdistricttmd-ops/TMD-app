@@ -1,0 +1,65 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type NotificationRow = { id: string; actor_id: string | null; type: string; read_at: string | null; created_at: string };
+type Actor = { user_id: string; username: string | null; display_name: string; avatar_url: string | null };
+
+export default function NotificationsPage() {
+  const [rows, setRows] = useState<NotificationRow[]>([]);
+  const [actors, setActors] = useState<Record<string, Actor>>({});
+  const [loading, setLoading] = useState(true);
+  const [signedIn, setSignedIn] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const db = createClient();
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) { setSignedIn(false); setLoading(false); return; }
+    setSignedIn(true);
+    const { data, error: queryError } = await db.from("member_notifications")
+      .select("id,actor_id,type,read_at,created_at")
+      .eq("recipient_id", user.id)
+      .order("created_at", { ascending: false }).limit(100);
+    if (queryError) { setError("Notifications couldn't load. Please refresh and try again."); setLoading(false); return; }
+    const list = (data || []) as NotificationRow[];
+    setRows(list);
+    const actorIds = [...new Set(list.map(row => row.actor_id).filter((id): id is string => Boolean(id)))];
+    if (actorIds.length) {
+      const { data: profiles } = await db.from("member_profiles")
+        .select("user_id,username,display_name,avatar_url").in("user_id", actorIds);
+      const map: Record<string, Actor> = {};
+      (profiles || []).forEach((profile: Actor) => { map[profile.user_id] = profile; });
+      setActors(map);
+    } else setActors({});
+    const unreadIds = list.filter(row => !row.read_at).map(row => row.id);
+    if (unreadIds.length) {
+      const readAt = new Date().toISOString();
+      const { error: updateError } = await db.from("member_notifications")
+        .update({ read_at: readAt }).in("id", unreadIds).eq("recipient_id", user.id);
+      if (!updateError) setRows(current => current.map(row => unreadIds.includes(row.id) ? { ...row, read_at: readAt } : row));
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  return <main className="tmd-app-shell min-h-screen px-4 pb-32 pt-7 text-white">
+    <div className="mx-auto max-w-2xl">
+      <div className="flex items-center justify-between border-b border-white/10 pb-5">
+        <div><p className="text-[10px] font-black tracking-[.3em] text-red-300">THE MEMBERS DISTRICT</p><h1 className="mt-2 text-3xl font-black">Notifications</h1></div>
+        <Link href="/" aria-label="Back home" className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-zinc-300">Home</Link>
+      </div>
+      {loading ? <p className="py-16 text-center text-sm text-zinc-500">Loading your notifications…</p>
+      : !signedIn ? <section className="mt-7 rounded-[24px] border border-white/10 bg-[#101010] p-7 text-center"><h2 className="text-lg font-black">Sign in to see your activity.</h2><Link href="/join?mode=login&next=/notifications" className="mt-5 inline-flex rounded-full bg-red-600 px-5 py-3 text-xs font-black text-white">Sign in</Link></section>
+      : error ? <p role="alert" className="mt-7 rounded-2xl border border-red-400/30 bg-red-400/10 p-4 text-sm text-red-100">{error}</p>
+      : rows.length === 0 ? <section className="mt-7 rounded-[24px] border border-white/10 bg-[#101010] p-8 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-red-400/30 bg-red-400/10 text-red-300"><svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M20.8 8.7c0 4.2-8.8 11-8.8 11s-8.8-6.8-8.8-11A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.5Z"/></svg></div><h2 className="mt-4 text-lg font-black">You're all caught up.</h2><p className="mt-2 text-sm text-zinc-400">When members connect with you, you’ll see it here.</p></section>
+      : <section className="mt-7 overflow-hidden rounded-[24px] border border-white/10 bg-[#101010]">{rows.map((row, index) => { const actor = row.actor_id ? actors[row.actor_id] : undefined; return <div key={row.id} className={`flex items-center gap-3 p-4 ${index ? "border-t border-white/[.07]" : ""} ${row.read_at ? "" : "bg-red-400/[.045]"}`}>
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-[#1b1b1b] text-sm font-black text-red-200">{actor?.avatar_url ? <img src={actor.avatar_url} alt="" className="h-full w-full object-cover"/> : (actor?.display_name || "T").slice(0,1).toUpperCase()}</div>
+        <div className="min-w-0 flex-1"><p className="text-sm text-zinc-200">{actor ? <><strong>{actor.display_name}</strong> started following you.</> : "A District member started following you."}</p><p className="mt-1 text-xs text-zinc-500">{new Date(row.created_at).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</p></div>
+        {actor?.username && <Link href={`/member/${encodeURIComponent(actor.username)}`} className="shrink-0 text-xs font-bold text-red-300">View</Link>}
+      </div>; })}</section>}
+    </div>
+  </main>;
+}

@@ -406,3 +406,18 @@ main [class*="text-[#03101b"],
 main [class*="text-[#04101c"] {
   color: #fff !important;
 }
+
+
+/* Keep the shared TMD control dock pinned to the viewport on mobile and desktop. */
+.tmd-bottom-nav {
+  position: fixed !important;
+  top: auto !important;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  inset-inline: 12px !important;
+  z-index: 9999 !important;
+  transform: none !important;
+  will-change: auto;
+}
+@supports (height: 100dvh) {
+  .tmd-bottom-nav { bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important; }
+}
