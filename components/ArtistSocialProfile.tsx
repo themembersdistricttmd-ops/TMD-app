@@ -71,7 +71,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
   async function openCamera(facing: "environment"|"user"=cameraFacing){
     setCameraError("");
-    if(!navigator.mediaDevices?.getUserMedia){setCameraError("Live camera access isn't available in this browser. Use Gallery instead.");return;}
+    if(!navigator.mediaDevices?.getUserMedia){setCameraOpen(true);setCameraError("Live camera access isn't available in this browser. Use Gallery instead.");return;}
     try{
       cameraStream?.getTracks().forEach(track=>track.stop());
       setCameraStream(null);
