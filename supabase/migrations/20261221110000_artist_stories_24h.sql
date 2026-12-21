@@ -55,3 +55,7 @@ create policy "Artists delete their own story media" on storage.objects
     bucket_id = 'tmd-artist-stories'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- Expose only the intended story operations through the Data API.
+grant select on public.artist_stories to anon, authenticated;
+grant insert, delete on public.artist_stories to authenticated;
