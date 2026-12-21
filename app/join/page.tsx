@@ -124,7 +124,7 @@ export default function JoinPage() {
 
   async function resendConfirmation() {
     resetMessages();
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email.trim())) {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setError("Enter the email address you used to register first.");
       return;
     }
