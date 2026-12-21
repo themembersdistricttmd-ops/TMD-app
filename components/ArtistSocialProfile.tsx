@@ -282,6 +282,34 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     }finally{setSavingHighlight(false);}
   }
 
+  async function renameHighlight(highlight:Highlight){
+    if(!db||!isOwnerArtist)return;
+    const title=window.prompt("Name this Highlight",highlight.title)?.trim();
+    if(!title||title===highlight.title)return;
+    if(title.length>32){setNotice("Highlight names can be up to 32 characters.");return;}
+    const {error}=await db.from("artist_story_highlights").update({title}).eq("id",highlight.id).eq("user_id",currentUserId);
+    if(error){setNotice("That Highlight couldn't be renamed.");return;}
+    const updated={...highlight,title};
+    setHighlights(current=>current.map(item=>item.id===highlight.id?updated:item));
+    setActiveHighlight(updated);
+    setNotice("Highlight renamed.");
+  }
+
+  async function moveHighlight(highlight:Highlight,direction:number){
+    if(!db||!isOwnerArtist)return;
+    const ordered=[...highlights].sort((a,b)=>a.sort_order-b.sort_order);
+    const index=ordered.findIndex(item=>item.id===highlight.id),next=index+direction;
+    if(index<0||next<0||next>=ordered.length)return;
+    [ordered[index],ordered[next]]=[ordered[next],ordered[index]];
+    const updates=ordered.map((item,sort_order)=>db.from("artist_story_highlights").update({sort_order}).eq("id",item.id).eq("user_id",currentUserId));
+    const results=await Promise.all(updates);
+    if(results.some(result=>result.error)){setNotice("Highlight order couldn't be saved.");return;}
+    const sorted=ordered.map((item,sort_order)=>({...item,sort_order}));
+    setHighlights(sorted);
+    setActiveHighlight(sorted.find(item=>item.id===highlight.id)||null);
+    setNotice("Highlight order updated.");
+  }
+
   async function deleteHighlight(highlight:Highlight){
     if(!db||!currentUserId||!isOwnerArtist)return;
     if(!window.confirm("Delete this highlight and all of its stories?"))return;
@@ -489,7 +517,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
       {activeHighlight&&activeHighlight.items.length>0&&<div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 p-3 sm:p-6">
         <section className="relative flex h-[min(82vh,760px)] w-full max-w-md flex-col overflow-hidden rounded-xl bg-[#101010]">
           <div className="absolute left-0 right-0 top-0 z-20 flex gap-1 p-3">{activeHighlight.items.map((item,index)=><span key={item.id} className="h-[2px] flex-1 rounded-full bg-white/30"><span className={"block h-full rounded-full "+(index<=activeStoryIndex?"bg-white":"bg-transparent")}/></span>)}</div>
-          <div className="absolute left-0 right-0 top-5 z-20 flex items-center justify-between p-4 pt-3"><div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black text-xs font-bold">{artistName.slice(0,1)}</span><strong className="text-sm drop-shadow">{activeHighlight.title}</strong></div><div className="flex items-center gap-4"><span className="text-[10px] text-white/70">{activeStoryIndex+1}/{activeHighlight.items.length}</span>{isOwnerArtist&&activeHighlight.id!=="active-stories"&&<button type="button" onClick={()=>deleteHighlight(activeHighlight)} className="text-xs text-white/80">Delete</button>}<button type="button" onClick={()=>setActiveHighlight(null)} className="text-2xl leading-none" aria-label="Close story">×</button></div></div>
+          <div className="absolute left-0 right-0 top-5 z-20 flex items-center justify-between p-4 pt-3"><div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black text-xs font-bold">{artistName.slice(0,1)}</span><strong className="text-sm drop-shadow">{activeHighlight.title}</strong></div><div className="flex items-center gap-4"><span className="text-[10px] text-white/70">{activeStoryIndex+1}/{activeHighlight.items.length}</span>{isOwnerArtist&&activeHighlight.id!=="active-stories"&&<><button type="button" onClick={()=>renameHighlight(activeHighlight)} className="text-xs text-white/80">Rename</button><button type="button" onClick={()=>moveHighlight(activeHighlight,-1)} className="text-xs text-white/80">←</button><button type="button" onClick={()=>moveHighlight(activeHighlight,1)} className="text-xs text-white/80">→</button><button type="button" onClick={()=>deleteHighlight(activeHighlight)} className="text-xs text-white/80">Delete</button></>}<button type="button" onClick={()=>setActiveHighlight(null)} className="text-2xl leading-none" aria-label="Close story">×</button></div></div>
           <div className="relative flex min-h-0 flex-1 items-center justify-center">{activeHighlight.items[activeStoryIndex].media_type==="video"?<video key={activeHighlight.items[activeStoryIndex].id} src={activeHighlight.items[activeStoryIndex].media_url} controls autoPlay playsInline className="h-full w-full object-contain"/>:<img src={activeHighlight.items[activeStoryIndex].media_url} alt={activeHighlight.title} className="h-full w-full object-contain"/>}
             <button type="button" onClick={()=>moveStory(-1)} disabled={activeStoryIndex===0} className="absolute inset-y-16 left-0 w-1/3 disabled:cursor-default" aria-label="Previous story"/>
             <button type="button" onClick={()=>activeStoryIndex===activeHighlight.items.length-1?setActiveHighlight(null):moveStory(1)} className="absolute inset-y-16 right-0 w-1/3" aria-label="Next story"/>
