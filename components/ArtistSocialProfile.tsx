@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
 
-type Post = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name:string|null; location_address:string|null; location_latitude:number|null; location_longitude:number|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
+type Post = { id:string; status?:"published"|"archived"; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name:string|null; location_address:string|null; location_latitude:number|null; location_longitude:number|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
 type PostLocation = { name:string; address:string; latitude:number; longitude:number };
 type Comment = { id:string; body:string; created_at:string; display_name:string };
 type HighlightItem = { id:string; media_url:string; media_type:"image"|"video"; sort_order:number; created_at:string };
@@ -29,6 +29,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [following,setFollowing]=useState(initiallyFollowing);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
+  const [videoLoadErrors,setVideoLoadErrors]=useState<Record<string,boolean>>({});
   const [body,setBody]=useState("");
   const [file,setFile]=useState<File|null>(null);
   const [filePreview,setFilePreview]=useState<string|null>(null);
@@ -40,17 +41,125 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [publishing,setPublishing]=useState(false);
   const [showPostComposer,setShowPostComposer]=useState(false);
   const [showCreateMenu,setShowCreateMenu]=useState(false);
-  const [activeTab,setActiveTab]=useState<"posts"|"videos">("posts");
+  const [activeTab,setActiveTab]=useState<"posts"|"videos"|"archived">("posts");
   const [activePost,setActivePost]=useState<Post|null>(null);
+  const [postOptionsOpen,setPostOptionsOpen]=useState(false);
   const [openComments,setOpenComments]=useState<string|null>(null);
   const [comments,setComments]=useState<Record<string,Comment[]>>({});
   const [commentDraft,setCommentDraft]=useState("");
   const fileRef=useRef<HTMLInputElement|null>(null);
   const postCameraPhotoRef=useRef<HTMLInputElement|null>(null);
   const postCameraVideoRef=useRef<HTMLInputElement|null>(null);
+  const cameraVideoRef=useRef<HTMLVideoElement|null>(null);
+  const mediaRecorderRef=useRef<MediaRecorder|null>(null);
+  const recordedChunksRef=useRef<Blob[]>([]);
+  const [cameraOpen,setCameraOpen]=useState(false);
+  const [cameraStream,setCameraStream]=useState<MediaStream|null>(null);
+  const [cameraFacing,setCameraFacing]=useState<"environment"|"user">("environment");
+  const [cameraTarget,setCameraTarget]=useState<"post"|"highlight">("post");
+  const [cameraMode,setCameraMode]=useState<"photo"|"video">("photo");
+  const [isRecording,setIsRecording]=useState(false);
+  const [cameraError,setCameraError]=useState("");
 
   useEffect(()=>{if(!file){setFilePreview(null);return;}const url=URL.createObjectURL(file);setFilePreview(url);return ()=>URL.revokeObjectURL(url);},[file]);
   useEffect(()=>{const urls=highlightFiles.map(item=>URL.createObjectURL(item));setHighlightPreviews(urls);return ()=>urls.forEach(url=>URL.revokeObjectURL(url));},[highlightFiles]);
+
+  useEffect(()=>{
+    if(typeof IntersectionObserver==="undefined")return;
+    const videos=Array.from(document.querySelectorAll<HTMLVideoElement>("[data-tmd-autoplay-video]"));
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        const video=entry.target as HTMLVideoElement;
+        if(entry.isIntersecting&&entry.intersectionRatio>=0.6){
+          video.muted=true;
+          video.play().catch(()=>{});
+        }else{
+          video.pause();
+        }
+      });
+    },{threshold:[0,0.6,1]});
+    videos.forEach(video=>observer.observe(video));
+    return ()=>observer.disconnect();
+  },[posts,activeTab]);
+
+
+  useEffect(()=>{
+    if(cameraStream&&cameraVideoRef.current){
+      cameraVideoRef.current.srcObject=cameraStream;
+      cameraVideoRef.current.play().catch(()=>{});
+    }
+    return ()=>{cameraStream?.getTracks().forEach(track=>track.stop());};
+  },[cameraStream]);
+
+  async function openCamera(facing: "environment"|"user"=cameraFacing,target: "post"|"highlight"=cameraTarget,mode: "photo"|"video"=cameraMode){
+    setCameraError("");
+    setCameraTarget(target);setCameraMode(mode);
+    if(!navigator.mediaDevices?.getUserMedia){setCameraOpen(true);setCameraError("Live camera access isn't available in this browser. Use Gallery instead.");return;}
+    try{
+      cameraStream?.getTracks().forEach(track=>track.stop());
+      setCameraStream(null);
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}},audio:true});
+      setCameraFacing(facing);
+      setCameraStream(stream);
+      setCameraOpen(true);
+    }catch(error){
+      setCameraOpen(true);
+      setCameraError(error instanceof Error?error.message:"Camera permission was denied or the camera is unavailable.");
+    }
+  }
+
+  function closeCamera(){
+    if(mediaRecorderRef.current?.state==="recording"){
+      mediaRecorderRef.current.onstop=null;
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecording(false);
+    setCameraOpen(false);
+    setCameraStream(null);
+  }
+
+  function capturePhoto(){
+    const video=cameraVideoRef.current;
+    if(!video||!video.videoWidth||!video.videoHeight){setCameraError("The camera is still starting. Try again in a moment.");return;}
+    const canvas=document.createElement("canvas");
+    canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+    const context=canvas.getContext("2d");
+    if(!context){setCameraError("This device couldn't capture the photo.");return;}
+    if(cameraFacing==="user"){context.translate(canvas.width,0);context.scale(-1,1);}
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{
+      if(!blob){setCameraError("The photo couldn't be captured. Try again.");return;}
+      const captured=new File([blob],"tmd-camera-"+Date.now()+".jpg",{type:"image/jpeg"});
+      if(cameraTarget==="highlight")appendHighlightFile(captured);else setFile(captured);
+      closeCamera();
+    },"image/jpeg",0.94);
+  }
+
+  function toggleRecording(){
+    if(isRecording){
+      mediaRecorderRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    if(!cameraStream||typeof MediaRecorder==="undefined"){setCameraError("Video recording isn't supported in this browser. Choose a video from Gallery.");return;}
+    try{
+      recordedChunksRef.current=[];
+      const recorder=new MediaRecorder(cameraStream);
+      mediaRecorderRef.current=recorder;
+      recorder.ondataavailable=event=>{if(event.data.size)recordedChunksRef.current.push(event.data);};
+      recorder.onstop=()=>{
+        const blob=new Blob(recordedChunksRef.current,{type:recorder.mimeType||"video/webm"});
+        if(blob.size){
+          const extension=blob.type.includes("mp4")?"mp4":"webm";
+          const captured=new File([blob],"tmd-camera-"+Date.now()+"."+extension,{type:blob.type});
+          if(cameraTarget==="highlight")appendHighlightFile(captured);else setFile(captured);
+          closeCamera();
+        }
+      };
+      recorder.start();
+      setIsRecording(true);
+    }catch(error){setCameraError(error instanceof Error?error.message:"Video recording couldn't start.");}
+  }
 
   async function searchLocations(){
     const query=locationQuery.trim();
@@ -168,14 +277,20 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     try{
       let mediaUrl:string|null=null;let mediaType:"image"|"video"|null=null;
       if(submittedFile){
-        const isVideo=submittedFile.type.startsWith("video/");
-        if(!submittedFile.type.startsWith("image/")&&!isVideo)throw new Error("Choose an image or video.");
+        const ext=submittedFile.name.split(".").pop()?.toLowerCase()||"";
+        const inferredVideoType=ext==="mov"?"video/quicktime":ext==="webm"?"video/webm":ext==="mp4"||ext==="m4v"?"video/mp4":"";
+        const inferredImageType=ext==="png"?"image/png":ext==="webp"?"image/webp":ext==="gif"?"image/gif":ext==="jpeg"||ext==="jpg"?"image/jpeg":"";
+        const contentType=submittedFile.type.startsWith("video/")||submittedFile.type.startsWith("image/")?submittedFile.type:(inferredVideoType||inferredImageType);
+        const isVideo=contentType.startsWith("video/");
+        if(!contentType)throw new Error("This file format isn't supported. Choose an MP4, MOV, WebM, JPG, PNG, WebP, or GIF.");
         if(submittedFile.size>(isVideo?100:15)*1024*1024)throw new Error(isVideo?"Videos must be 100 MB or smaller.":"Images must be 15 MB or smaller.");
-        const ext=submittedFile.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
-        uploadedPath=currentUserId+"/"+crypto.randomUUID()+"."+ext;
-        const {error:uploadError}=await db.storage.from("tmd-artist-posts").upload(uploadedPath,submittedFile,{upsert:false,contentType:submittedFile.type,cacheControl:"31536000"});
+        const fileExtension=ext||(isVideo?"mp4":"jpg");
+        uploadedPath=currentUserId+"/"+crypto.randomUUID()+"."+fileExtension;
+        const {data:uploadedFile,error:uploadError}=await db.storage.from("tmd-artist-posts").upload(uploadedPath,submittedFile,{upsert:false,contentType,cacheControl:"31536000"});
         if(uploadError)throw uploadError;
+        if(!uploadedFile?.path)throw new Error("The video upload couldn't be confirmed. Please try again.");
         mediaUrl=db.storage.from("tmd-artist-posts").getPublicUrl(uploadedPath).data.publicUrl;
+        if(!mediaUrl)throw new Error("The uploaded media URL couldn't be created.");
         mediaType=isVideo?"video":"image";
       }
       const {data,error}=await db.from("posts").insert({author_id:currentUserId,body:submittedBody||null,media_url:mediaUrl,media_type:mediaType,location_name:selectedLocation?.name||null,location_address:selectedLocation?.address||null,location_latitude:selectedLocation?.latitude??null,location_longitude:selectedLocation?.longitude??null,status:"published"}).select("id,author_id,body,media_url,media_type,location_name,location_address,location_latitude,location_longitude,created_at").single();
@@ -185,12 +300,44 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
       setNotice("Your post is live on your page and in the District feed.");
     }catch(e){
       setPosts(current=>current.filter(post=>post.id!==pendingId));
-      if(uploadedPath&&db)await db.storage.from("tmd-artist-posts").remove([uploadedPath]);
-      setNotice(e instanceof Error?e.message:"Your post couldn't be published. Please try again.");
+      // Keep the uploaded object when the post request has an ambiguous outcome.
+      // The database may have committed the post even if the client lost its response;
+      // deleting the media here can leave a published post pointing to a missing file.
+      if(uploadedPath){
+        setNotice("We couldn't confirm whether your post finished publishing. Your uploaded media was kept safe. Refresh your profile before trying again so you don't create a duplicate post.");
+      }else{
+        setNotice(e instanceof Error?e.message:"Your post couldn't be published. Please try again.");
+      }
     }finally{
       if(previewUrl)URL.revokeObjectURL(previewUrl);
       setPublishing(false);
     }
+  }
+
+  async function updatePostStatus(post:Post,status:"published"|"archived"){
+    if(!db||!isOwnerArtist||post.author_id!==currentUserId||post.id.startsWith("pending-"))return;
+    const {error}=await db.from("posts").update({status}).eq("id",post.id).eq("author_id",currentUserId);
+    if(error){setNotice(status==="archived"?"That post couldn't be archived.":"That post couldn't be restored.");return;}
+    setPosts(current=>current.map(item=>item.id===post.id?{...item,status}:item));
+    setActivePost(current=>current?.id===post.id?{...current,status}:current);
+    setNotice(status==="archived"?"Post archived. Find it in Archived on your profile.":"Post restored to your page.");
+  }
+
+  async function deletePost(post:Post){
+    if(!db||!isOwnerArtist||post.author_id!==currentUserId||post.id.startsWith("pending-"))return;
+    if(!window.confirm("Permanently delete this post? This cannot be undone."))return;
+    const {error}=await db.from("posts").delete().eq("id",post.id).eq("author_id",currentUserId);
+    if(error){setNotice("That post couldn't be deleted.");return;}
+    if(post.media_url){
+      try{
+        const path=decodeURIComponent(new URL(post.media_url).pathname.split("/object/public/tmd-artist-posts/")[1]||"");
+        if(path)await db.storage.from("tmd-artist-posts").remove([path]);
+      }catch{/* The post deletion remains successful if media cleanup needs attention. */}
+    }
+    setPosts(current=>current.filter(item=>item.id!==post.id));
+    if(post.status!=="archived")setPostCount(value=>Math.max(0,value-1));
+    setActivePost(current=>current?.id===post.id?null:current);
+    setNotice("Post permanently deleted.");
   }
 
   async function toggleLike(post:Post){
@@ -248,7 +395,37 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
       {notice&&<p role="status" className="mt-4 rounded-lg border border-red-300/20 bg-red-300/5 px-4 py-3 text-xs text-red-100">{notice}</p>}
 
-      {showPostComposer&&isOwnerArtist&&<div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black px-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"><section role="dialog" aria-modal="true" aria-label="Create a District post" className="flex h-full max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-[#080808]"><div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4"><button type="button" onClick={()=>setShowPostComposer(false)} className="text-sm text-zinc-300">Cancel</button><h2 className="text-sm font-bold tracking-wide">NEW POST</h2><button type="button" onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-full bg-red-400 px-4 py-2 text-xs font-black text-black disabled:opacity-40">{publishing?"Posting…":"Share"}</button></div><div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"><div className="flex items-center gap-3">{avatarUrl?<img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover"/>:<div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 font-black">{artistName.slice(0,1)}</div>}<div><p className="text-sm font-bold">{artistName}</p><p className="text-[11px] text-zinc-500">Sharing with The Members District</p></div></div><div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-[#111]"><div className="flex aspect-[4/5] max-h-[48vh] items-center justify-center bg-black">{filePreview&&file?.type.startsWith("image/")?<img src={filePreview} alt="Selected post preview" className="h-full w-full object-contain"/>:filePreview&&file?.type.startsWith("video/")?<video src={filePreview} controls playsInline className="h-full w-full object-contain"/>:<div className="px-8 text-center"><div className="text-4xl text-zinc-600">＋</div><p className="mt-3 text-sm font-semibold text-zinc-300">Add a photo or video</p><p className="mt-1 text-xs text-zinc-600">Choose from your gallery or open your camera</p></div>}</div><div className="grid grid-cols-2 border-t border-white/10"><button type="button" onClick={()=>postCameraPhotoRef.current?.click()} className="flex items-center justify-center gap-2 border-r border-white/10 py-4 text-xs font-semibold text-white">◎ Camera</button><button type="button" onClick={()=>fileRef.current?.click()} className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-white">▧ Gallery</button></div><input ref={postCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/><input ref={postCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/><input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/></div>{file&&<div className="mt-2 flex items-center justify-between rounded-lg bg-white/[.04] px-3 py-2"><p className="min-w-0 truncate text-xs text-zinc-300">{file.name}</p><button type="button" onClick={()=>{setFile(null);if(fileRef.current)fileRef.current.value="";}} className="ml-3 text-xs font-semibold text-red-200">Remove</button></div>}<textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} placeholder="Write a caption…" className="mt-4 min-h-24 w-full resize-y rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/><div className="mt-4 rounded-xl border border-white/10 bg-[#111] p-3"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-semibold text-zinc-300">⌖ Add location</span>{selectedLocation&&<button type="button" onClick={()=>{setSelectedLocation(null);setLocationQuery("");}} className="text-xs text-red-200">Remove</button>}</div>{selectedLocation?<div className="text-sm text-white"><span className="font-semibold">{selectedLocation.name}</span>{selectedLocation.address&&<p className="mt-1 text-xs text-zinc-500">{selectedLocation.address}</p>}</div>:<><div className="flex gap-2"><input value={locationQuery} onChange={e=>{setLocationQuery(e.target.value);setLocationResults([]);}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();searchLocations();}}} placeholder="Search a venue, city, or address" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black px-3 py-2 text-xs text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/><button type="button" onClick={searchLocations} disabled={searchingLocations||!locationQuery.trim()} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{searchingLocations?"Searching…":"Search"}</button></div>{locationResults.length>0&&<div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-white/10 bg-[#111]">{locationResults.map((place,index)=><button type="button" key={place.name+place.latitude+place.longitude+index} onClick={()=>{setSelectedLocation(place);setLocationQuery(place.name);setLocationResults([]);}} className="block w-full border-b border-white/5 px-3 py-2 text-left last:border-0 hover:bg-white/5"><span className="block text-xs font-semibold text-white">{place.name}</span>{place.address&&<span className="mt-0.5 block text-[10px] text-zinc-500">{place.address}</span>}</button>)}</div>}</>}</div></div><div className="shrink-0 border-t border-white/10 bg-[#080808] p-4"><button type="button" onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="min-h-12 w-full rounded-xl bg-red-400 px-5 py-3 text-sm font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div></section></div>}
+      {cameraOpen&&<div className="fixed inset-0 z-[100010] flex h-[100dvh] flex-col overflow-hidden bg-black text-white" role="dialog" aria-modal="true" aria-label="TMD camera">
+        <div className="absolute inset-0">
+          <video ref={cameraVideoRef} autoPlay muted playsInline className={"h-full w-full object-cover "+(cameraFacing==="user"?"scale-x-[-1]":"")}/>
+          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/75 to-transparent"/>
+          <div className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/90 via-black/40 to-transparent"/>
+        </div>
+        <div className="relative z-10 flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+14px)]">
+          <button type="button" onClick={closeCamera} aria-label="Close camera" className="flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-3xl font-light">×</button>
+          <span className="text-xs font-black tracking-[.28em]">TMD CAMERA</span>
+          <button type="button" onClick={()=>openCamera(cameraFacing==="environment"?"user":"environment")} aria-label="Flip camera" className="flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-xl">↻</button>
+        </div>
+        <div className="relative z-10 ml-auto mt-8 flex flex-col gap-5 pr-5">
+          <span className="rounded-full bg-black/35 px-3 py-2 text-[10px] font-bold tracking-wider">LIVE</span>
+        </div>
+        {cameraError&&<div className="absolute left-5 right-5 top-1/2 z-20 -translate-y-1/2 rounded-xl border border-white/15 bg-black/85 p-4 text-center text-sm text-white">{cameraError}<button type="button" onClick={()=>{setCameraError("");openCamera(cameraFacing);}} className="mt-3 block w-full rounded-lg bg-white/10 py-2 text-xs font-bold">Try again</button></div>}
+        <div className="relative z-10 mt-auto pb-[calc(env(safe-area-inset-bottom)+24px)]">
+          <div className="mb-7 flex items-center justify-center gap-8 text-xs font-bold tracking-[.18em]">
+            <button type="button" onClick={()=>setCameraMode("photo")} className={cameraMode==="photo"?"text-red-300":"text-white/60"}>PHOTO</button>
+            <button type="button" onClick={()=>setCameraMode("video")} className={cameraMode==="video"?"text-red-300":"text-white/60"}>VIDEO</button>
+          </div>
+          <div className="flex items-center justify-around px-8">
+            <button type="button" onClick={()=>{closeCamera();(cameraTarget==="highlight"?highlightFileRef.current:fileRef.current)?.click();}} className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-white/70 bg-black/40 text-xl" aria-label="Open gallery">▧</button>
+            <button type="button" onClick={cameraMode==="photo"?capturePhoto:toggleRecording} aria-label={cameraMode==="photo"?"Take photo":isRecording?"Stop recording":"Start recording"} className={"flex h-[76px] w-[76px] items-center justify-center rounded-full border-[5px] border-white bg-transparent shadow-[0_0_0_3px_rgba(0,0,0,.35)]"}>
+              <span className={"block rounded-full "+(cameraMode==="video"&&isRecording?"h-7 w-7 rounded-md bg-red-500":"h-[58px] w-[58px] bg-white")}/>
+            </button>
+            <button type="button" onClick={()=>openCamera(cameraFacing==="environment"?"user":"environment")} className="flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-black/40 text-xl" aria-label="Switch camera">⟳</button>
+          </div>
+          <p className="mt-5 text-center text-[10px] font-semibold tracking-wider text-white/70">{isRecording?"RECORDING · TAP TO STOP":cameraMode==="photo"?"TAP TO CAPTURE":"TAP TO RECORD"}</p>
+        </div>
+      </div>}
+      {showPostComposer&&isOwnerArtist&&<div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black px-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"><section role="dialog" aria-modal="true" aria-label="Create a District post" className="flex h-full max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-[#080808]"><div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4"><button type="button" onClick={()=>setShowPostComposer(false)} className="text-sm text-zinc-300">Cancel</button><h2 className="text-sm font-bold tracking-wide">NEW POST</h2><button type="button" onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-full bg-red-400 px-4 py-2 text-xs font-black text-black disabled:opacity-40">{publishing?"Posting…":"Share"}</button></div><div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"><div className="flex items-center gap-3">{avatarUrl?<img src={avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover"/>:<div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 font-black">{artistName.slice(0,1)}</div>}<div><p className="text-sm font-bold">{artistName}</p><p className="text-[11px] text-zinc-500">Sharing with The Members District</p></div></div><div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-[#111]"><div className="flex aspect-[4/5] max-h-[48vh] items-center justify-center bg-black">{filePreview&&file?.type.startsWith("image/")?<img src={filePreview} alt="Selected post preview" className="h-full w-full object-contain"/>:filePreview&&file?.type.startsWith("video/")?<video src={filePreview} controls playsInline className="h-full w-full object-contain"/>:<div className="px-8 text-center"><div className="text-4xl text-zinc-600">＋</div><p className="mt-3 text-sm font-semibold text-zinc-300">Add a photo or video</p><p className="mt-1 text-xs text-zinc-600">Choose from your gallery or open your camera</p></div>}</div><div className="grid grid-cols-2 border-t border-white/10"><button type="button" onClick={()=>openCamera("environment")} className="flex items-center justify-center gap-2 border-r border-white/10 py-4 text-xs font-semibold text-white">◎ Camera</button><button type="button" onClick={()=>fileRef.current?.click()} className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-white">▧ Gallery</button></div><input ref={postCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/><input ref={postCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/><input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/></div>{file&&<div className="mt-2 flex items-center justify-between rounded-lg bg-white/[.04] px-3 py-2"><p className="min-w-0 truncate text-xs text-zinc-300">{file.name}</p><button type="button" onClick={()=>{setFile(null);if(fileRef.current)fileRef.current.value="";}} className="ml-3 text-xs font-semibold text-red-200">Remove</button></div>}<textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} placeholder="Write a caption…" className="mt-4 min-h-24 w-full resize-y rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/><div className="mt-4 rounded-xl border border-white/10 bg-[#111] p-3"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-semibold text-zinc-300">⌖ Add location</span>{selectedLocation&&<button type="button" onClick={()=>{setSelectedLocation(null);setLocationQuery("");}} className="text-xs text-red-200">Remove</button>}</div>{selectedLocation?<div className="text-sm text-white"><span className="font-semibold">{selectedLocation.name}</span>{selectedLocation.address&&<p className="mt-1 text-xs text-zinc-500">{selectedLocation.address}</p>}</div>:<><div className="flex gap-2"><input value={locationQuery} onChange={e=>{setLocationQuery(e.target.value);setLocationResults([]);}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();searchLocations();}}} placeholder="Search a venue, city, or address" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black px-3 py-2 text-xs text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/><button type="button" onClick={searchLocations} disabled={searchingLocations||!locationQuery.trim()} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{searchingLocations?"Searching…":"Search"}</button></div>{locationResults.length>0&&<div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-white/10 bg-[#111]">{locationResults.map((place,index)=><button type="button" key={place.name+place.latitude+place.longitude+index} onClick={()=>{setSelectedLocation(place);setLocationQuery(place.name);setLocationResults([]);}} className="block w-full border-b border-white/5 px-3 py-2 text-left last:border-0 hover:bg-white/5"><span className="block text-xs font-semibold text-white">{place.name}</span>{place.address&&<span className="mt-0.5 block text-[10px] text-zinc-500">{place.address}</span>}</button>)}</div>}</>}</div></div><div className="shrink-0 border-t border-white/10 bg-[#080808] p-4"><button type="button" onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="min-h-12 w-full rounded-xl bg-red-400 px-5 py-3 text-sm font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div></section></div>}
 
       <section className="mt-7 border-b border-white/10 pb-7">
         <div className="flex items-start gap-5 overflow-x-auto pb-2">
@@ -260,7 +437,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
         </div>
       </section>
 
-      {showHighlightCreator&&<div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black px-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"><section role="dialog" aria-modal="true" aria-labelledby="highlight-create-title" className="flex h-full max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-[#080808]"><div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4"><button type="button" onClick={()=>setShowHighlightCreator(false)} className="text-sm text-zinc-300">Cancel</button><h2 id="highlight-create-title" className="text-sm font-bold tracking-wide">{highlightMode==="story"?"NEW STORY":"NEW HIGHLIGHT"}</h2><button type="button" onClick={createHighlight} disabled={savingHighlight||!highlightFiles.length||(highlightMode==="highlight"&&!highlightTitle.trim())} className="rounded-full bg-red-400 px-4 py-2 text-xs font-black text-black disabled:opacity-40">{savingHighlight?"Saving…":highlightMode==="story"?"Share":"Save"}</button></div><div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"><p className="text-xs text-zinc-400">{highlightMode==="story"?"Choose photos or videos for your story. Your story is saved in the Stories highlight on your profile.":"Build a highlight from up to 20 photos or videos."}</p>{highlightMode==="highlight"&&<input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Highlight name" className="mt-4 w-full rounded-xl border border-white/10 bg-[#111] px-3 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/>}<div className="mt-4 grid grid-cols-3 gap-2"><button type="button" onClick={()=>highlightCameraPhotoRef.current?.click()} className="rounded-xl border border-white/15 bg-[#111] px-2 py-4 text-xs font-semibold text-white">◎ Photo</button><button type="button" onClick={()=>highlightCameraVideoRef.current?.click()} className="rounded-xl border border-white/15 bg-[#111] px-2 py-4 text-xs font-semibold text-white">◉ Video</button><button type="button" onClick={()=>highlightFileRef.current?.click()} className="rounded-xl border border-white/15 bg-[#111] px-2 py-4 text-xs font-semibold text-white">▧ Gallery</button></div><input ref={highlightCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>{const picked=Array.from(e.target.files||[]);setHighlightFiles(current=>[...current,...picked].slice(0,20));setNotice(picked.length+highlightFiles.length>20?"A highlight can contain up to 20 story items.":"");e.currentTarget.value="";}} className="hidden"/>{highlightFiles.length>0&&<><div className="mt-5 flex items-center justify-between"><p className="text-xs font-semibold text-white">{highlightFiles.length} selected</p><button type="button" onClick={()=>setHighlightFiles([])} className="text-xs text-red-200">Clear all</button></div><div className="mt-3 grid grid-cols-3 gap-2">{highlightFiles.map((item,index)=><div key={index} className="relative aspect-square overflow-hidden rounded-lg border border-white/10 bg-[#111]">{highlightPreviews[index]&&item.type.startsWith("image/")?<img src={highlightPreviews[index]} alt={item.name} className="h-full w-full object-cover"/>:highlightPreviews[index]&&item.type.startsWith("video/")?<video src={highlightPreviews[index]} className="h-full w-full object-cover"/>:<div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-zinc-400">{item.name}</div>}<button type="button" onClick={()=>setHighlightFiles(current=>current.filter((_,i)=>i!==index))} aria-label={"Remove "+item.name} className="absolute right-1 top-1 rounded-full bg-black/80 px-2 py-1 text-xs text-white">×</button></div>)}</div></>}</div><div className="shrink-0 border-t border-white/10 bg-[#080808] p-4"><button type="button" onClick={createHighlight} disabled={savingHighlight||!highlightFiles.length||(highlightMode==="highlight"&&!highlightTitle.trim())} className="min-h-12 w-full rounded-xl bg-red-400 px-5 py-3 text-sm font-black text-black disabled:opacity-40">{savingHighlight?"Saving…":highlightMode==="story"?"Share story":"Create highlight"}</button></div></section></div>}
+      {showHighlightCreator&&<div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black px-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"><section role="dialog" aria-modal="true" aria-labelledby="highlight-create-title" className="flex h-full max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-[#080808]"><div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4"><button type="button" onClick={()=>setShowHighlightCreator(false)} className="text-sm text-zinc-300">Cancel</button><h2 id="highlight-create-title" className="text-sm font-bold tracking-wide">{highlightMode==="story"?"NEW STORY":"NEW HIGHLIGHT"}</h2><button type="button" onClick={createHighlight} disabled={savingHighlight||!highlightFiles.length||(highlightMode==="highlight"&&!highlightTitle.trim())} className="rounded-full bg-red-400 px-4 py-2 text-xs font-black text-black disabled:opacity-40">{savingHighlight?"Saving…":highlightMode==="story"?"Share":"Save"}</button></div><div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"><p className="text-xs text-zinc-400">{highlightMode==="story"?"Choose photos or videos for your story. Your story is saved in the Stories highlight on your profile.":"Build a highlight from up to 20 photos or videos."}</p>{highlightMode==="highlight"&&<input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Highlight name" className="mt-4 w-full rounded-xl border border-white/10 bg-[#111] px-3 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/>}<div className="mt-4 grid grid-cols-3 gap-2"><button type="button" onClick={()=>openCamera("environment","highlight","photo")} className="rounded-xl border border-white/15 bg-[#111] px-2 py-4 text-xs font-semibold text-white">◎ Photo</button><button type="button" onClick={()=>openCamera("environment","highlight","video")} className="rounded-xl border border-white/15 bg-[#111] px-2 py-4 text-xs font-semibold text-white">◉ Video</button><button type="button" onClick={()=>highlightFileRef.current?.click()} className="rounded-xl border border-white/15 bg-[#111] px-2 py-4 text-xs font-semibold text-white">▧ Gallery</button></div><input ref={highlightCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>{const picked=Array.from(e.target.files||[]);setHighlightFiles(current=>[...current,...picked].slice(0,20));setNotice(picked.length+highlightFiles.length>20?"A highlight can contain up to 20 story items.":"");e.currentTarget.value="";}} className="hidden"/>{highlightFiles.length>0&&<><div className="mt-5 flex items-center justify-between"><p className="text-xs font-semibold text-white">{highlightFiles.length} selected</p><button type="button" onClick={()=>setHighlightFiles([])} className="text-xs text-red-200">Clear all</button></div><div className="mt-3 grid grid-cols-3 gap-2">{highlightFiles.map((item,index)=><div key={index} className="relative aspect-square overflow-hidden rounded-lg border border-white/10 bg-[#111]">{highlightPreviews[index]&&item.type.startsWith("image/")?<img src={highlightPreviews[index]} alt={item.name} className="h-full w-full object-cover"/>:highlightPreviews[index]&&item.type.startsWith("video/")?<video src={highlightPreviews[index]} className="h-full w-full object-cover"/>:<div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-zinc-400">{item.name}</div>}<button type="button" onClick={()=>setHighlightFiles(current=>current.filter((_,i)=>i!==index))} aria-label={"Remove "+item.name} className="absolute right-1 top-1 rounded-full bg-black/80 px-2 py-1 text-xs text-white">×</button></div>)}</div></>}</div><div className="shrink-0 border-t border-white/10 bg-[#080808] p-4"><button type="button" onClick={createHighlight} disabled={savingHighlight||!highlightFiles.length||(highlightMode==="highlight"&&!highlightTitle.trim())} className="min-h-12 w-full rounded-xl bg-red-400 px-5 py-3 text-sm font-black text-black disabled:opacity-40">{savingHighlight?"Saving…":highlightMode==="story"?"Share story":"Create highlight"}</button></div></section></div>}
 
       {activeHighlight&&activeHighlight.items.length>0&&<div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 p-3 sm:p-6">
         <section className="relative flex h-[min(82vh,760px)] w-full max-w-md flex-col overflow-hidden rounded-xl bg-[#101010]">
@@ -273,14 +450,15 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
         </section>
       </div>}
 
-      <div className="mt-5 grid grid-cols-2 border-y border-white/10"><button type="button" onClick={()=>setActiveTab("posts")} className={"flex items-center justify-center gap-2 border-t-2 py-3 text-[10px] font-black tracking-[.18em] "+(activeTab==="posts"?"border-red-300 text-white":"border-transparent text-zinc-500")} aria-pressed={activeTab==="posts"}>▦ POSTS</button><button type="button" onClick={()=>setActiveTab("videos")} className={"flex items-center justify-center gap-2 border-t-2 py-3 text-[10px] font-black tracking-[.18em] "+(activeTab==="videos"?"border-red-300 text-white":"border-transparent text-zinc-500")} aria-pressed={activeTab==="videos"}>▷ VIDEOS</button></div>
-      {(()=>{const visiblePosts=activeTab==="videos"?posts.filter(post=>post.media_type==="video"):posts.filter(post=>post.media_type!=="video");return visiblePosts.length===0?<div className="px-6 py-16 text-center"><p className="font-bold">{activeTab==="videos"?"No videos yet":"No posts yet"}</p><p className="mt-2 text-sm text-zinc-500">{activeTab==="videos"?"Artist videos will appear here.":`When ${artistName} shares a moment, it will appear here.`}</p></div>:<div className="mt-1 grid grid-cols-3 gap-1">{visiblePosts.map(post=><article key={post.id} role="button" tabIndex={0} aria-label={"Open post by "+artistName} onClick={()=>setActivePost(post)} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();setActivePost(post);}}} className="group relative aspect-square cursor-pointer overflow-hidden bg-[#111]">{post.media_url?post.media_type==="video"?<video src={post.media_url} playsInline preload="metadata" className="h-full w-full object-cover"/>:<img src={post.media_url} alt={artistName+" post"} className="h-full w-full object-cover"/>:<div className="flex h-full w-full items-center justify-center p-3"><p className="line-clamp-6 whitespace-pre-wrap text-center text-xs text-zinc-200">{post.body||" "}</p></div>}{post.location_name&&<span className="absolute left-2 top-2 max-w-[85%] truncate rounded-md bg-black/75 px-2 py-1 text-[9px] text-white">⌖ {post.location_name}</span>}<div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 text-[10px] text-white"><div className="flex items-center justify-center gap-3"><button onClick={event=>{event.stopPropagation();toggleLike(post);}} className={post.liked?"font-bold text-red-300":"font-bold"} aria-label={post.liked?"Unlike post":"Like post"}>{post.liked?"♥":"♡"} {post.like_count}</button><button onClick={event=>{event.stopPropagation();setActivePost(post);loadComments(post.id);}} className="font-bold" aria-label="View comments">◯ {post.comment_count}</button></div></div>{openComments===post.id&&<div onClick={event=>event.stopPropagation()} className="absolute inset-x-0 bottom-0 z-10 max-h-2/3 overflow-y-auto border-t border-white/10 bg-black/95 p-3 text-xs"><div className="mb-2 flex justify-between"><strong>Comments</strong><button onClick={()=>setOpenComments(null)} aria-label="Close comments">✕</button></div>{(comments[post.id]||[]).map(comment=><p key={comment.id} className="mb-2 text-zinc-300"><strong className="mr-2">{comment.display_name}</strong>{comment.body}</p>)}<div className="mt-2 flex gap-2"><input value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a comment…" maxLength={1000} className="min-w-0 flex-1 rounded-full border border-white/10 bg-[#111] px-3 py-2 outline-none"/><button onClick={()=>addComment(post.id)} className="font-bold text-red-200">Post</button></div></div>}</article>)}</div>})()}
+      <div className={"mt-5 grid border-y border-white/10 "+(isOwnerArtist?"grid-cols-3":"grid-cols-2")}><button type="button" onClick={()=>setActiveTab("posts")} className={"flex items-center justify-center gap-2 border-t-2 py-3 text-[10px] font-black tracking-[.18em] "+(activeTab==="posts"?"border-red-300 text-white":"border-transparent text-zinc-500")} aria-pressed={activeTab==="posts"}>▦ POSTS</button><button type="button" onClick={()=>setActiveTab("videos")} className={"flex items-center justify-center gap-2 border-t-2 py-3 text-[10px] font-black tracking-[.18em] "+(activeTab==="videos"?"border-red-300 text-white":"border-transparent text-zinc-500")} aria-pressed={activeTab==="videos"}>▷ VIDEOS</button>{isOwnerArtist&&<button type="button" onClick={()=>setActiveTab("archived")} className={"flex items-center justify-center gap-2 border-t-2 py-3 text-[10px] font-black tracking-[.18em] "+(activeTab==="archived"?"border-red-300 text-white":"border-transparent text-zinc-500")} aria-pressed={activeTab==="archived"}>▣ ARCHIVED</button>}</div>
+      {(()=>{const visiblePosts=activeTab==="archived"?posts.filter(post=>post.status==="archived"):activeTab==="videos"?posts.filter(post=>post.status!=="archived"&&post.media_type==="video"):posts.filter(post=>post.status!=="archived"&&post.media_type!=="video");return visiblePosts.length===0?<div className="px-6 py-16 text-center"><p className="font-bold">{activeTab==="archived"?"No archived posts":activeTab==="videos"?"No videos yet":"No posts yet"}</p><p className="mt-2 text-sm text-zinc-500">{activeTab==="archived"?"Archived posts stay private here until you restore or delete them.":activeTab==="videos"?"Artist videos will appear here.":`When ${artistName} shares a moment, it will appear here.`}</p></div>:<div className="mt-1 grid grid-cols-3 gap-1">{visiblePosts.map(post=><article key={post.id} role="button" tabIndex={0} aria-label={"Open post by "+artistName} onClick={()=>setActivePost(post)} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();setActivePost(post);}}} className="group relative aspect-square cursor-pointer overflow-hidden bg-[#111]">{post.media_url?post.media_type==="video"?<video src={post.media_url} muted loop autoPlay playsInline preload="metadata" data-tmd-autoplay-video onError={()=>setVideoLoadErrors(current=>({...current,[post.id]:true}))} className="h-full w-full object-cover"/>:<img src={post.media_url} alt={artistName+" post"} className="h-full w-full object-cover"/>:<div className="flex h-full w-full items-center justify-center p-3"><p className="line-clamp-6 whitespace-pre-wrap text-center text-xs text-zinc-200">{post.body||" "}</p></div>}{videoLoadErrors[post.id]&&<span className="absolute inset-0 flex items-center justify-center bg-[#101010] px-3 text-center text-[10px] font-semibold text-zinc-300">Video file unavailable</span>}{post.location_name&&<span className="absolute left-2 top-2 max-w-[85%] truncate rounded-md bg-black/75 px-2 py-1 text-[9px] text-white">⌖ {post.location_name}</span>}<div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 text-[10px] text-white"><div className="flex items-center justify-center gap-3"><button onClick={event=>{event.stopPropagation();toggleLike(post);}} className={post.liked?"font-bold text-red-300":"font-bold"} aria-label={post.liked?"Unlike post":"Like post"}>{post.liked?"♥":"♡"} {post.like_count}</button><button onClick={event=>{event.stopPropagation();setActivePost(post);loadComments(post.id);}} className="font-bold" aria-label="View comments">◯ {post.comment_count}</button></div></div>{openComments===post.id&&<div onClick={event=>event.stopPropagation()} className="absolute inset-x-0 bottom-0 z-10 max-h-2/3 overflow-y-auto border-t border-white/10 bg-black/95 p-3 text-xs"><div className="mb-2 flex justify-between"><strong>Comments</strong><button onClick={()=>setOpenComments(null)} aria-label="Close comments">✕</button></div>{(comments[post.id]||[]).map(comment=><p key={comment.id} className="mb-2 text-zinc-300"><strong className="mr-2">{comment.display_name}</strong>{comment.body}</p>)}<div className="mt-2 flex gap-2"><input value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a comment…" maxLength={1000} className="min-w-0 flex-1 rounded-full border border-white/10 bg-[#111] px-3 py-2 outline-none"/><button onClick={()=>addComment(post.id)} className="font-bold text-red-200">Post</button></div></div>}</article>)}</div>})()}
       {activePost&&<div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-3 sm:p-6" onClick={()=>setActivePost(null)}>
         <section role="dialog" aria-modal="true" aria-label="Post details" onClick={event=>event.stopPropagation()} className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#101010] sm:flex-row">
-          <button type="button" onClick={()=>setActivePost(null)} aria-label="Close post" className="absolute right-3 top-2 z-20 text-2xl text-white drop-shadow">×</button>
-          <div className="flex min-h-[260px] flex-1 items-center justify-center bg-black sm:min-h-0">{activePost.media_url?activePost.media_type==="video"?<video src={activePost.media_url} controls autoPlay playsInline className="max-h-[78vh] w-full object-contain"/>:<img src={activePost.media_url} alt={artistName+" post"} className="max-h-[78vh] w-full object-contain"/>:<div className="max-h-[78vh] overflow-y-auto p-8"><p className="whitespace-pre-wrap text-center text-lg text-white">{activePost.body}</p></div>}</div>
+          <button type="button" onClick={()=>{setPostOptionsOpen(false);setActivePost(null);}} aria-label="Close post" className="absolute right-3 top-2 z-20 flex h-9 w-9 items-center justify-center text-2xl text-white drop-shadow">×</button>
+          <div className="flex min-h-[260px] flex-1 items-center justify-center bg-black sm:min-h-0">{activePost.media_url?activePost.media_type==="video"?<video src={activePost.media_url} controls autoPlay muted playsInline preload="auto" onError={()=>setVideoLoadErrors(current=>({...current,[activePost.id]:true}))} className="max-h-[78vh] w-full object-contain"/>:<img src={activePost.media_url} alt={artistName+" post"} className="max-h-[78vh] w-full object-contain"/>:<div className="max-h-[78vh] overflow-y-auto p-8"><p className="whitespace-pre-wrap text-center text-lg text-white">{activePost.body}</p></div>}</div>
+          {videoLoadErrors[activePost.id]&&<div className="absolute bottom-4 left-4 right-4 z-10 rounded-xl border border-white/10 bg-black/90 p-3 text-center text-xs text-zinc-200">This video file is missing or can’t be played. The artist will need to upload the original video again.</div>}
           <div className="flex max-h-[46vh] w-full flex-col border-t border-white/10 sm:max-h-[78vh] sm:w-[340px] sm:border-l sm:border-t-0">
-            <div className="flex items-center gap-3 border-b border-white/10 p-4"><div className="h-9 w-9 overflow-hidden rounded-full bg-zinc-800">{avatarUrl?<img src={avatarUrl} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-bold">{artistName.slice(0,1)}</span>}</div><div className="min-w-0"><div className="flex items-center gap-1"><strong className="truncate text-sm text-white">{artistName}</strong><VerifiedBadge className="h-4 w-4" label="Verified TMD artist" /></div><p className="text-[11px] text-zinc-500">@{artistUsername}</p>{activePost.location_name&&<a href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([activePost.location_name,activePost.location_address].filter(Boolean).join(", "))} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-zinc-300 hover:text-white">⌖ {activePost.location_name}</a>}</div></div>
+            <div className="relative flex items-center gap-3 border-b border-white/10 p-4 pr-16"><div className="h-9 w-9 overflow-hidden rounded-full bg-zinc-800">{avatarUrl?<img src={avatarUrl} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-bold">{artistName.slice(0,1)}</span>}</div><div className="min-w-0"><div className="flex items-center gap-1"><strong className="truncate text-sm text-white">{artistName}</strong><VerifiedBadge className="h-4 w-4" label="Verified TMD artist" /></div><p className="text-[11px] text-zinc-500">@{artistUsername}</p>{activePost.location_name&&<a href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([activePost.location_name,activePost.location_address].filter(Boolean).join(", "))} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-zinc-300 hover:text-white">⌖ {activePost.location_name}</a>}</div>{isOwnerArtist&&<button type="button" onClick={()=>setPostOptionsOpen(value=>!value)} aria-label="Post options" aria-expanded={postOptionsOpen} className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl font-black text-white hover:bg-white/10">···</button>}{isOwnerArtist&&postOptionsOpen&&<div className="absolute right-3 top-14 z-40 w-52 overflow-hidden rounded-2xl border border-white/10 bg-[#181818] shadow-2xl"><button type="button" onClick={()=>{setPostOptionsOpen(false);updatePostStatus(activePost,activePost.status==="archived"?"published":"archived");}} className="block w-full border-b border-white/10 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/5">{activePost.status==="archived"?"Show on profile":"Archive"}</button><button type="button" onClick={()=>{setPostOptionsOpen(false);const url=window.location.href;if(navigator.share)navigator.share({title:artistName+" | The Members District",url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>setNotice("Post link copied."));}} className="block w-full border-b border-white/10 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/5">Share</button><button type="button" onClick={()=>{setPostOptionsOpen(false);const url=window.location.href;if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>setNotice("Post link copied."));else setNotice("Copy link isn't available in this browser.");}} className="block w-full border-b border-white/10 px-4 py-3.5 text-left text-sm font-medium text-white hover:bg-white/5">Copy link</button><button type="button" onClick={()=>{setPostOptionsOpen(false);deletePost(activePost);}} className="block w-full border-b border-white/10 px-4 py-3.5 text-left text-sm font-semibold text-red-300 hover:bg-red-400/10">Delete</button><button type="button" onClick={()=>setPostOptionsOpen(false)} className="block w-full px-4 py-3.5 text-center text-sm font-semibold text-zinc-400 hover:bg-white/5">Cancel</button></div>}</div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4"><div className="flex items-start gap-2"><strong className="shrink-0 text-sm text-white">{artistName}</strong><VerifiedBadge className="mt-0.5 h-4 w-4" label="Verified TMD artist" /><p className="whitespace-pre-wrap text-sm text-zinc-300">{activePost.body}</p></div><p className="mt-3 text-[10px] uppercase tracking-wide text-zinc-600">{new Date(activePost.created_at).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}</p>
               <div className="mt-4 border-t border-white/10 pt-3">{(comments[activePost.id]||[]).map(comment=><p key={comment.id} className="mb-3 text-sm text-zinc-300"><strong className="mr-2 text-white">{comment.display_name}</strong>{comment.body}</p>)}{!comments[activePost.id]&&<button type="button" onClick={()=>loadComments(activePost.id)} className="text-xs text-zinc-400">View comments</button>}</div>
             </div>

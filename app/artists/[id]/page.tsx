@@ -17,7 +17,7 @@ export default async function ArtistProfilePage({ params }: Props) {
     artist.user_id ? db.from("member_profiles").select("avatar_url,username").eq("user_id",artist.user_id).maybeSingle() : Promise.resolve({data:null}),
     artist.user_id ? db.from("member_follows").select("follower_id",{count:"exact",head:true}).eq("followed_id",artist.user_id) : Promise.resolve({count:0}),
     artist.user_id ? db.from("member_follows").select("followed_id",{count:"exact",head:true}).eq("follower_id",artist.user_id) : Promise.resolve({count:0}),
-    artist.user_id ? db.from("posts").select("id,author_id,body,media_url,media_type,location_name,location_address,location_latitude,location_longitude,created_at").eq("author_id",artist.user_id).eq("status","published").order("created_at",{ascending:false}).limit(50) : Promise.resolve({data:[]}),
+    artist.user_id ? db.from("posts").select("id,author_id,body,media_url,media_type,status,location_name,location_address,location_latitude,location_longitude,created_at").eq("author_id",artist.user_id).in("status",user?.id===artist.user_id?["published","archived"]:["published"]).order("created_at",{ascending:false}).limit(50) : Promise.resolve({data:[]}),
     artist.user_id ? db.from("posts").select("id",{count:"exact",head:true}).eq("author_id",artist.user_id).eq("status","published") : Promise.resolve({count:0}),
     user&&artist.user_id&&user.id!==artist.user_id ? db.from("member_follows").select("follower_id").eq("follower_id",user.id).eq("followed_id",artist.user_id).maybeSingle() : Promise.resolve({data:null}),
   ]);
