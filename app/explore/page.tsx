@@ -11,6 +11,7 @@ type Announcement = { id: string; title: string; body: string; created_at: strin
 type Submission = { id: string; artist_id: string | null; title: string; submission_type: "song" | "video"; file_url: string | null; created_at: string };
 type Popup = { id: string; title: string; description: string | null; location: string | null; event_date: string | null; image_url: string | null };
 type Merch = { id: string; title: string; description: string | null; price: number | null; image_url: string | null; product_url: string | null };
+type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; created_at:string; location_name:string|null; artist_id:string; artist_name:string; avatar_url:string|null; likes_count:number; comments_count:number; liked:boolean };
 type Tab = "home" | "artists" | "music" | "videos" | "events" | "popups" | "gear" | "updates";
 
 const tabs: { id: Tab; label: string }[] = [
@@ -27,6 +28,8 @@ export default function ExploreDistrictPage() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [popups, setPopups] = useState<Popup[]>([]);
   const [merch, setMerch] = useState<Merch[]>([]);
+  const [feedPosts, setFeedPosts] = useState<FeedPost[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [saved, setSaved] = useState<string[]>([]);
   const [eventInterests, setEventInterests] = useState<string[]>([]);
   const [popupInterests, setPopupInterests] = useState<string[]>([]);
@@ -56,6 +59,7 @@ export default function ExploreDistrictPage() {
           db.from("submissions").select("id,artist_id,title,submission_type,file_url,created_at").eq("status", "approved").order("created_at", { ascending: false }),
           db.from("pop_ups").select("id,title,description,location,event_date,image_url").eq("status", "published").order("event_date", { ascending: true }),
           db.from("merch_items").select("id,title,description,price,image_url,product_url").eq("status", "published").order("created_at", { ascending: false }),
+          db.from("posts").select("id,author_id,body,media_url,media_type,location_name,created_at").eq("status", "published").order("created_at", { ascending: false }).limit(12),
         ]);
         if (!active) return;
         if (results[0].error) throw results[0].error;
@@ -75,26 +79,28 @@ export default function ExploreDistrictPage() {
           avatar_url: profileImagesByUser.get(artist.user_id || "")?.avatar_url || artist.photo_url || null,
           cover_url: profileImagesByUser.get(artist.user_id || "")?.cover_url || artist.cover_url || null,
         }));
-        const hasWayne35 = artistsWithImages.some((artist: Artist) => artist.stage_name.trim().toLowerCase() === "wayne35");
-        let wayneProfile: { user_id: string; avatar_url: string | null; cover_url: string | null } | null = null;
-        if (!hasWayne35) {
-          const { data: profile } = await db
-            .from("member_profiles")
-            .select("user_id,avatar_url,cover_url")
-            .eq("username", "wayne35__")
-            .maybeSingle();
-          wayneProfile = profile;
-        }
-        const featuredWayne: Artist = {
-          id: "wayne35-featured",
-          stage_name: "Wayne35",
-          bio: "First official artist on The Members District. Kansas City roots, Long Beach connection.",
-          photo_url: null,
-          user_id: wayneProfile?.user_id || null,
-          avatar_url: wayneProfile?.avatar_url || null,
-          cover_url: wayneProfile?.cover_url || null,
-        };
-        setArtists(hasWayne35 ? artistsWithImages : [featuredWayne, ...artistsWithImages]);
+        setArtists(artistsWithImages);
+        const { data: authData } = await db.auth.getUser();
+        const signedInUserId = authData.user?.id || null;
+        setCurrentUserId(signedInUserId);
+        const rawFeed = (results[6].data || []) as Omit<FeedPost,"artist_id"|"artist_name"|"avatar_url"|"likes_count"|"comments_count"|"liked">[];
+        const artistByUser = new Map(artistsWithImages.filter(a=>a.user_id).map(a=>[a.user_id as string,a]));
+        const visibleFeed = rawFeed.filter(post=>artistByUser.has(post.author_id));
+        const feedIds = visibleFeed.map(post=>post.id);
+        const [{data:feedLikes},{data:feedComments},{data:myFeedLikes}] = feedIds.length ? await Promise.all([
+          db.from("post_likes").select("post_id").in("post_id",feedIds),
+          db.from("post_comments").select("post_id").in("post_id",feedIds),
+          signedInUserId ? db.from("post_likes").select("post_id").eq("user_id",signedInUserId).in("post_id",feedIds) : Promise.resolve({data:[]}),
+        ]) : [{data:[]},{data:[]},{data:[]}];
+        const likeCounts = new Map<string,number>();
+        (feedLikes||[]).forEach(row=>likeCounts.set(row.post_id,(likeCounts.get(row.post_id)||0)+1));
+        const commentCounts = new Map<string,number>();
+        (feedComments||[]).forEach(row=>commentCounts.set(row.post_id,(commentCounts.get(row.post_id)||0)+1));
+        const likedIds = new Set((myFeedLikes||[]).map(row=>row.post_id));
+        setFeedPosts(visibleFeed.map(post=>{
+          const artist=artistByUser.get(post.author_id)!;
+          return {...post,artist_id:artist.id,artist_name:artist.stage_name,avatar_url:artist.avatar_url||artist.photo_url,likes_count:likeCounts.get(post.id)||0,comments_count:commentCounts.get(post.id)||0,liked:likedIds.has(post.id)};
+        }));
         setEvents(results[1].data || []);
         setAnnouncements(results[2].data || []);
         setSubmissions(results[3].data || []);
@@ -165,17 +171,12 @@ export default function ExploreDistrictPage() {
         {loading && <p className="py-12 text-center text-sm text-zinc-500">Loading your District…</p>}
 
         {!loading && tab==="home" && <div className="mt-9 space-y-10">
-          <Link href="/wayne35" className="group block overflow-hidden rounded-2xl border border-red-200/25 bg-[radial-gradient(ellipse_at_85%_20%,rgba(220,38,38,.24),transparent_45%),linear-gradient(110deg,#241010,#090909_70%)] p-6 transition hover:border-red-200/50 sm:p-8">
-            <p className="text-[10px] font-bold tracking-[.35em] text-red-200">TMD FEATURED ARTIST</p>
-            <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-              <div><h2 className="text-3xl font-black tracking-tight sm:text-4xl">WAYNE35</h2><p className="mt-2 max-w-xl text-sm leading-6 text-zinc-300">Recording artist, songwriter, and Founder &amp; CEO of The Members District.</p></div>
-              <span className="rounded-full bg-white px-5 py-3 text-xs font-bold text-black group-hover:bg-zinc-200">View artist profile ↗</span>
-            </div>
-          </Link>
+          <section className="rounded-2xl border border-red-300/20 bg-[#0b0b0b] p-5 sm:p-7"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.3em] text-red-200">THE DISTRICT IS MOVING</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">What’s happening now.</h2><p className="mt-2 max-w-xl text-sm text-zinc-400">Fresh moments shared by TMD-approved artists. Real posts, real people, right from the District.</p></div><span className="rounded-full border border-white/10 px-3 py-1 text-[10px] text-zinc-400">{feedPosts.length} RECENT POSTS</span></div><div className="mt-5"><CommunityFeed key={feedPosts.map(post=>post.id).join("-")} posts={feedPosts} currentUserId={currentUserId}/></div></section>
           <section><div className="flex items-end justify-between gap-4"><div><p className="text-[10px] tracking-[0.3em] text-zinc-500">YOUR DISTRICT</p><h2 className="mt-2 text-2xl font-bold sm:text-3xl">Welcome in.</h2></div><span className="rounded-full border border-white/15 px-3 py-1 text-[10px] text-zinc-400">MEMBER PREVIEW</span></div>
-            {home ? <div className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-red-200/20 bg-gradient-to-r from-red-950/30 to-white/[0.03] p-5 sm:flex-row sm:items-center"><div><p className="text-[10px] tracking-[0.3em] text-red-200">YOUR HOME ARTIST</p><h3 className="mt-2 text-2xl font-black">{home.stage_name}</h3><p className="mt-1 text-sm text-zinc-400">{home.bio || "Your artist, front and center."}</p></div><Link href={home.id === "wayne35-featured" ? "/wayne35" : `/artists/${home.id}`} className="rounded-full bg-white px-5 py-2 text-center text-xs font-bold text-black">Visit artist</Link></div> : <p className="mt-4 text-sm text-zinc-500">Choose a Home Artist from any artist card to personalize your District.</p>}
+            {home ? <div className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-red-200/20 bg-gradient-to-r from-red-950/30 to-white/[0.03] p-5 sm:flex-row sm:items-center"><div><p className="text-[10px] tracking-[0.3em] text-red-200">YOUR HOME ARTIST</p><h3 className="mt-2 text-2xl font-black">{home.stage_name}</h3><p className="mt-1 text-sm text-zinc-400">{home.bio || "Your artist, front and center."}</p></div><Link href={`/artists/${home.id}`} className="rounded-full bg-white px-5 py-2 text-center text-xs font-bold text-black">Visit artist</Link></div> : <p className="mt-4 text-sm text-zinc-500">Choose a Home Artist from any artist card to personalize your District.</p>}
           </section>
-          <Shelf title="Your followed artists" detail="Set a Home Artist from Discover to make this space yours." count={saved.filter(id=>artists.some(a=>a.id===id)).length}>
+          <Shelf title="Artist Avenue" detail="Meet the artists shaping The Members District. Open a profile, follow their journey, and choose your own Home Artist." count={artists.length}><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{artists.slice(0,3).map(a=><ArtistCard key={a.id} artist={a} saved={saved.includes(a.id)} onSave={()=>toggleSaved(a.id)} onHome={()=>chooseHomeArtist(a.id)} isHome={homeArtist===a.id}/>)}</div><div className="mt-4"><button onClick={()=>setTab("artists")} className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white">Explore the full roster ↗</button></div></Shelf>
+          <Shelf title="Your saved artists" detail="Artists you’ve saved on this device. Choose a Home Artist to personalize your District." count={saved.filter(id=>artists.some(a=>a.id===id)).length}>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{artists.filter(a=>saved.includes(a.id)).slice(0,3).map(a=><ArtistCard key={a.id} artist={a} saved={saved.includes(a.id)} onSave={()=>toggleSaved(a.id)} onHome={()=>chooseHomeArtist(a.id)} isHome={homeArtist===a.id}/>)}</div>
           </Shelf>
           <Shelf title="Fresh from the District" detail="Approved releases and videos from the TMD roster." count={songs.length+videos.length}><div className="grid gap-3 sm:grid-cols-2">{submissions.slice(0,4).map(s=><ContentCard key={s.id} item={s} artist={artistName(s.artist_id)}/>)}</div></Shelf>
@@ -195,6 +196,31 @@ export default function ExploreDistrictPage() {
       <footer className="border-t border-white/10 px-5 py-8 text-center text-[10px] tracking-[.3em] text-zinc-600">TMD — THE MEMBERS DISTRICT</footer>
     </main>
   );
+}
+
+
+function CommunityFeed({posts:initialPosts,currentUserId}:{posts:FeedPost[];currentUserId:string|null}){
+  const [posts,setPosts]=useState(initialPosts);
+  const [busyId,setBusyId]=useState("");
+  async function toggleLike(post:FeedPost){
+    const db=createClient();
+    if(!db)return;
+    if(!currentUserId){window.location.href="/join?mode=login&next="+encodeURIComponent("/explore");return;}
+    if(busyId===post.id)return;
+    setBusyId(post.id);
+    const next=!post.liked;
+    setPosts(current=>current.map(item=>item.id===post.id?{...item,liked:next,likes_count:Math.max(0,item.likes_count+(next?1:-1))}:item));
+    const result=next?await db.from("post_likes").insert({post_id:post.id,user_id:currentUserId}):await db.from("post_likes").delete().eq("post_id",post.id).eq("user_id",currentUserId);
+    if(result.error)setPosts(current=>current.map(item=>item.id===post.id?{...item,liked:!next,likes_count:Math.max(0,item.likes_count+(next?-1:1))}:item));
+    setBusyId("");
+  }
+  if(!posts.length)return <div className="rounded-xl border border-dashed border-white/10 px-5 py-8 text-center"><p className="font-semibold text-white">The District feed is warming up.</p><p className="mt-2 text-sm text-zinc-500">As approved artists share posts, their latest moments will appear here.</p></div>;
+  return <div className="grid gap-3 md:grid-cols-2">{posts.slice(0,6).map(post=><article key={post.id} className="overflow-hidden rounded-xl border border-white/10 bg-black/40">
+    <div className="flex items-center gap-3 p-4"><div className="h-10 w-10 overflow-hidden rounded-full border border-white/10 bg-zinc-900">{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center font-bold">{post.artist_name.slice(0,1)}</span>}</div><div className="min-w-0 flex-1"><Link href={`/artists/${post.artist_id}`} className="truncate text-sm font-bold text-white hover:text-red-200">{post.artist_name}</Link><p className="text-[10px] text-zinc-500">{new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}{post.location_name?" · "+post.location_name:""}</p></div><span className="rounded-full border border-red-300/20 px-2 py-1 text-[9px] tracking-wider text-red-200">DISTRICT POST</span></div>
+    {post.media_url&&(post.media_type==="video"?<video src={post.media_url} controls playsInline preload="metadata" className="max-h-[360px] w-full bg-black object-contain"/>:<img src={post.media_url} alt={post.body||"Artist post"} loading="lazy" className="max-h-[360px] w-full bg-black object-cover"/>)} 
+    {post.body&&<p className="whitespace-pre-wrap px-4 pt-3 text-sm leading-6 text-zinc-200">{post.body}</p>}
+    <div className="flex items-center gap-4 border-t border-white/10 px-4 py-3"><button type="button" disabled={busyId===post.id} onClick={()=>toggleLike(post)} className={post.liked?"text-sm font-semibold text-red-300":"text-sm font-semibold text-zinc-300 hover:text-white"}>{post.liked?"♥":"♡"} {post.likes_count} <span className="ml-1 text-xs font-normal">Like</span></button><Link href={`/artists/${post.artist_id}`} className="text-sm text-zinc-400 hover:text-white">◯ {post.comments_count} <span className="ml-1 text-xs">Comments</span></Link><Link href={`/artists/${post.artist_id}`} className="ml-auto text-xs font-semibold text-red-200">View artist ↗</Link></div>
+  </article>)}</div>;
 }
 
 function SectionTitle({title,detail}:{title:string;detail:string}){return <><h2 className="text-2xl font-bold sm:text-3xl">{title}</h2><p className="mt-2 text-sm text-zinc-500">{detail}</p></>}
