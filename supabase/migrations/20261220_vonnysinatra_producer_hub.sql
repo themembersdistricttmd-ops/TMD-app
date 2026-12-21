@@ -53,12 +53,6 @@ create policy "Producer can read own profile"
   on public.producer_profiles for select to authenticated
   using (user_id = (select auth.uid()));
 
-drop policy if exists "Producer can update own profile" on public.producer_profiles;
-create policy "Producer can update own profile"
-  on public.producer_profiles for update to authenticated
-  using (user_id = (select auth.uid()) and status = 'active')
-  with check (user_id = (select auth.uid()) and status = 'active');
-
 drop policy if exists "TMD admins manage producer profiles" on public.producer_profiles;
 create policy "TMD admins manage producer profiles"
   on public.producer_profiles for all to authenticated
@@ -92,7 +86,9 @@ create policy "TMD admins manage producer beats"
   with check (exists (select 1 from public.admin_users a where a.user_id = (select auth.uid())));
 
 grant select on public.producer_profiles to anon, authenticated;
-grant select, update on public.producer_profiles to authenticated;
+revoke update on public.producer_profiles from authenticated;
+grant update (user_id, producer_name, role, title, bio, photo_url, cover_url, is_verified, status, updated_at)
+  on public.producer_profiles to authenticated;
 grant select on public.producer_beats to anon, authenticated;
 grant insert, update, delete on public.producer_beats to authenticated;
 
