@@ -12,10 +12,10 @@ type Submission = { id: string; artist_id: string | null; title: string; submiss
 type Popup = { id: string; title: string; description: string | null; location: string | null; event_date: string | null; image_url: string | null };
 type Merch = { id: string; title: string; description: string | null; price: number | null; image_url: string | null; product_url: string | null };
 type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; created_at:string; location_name:string|null; artist_id:string; artist_name:string; avatar_url:string|null; likes_count:number; comments_count:number; liked:boolean };
-type Tab = "home" | "artists" | "music" | "videos" | "events" | "popups" | "gear" | "updates";
+type Tab = "home" | "artists" | "sound" | "music" | "videos" | "events" | "popups" | "gear" | "updates";
 
 const tabs: { id: Tab; label: string }[] = [
-  { id: "home", label: "For You" }, { id: "artists", label: "Artists" }, { id: "music", label: "Music" },
+  { id: "home", label: "For You" }, { id: "artists", label: "Artists" }, { id: "sound", label: "The Sound" }, { id: "music", label: "Music" },
   { id: "videos", label: "Videos" }, { id: "events", label: "Events" }, { id: "popups", label: "Pop-ups" },
   { id: "gear", label: "Gear" }, { id: "updates", label: "Updates" },
 ];
@@ -179,12 +179,25 @@ export default function ExploreDistrictPage() {
           <Shelf title="Your saved artists" detail="Artists you’ve saved on this device. Choose a Home Artist to personalize your District." count={saved.filter(id=>artists.some(a=>a.id===id)).length}>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{artists.filter(a=>saved.includes(a.id)).slice(0,3).map(a=><ArtistCard key={a.id} artist={a} saved={saved.includes(a.id)} onSave={()=>toggleSaved(a.id)} onHome={()=>chooseHomeArtist(a.id)} isHome={homeArtist===a.id}/>)}</div>
           </Shelf>
+          <section className="overflow-hidden rounded-2xl border border-red-300/20 bg-[radial-gradient(ellipse_at_85%_10%,rgba(220,38,38,.16),transparent_45%),#0b0b0b] p-5 sm:p-7"><p className="text-[10px] font-black tracking-[.3em] text-red-200">THE SOUND BEHIND TMD</p><div className="mt-3 flex flex-wrap items-center gap-2"><h2 className="text-2xl font-black">VonnySinatra</h2><VerifiedBadge className="h-5 w-5" label="Official TMD Executive Producer"/></div><p className="mt-2 text-sm text-zinc-400">The Mastermind Behind the TMD Sound.</p><Link href="/producers/vonnysinatra" className="mt-4 inline-flex rounded-full border border-white/20 px-4 py-2 text-xs font-bold text-white">Meet the Executive Producer ↗</Link></section>
           <Shelf title="Fresh from the District" detail="Approved releases and videos from the TMD roster." count={songs.length+videos.length}><div className="grid gap-3 sm:grid-cols-2">{submissions.slice(0,4).map(s=><ContentCard key={s.id} item={s} artist={artistName(s.artist_id)}/>)}</div></Shelf>
           <Shelf title="Coming together" detail="Shows, pop-ups and real-world District moments." count={events.length+popups.length}><div className="grid gap-3 sm:grid-cols-2">{events.slice(0,2).map(e=><EventCard key={e.id} event={e} interested={eventInterests.includes(e.id)} onInterest={()=>toggleInterest(e.id,"event")}/>) }{popups.slice(0,2).map(p=><PopupCard key={p.id} popup={p} interested={popupInterests.includes(p.id)} onInterest={()=>toggleInterest(p.id,"popup")}/>)}</div></Shelf>
           <Shelf title="The District bulletin" detail="Official word from TMD." count={announcements.length}><div className="grid gap-3 sm:grid-cols-2">{announcements.slice(0,2).map(a=><article key={a.id} className="rounded-2xl border border-white/10 p-5"><p className="text-[9px] tracking-[.25em] text-red-200">TMD UPDATE</p><h3 className="mt-2 font-bold">{a.title}</h3><p className="mt-2 text-sm leading-6 text-zinc-400">{a.body}</p></article>)}</div></Shelf>
         </div>}
 
         {!loading && tab==="artists" && <section className="mt-8"><SectionTitle title="The roster" detail="TMD-approved artists. Find your people and set your Home Artist."/><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{artists.map(a=><ArtistCard key={a.id} artist={a} saved={saved.includes(a.id)} onSave={()=>toggleSaved(a.id)} onHome={()=>chooseHomeArtist(a.id)} isHome={homeArtist===a.id}/>)}</div>{artists.length===0&&<Empty title="The roster is being built." detail="Approved TMD artist profiles will appear here as the roster is published."/>}</section>}
+        {!loading && tab==="sound" && <section className="mt-8">
+          <SectionTitle title="The Sound Behind TMD" detail="Meet the creative force shaping the musical identity of The Members District."/>
+          <article className="mt-5 overflow-hidden rounded-[28px] border border-red-300/20 bg-[radial-gradient(ellipse_at_85%_10%,rgba(220,38,38,.18),transparent_45%),linear-gradient(135deg,#171010,#080808_68%)]">
+            <div className="p-6 sm:p-9">
+              <p className="text-[10px] font-black tracking-[.32em] text-red-200">TMD EXECUTIVE PRODUCER</p>
+              <div className="mt-4 flex flex-wrap items-center gap-3"><h2 className="text-3xl font-black tracking-tight sm:text-5xl">VonnySinatra</h2><VerifiedBadge className="h-6 w-6" label="Official TMD Executive Producer"/></div>
+              <p className="mt-3 max-w-2xl text-base font-semibold text-zinc-200">The Mastermind Behind the TMD Sound.</p>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Discover the producer, explore the creative vision, and hear the sound helping shape The Members District.</p>
+              <Link href="/producers/vonnysinatra" className="mt-6 inline-flex rounded-full bg-white px-5 py-3 text-xs font-black text-black">Meet VonnySinatra ↗</Link>
+            </div>
+          </article>
+        </section>}
         {!loading && tab==="music" && <section className="mt-8"><SectionTitle title="Music from the District" detail="Approved songs and releases from TMD artists."/><div className="mt-5 grid gap-3 sm:grid-cols-2">{songs.map(s=><ContentCard key={s.id} item={s} artist={artistName(s.artist_id)}/>)}</div>{songs.length===0&&<Empty title="The first drop is loading." detail="Approved music submissions will appear here."/>}</section>}
         {!loading && tab==="videos" && <section className="mt-8"><SectionTitle title="Watch the District" detail="Videos, episodes and visuals from the roster."/><div className="mt-5 grid gap-3 sm:grid-cols-2">{videos.map(s=><ContentCard key={s.id} item={s} artist={artistName(s.artist_id)}/>)}</div>{videos.length===0&&<Empty title="The screen is yours soon." detail="Approved video submissions will appear here."/>}</section>}
         {!loading && tab==="events" && <section className="mt-8"><SectionTitle title="District events" detail="Shows, listening parties and community link-ups."/><div className="mt-5 grid gap-3 sm:grid-cols-2">{events.map(e=><EventCard key={e.id} event={e} interested={eventInterests.includes(e.id)} onInterest={()=>toggleInterest(e.id,"event")}/>)}</div>{events.length===0&&<Empty title="The next link-up is on the way." detail="Published TMD events will appear here."/>}</section>}
