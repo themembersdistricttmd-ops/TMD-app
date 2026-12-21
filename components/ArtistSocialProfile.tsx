@@ -29,6 +29,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [following,setFollowing]=useState(initiallyFollowing);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
+  const [videoLoadErrors,setVideoLoadErrors]=useState<Record<string,boolean>>({});
   const [body,setBody]=useState("");
   const [file,setFile]=useState<File|null>(null);
   const [filePreview,setFilePreview]=useState<string|null>(null);
@@ -61,6 +62,25 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
   useEffect(()=>{if(!file){setFilePreview(null);return;}const url=URL.createObjectURL(file);setFilePreview(url);return ()=>URL.revokeObjectURL(url);},[file]);
   useEffect(()=>{const urls=highlightFiles.map(item=>URL.createObjectURL(item));setHighlightPreviews(urls);return ()=>urls.forEach(url=>URL.revokeObjectURL(url));},[highlightFiles]);
+
+  useEffect(()=>{
+    if(typeof IntersectionObserver==="undefined")return;
+    const videos=Array.from(document.querySelectorAll<HTMLVideoElement>("[data-tmd-autoplay-video]"));
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        const video=entry.target as HTMLVideoElement;
+        if(entry.isIntersecting&&entry.intersectionRatio>=0.6){
+          video.muted=true;
+          video.play().catch(()=>{});
+        }else{
+          video.pause();
+        }
+      });
+    },{threshold:[0,0.6,1]});
+    videos.forEach(video=>observer.observe(video));
+    return ()=>observer.disconnect();
+  },[posts,activeTab]);
+
 
   useEffect(()=>{
     if(cameraStream&&cameraVideoRef.current){
@@ -256,14 +276,20 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     try{
       let mediaUrl:string|null=null;let mediaType:"image"|"video"|null=null;
       if(submittedFile){
-        const isVideo=submittedFile.type.startsWith("video/");
-        if(!submittedFile.type.startsWith("image/")&&!isVideo)throw new Error("Choose an image or video.");
+        const ext=submittedFile.name.split(".").pop()?.toLowerCase()||"";
+        const inferredVideoType=ext==="mov"?"video/quicktime":ext==="webm"?"video/webm":ext==="mp4"||ext==="m4v"?"video/mp4":"";
+        const inferredImageType=ext==="png"?"image/png":ext==="webp"?"image/webp":ext==="gif"?"image/gif":ext==="jpeg"||ext==="jpg"?"image/jpeg":"";
+        const contentType=submittedFile.type.startsWith("video/")||submittedFile.type.startsWith("image/")?submittedFile.type:(inferredVideoType||inferredImageType);
+        const isVideo=contentType.startsWith("video/");
+        if(!contentType)throw new Error("This file format isn't supported. Choose an MP4, MOV, WebM, JPG, PNG, WebP, or GIF.");
         if(submittedFile.size>(isVideo?100:15)*1024*1024)throw new Error(isVideo?"Videos must be 100 MB or smaller.":"Images must be 15 MB or smaller.");
-        const ext=submittedFile.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
-        uploadedPath=currentUserId+"/"+crypto.randomUUID()+"."+ext;
-        const {error:uploadError}=await db.storage.from("tmd-artist-posts").upload(uploadedPath,submittedFile,{upsert:false,contentType:submittedFile.type,cacheControl:"31536000"});
+        const fileExtension=ext||(isVideo?"mp4":"jpg");
+        uploadedPath=currentUserId+"/"+crypto.randomUUID()+"."+fileExtension;
+        const {data:uploadedFile,error:uploadError}=await db.storage.from("tmd-artist-posts").upload(uploadedPath,submittedFile,{upsert:false,contentType,cacheControl:"31536000"});
         if(uploadError)throw uploadError;
+        if(!uploadedFile?.path)throw new Error("The video upload couldn't be confirmed. Please try again.");
         mediaUrl=db.storage.from("tmd-artist-posts").getPublicUrl(uploadedPath).data.publicUrl;
+        if(!mediaUrl)throw new Error("The uploaded media URL couldn't be created.");
         mediaType=isVideo?"video":"image";
       }
       const {data,error}=await db.from("posts").insert({author_id:currentUserId,body:submittedBody||null,media_url:mediaUrl,media_type:mediaType,location_name:selectedLocation?.name||null,location_address:selectedLocation?.address||null,location_latitude:selectedLocation?.latitude??null,location_longitude:selectedLocation?.longitude??null,status:"published"}).select("id,author_id,body,media_url,media_type,location_name,location_address,location_latitude,location_longitude,created_at").single();
@@ -392,11 +418,11 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
       </div>}
 
       <div className="mt-5 grid grid-cols-2 border-y border-white/10"><button type="button" onClick={()=>setActiveTab("posts")} className={"flex items-center justify-center gap-2 border-t-2 py-3 text-[10px] font-black tracking-[.18em] "+(activeTab==="posts"?"border-red-300 text-white":"border-transparent text-zinc-500")} aria-pressed={activeTab==="posts"}>▦ POSTS</button><button type="button" onClick={()=>setActiveTab("videos")} className={"flex items-center justify-center gap-2 border-t-2 py-3 text-[10px] font-black tracking-[.18em] "+(activeTab==="videos"?"border-red-300 text-white":"border-transparent text-zinc-500")} aria-pressed={activeTab==="videos"}>▷ VIDEOS</button></div>
-      {(()=>{const visiblePosts=activeTab==="videos"?posts.filter(post=>post.media_type==="video"):posts.filter(post=>post.media_type!=="video");return visiblePosts.length===0?<div className="px-6 py-16 text-center"><p className="font-bold">{activeTab==="videos"?"No videos yet":"No posts yet"}</p><p className="mt-2 text-sm text-zinc-500">{activeTab==="videos"?"Artist videos will appear here.":`When ${artistName} shares a moment, it will appear here.`}</p></div>:<div className="mt-1 grid grid-cols-3 gap-1">{visiblePosts.map(post=><article key={post.id} role="button" tabIndex={0} aria-label={"Open post by "+artistName} onClick={()=>setActivePost(post)} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();setActivePost(post);}}} className="group relative aspect-square cursor-pointer overflow-hidden bg-[#111]">{post.media_url?post.media_type==="video"?<video src={post.media_url} playsInline preload="metadata" className="h-full w-full object-cover"/>:<img src={post.media_url} alt={artistName+" post"} className="h-full w-full object-cover"/>:<div className="flex h-full w-full items-center justify-center p-3"><p className="line-clamp-6 whitespace-pre-wrap text-center text-xs text-zinc-200">{post.body||" "}</p></div>}{post.location_name&&<span className="absolute left-2 top-2 max-w-[85%] truncate rounded-md bg-black/75 px-2 py-1 text-[9px] text-white">⌖ {post.location_name}</span>}<div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 text-[10px] text-white"><div className="flex items-center justify-center gap-3"><button onClick={event=>{event.stopPropagation();toggleLike(post);}} className={post.liked?"font-bold text-red-300":"font-bold"} aria-label={post.liked?"Unlike post":"Like post"}>{post.liked?"♥":"♡"} {post.like_count}</button><button onClick={event=>{event.stopPropagation();setActivePost(post);loadComments(post.id);}} className="font-bold" aria-label="View comments">◯ {post.comment_count}</button></div></div>{openComments===post.id&&<div onClick={event=>event.stopPropagation()} className="absolute inset-x-0 bottom-0 z-10 max-h-2/3 overflow-y-auto border-t border-white/10 bg-black/95 p-3 text-xs"><div className="mb-2 flex justify-between"><strong>Comments</strong><button onClick={()=>setOpenComments(null)} aria-label="Close comments">✕</button></div>{(comments[post.id]||[]).map(comment=><p key={comment.id} className="mb-2 text-zinc-300"><strong className="mr-2">{comment.display_name}</strong>{comment.body}</p>)}<div className="mt-2 flex gap-2"><input value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a comment…" maxLength={1000} className="min-w-0 flex-1 rounded-full border border-white/10 bg-[#111] px-3 py-2 outline-none"/><button onClick={()=>addComment(post.id)} className="font-bold text-red-200">Post</button></div></div>}</article>)}</div>})()}
+      {(()=>{const visiblePosts=activeTab==="videos"?posts.filter(post=>post.media_type==="video"):posts.filter(post=>post.media_type!=="video");return visiblePosts.length===0?<div className="px-6 py-16 text-center"><p className="font-bold">{activeTab==="videos"?"No videos yet":"No posts yet"}</p><p className="mt-2 text-sm text-zinc-500">{activeTab==="videos"?"Artist videos will appear here.":`When ${artistName} shares a moment, it will appear here.`}</p></div>:<div className="mt-1 grid grid-cols-3 gap-1">{visiblePosts.map(post=><article key={post.id} role="button" tabIndex={0} aria-label={"Open post by "+artistName} onClick={()=>setActivePost(post)} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();setActivePost(post);}}} className="group relative aspect-square cursor-pointer overflow-hidden bg-[#111]">{post.media_url?post.media_type==="video"?<video src={post.media_url} muted loop autoPlay playsInline preload="metadata" data-tmd-autoplay-video onError={()=>setVideoLoadErrors(current=>({...current,[post.id]:true}))} onClick={event=>event.stopPropagation()} className="h-full w-full object-cover"/>:<img src={post.media_url} alt={artistName+" post"} className="h-full w-full object-cover"/>:<div className="flex h-full w-full items-center justify-center p-3"><p className="line-clamp-6 whitespace-pre-wrap text-center text-xs text-zinc-200">{post.body||" "}</p></div>}{post.location_name&&<span className="absolute left-2 top-2 max-w-[85%] truncate rounded-md bg-black/75 px-2 py-1 text-[9px] text-white">⌖ {post.location_name}</span>}<div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 text-[10px] text-white"><div className="flex items-center justify-center gap-3"><button onClick={event=>{event.stopPropagation();toggleLike(post);}} className={post.liked?"font-bold text-red-300":"font-bold"} aria-label={post.liked?"Unlike post":"Like post"}>{post.liked?"♥":"♡"} {post.like_count}</button><button onClick={event=>{event.stopPropagation();setActivePost(post);loadComments(post.id);}} className="font-bold" aria-label="View comments">◯ {post.comment_count}</button></div></div>{openComments===post.id&&<div onClick={event=>event.stopPropagation()} className="absolute inset-x-0 bottom-0 z-10 max-h-2/3 overflow-y-auto border-t border-white/10 bg-black/95 p-3 text-xs"><div className="mb-2 flex justify-between"><strong>Comments</strong><button onClick={()=>setOpenComments(null)} aria-label="Close comments">✕</button></div>{(comments[post.id]||[]).map(comment=><p key={comment.id} className="mb-2 text-zinc-300"><strong className="mr-2">{comment.display_name}</strong>{comment.body}</p>)}<div className="mt-2 flex gap-2"><input value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a comment…" maxLength={1000} className="min-w-0 flex-1 rounded-full border border-white/10 bg-[#111] px-3 py-2 outline-none"/><button onClick={()=>addComment(post.id)} className="font-bold text-red-200">Post</button></div></div>}</article>)}</div>})()}
       {activePost&&<div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-3 sm:p-6" onClick={()=>setActivePost(null)}>
         <section role="dialog" aria-modal="true" aria-label="Post details" onClick={event=>event.stopPropagation()} className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#101010] sm:flex-row">
           <button type="button" onClick={()=>setActivePost(null)} aria-label="Close post" className="absolute right-3 top-2 z-20 text-2xl text-white drop-shadow">×</button>
-          <div className="flex min-h-[260px] flex-1 items-center justify-center bg-black sm:min-h-0">{activePost.media_url?activePost.media_type==="video"?<video src={activePost.media_url} controls autoPlay playsInline className="max-h-[78vh] w-full object-contain"/>:<img src={activePost.media_url} alt={artistName+" post"} className="max-h-[78vh] w-full object-contain"/>:<div className="max-h-[78vh] overflow-y-auto p-8"><p className="whitespace-pre-wrap text-center text-lg text-white">{activePost.body}</p></div>}</div>
+          <div className="flex min-h-[260px] flex-1 items-center justify-center bg-black sm:min-h-0">{activePost.media_url?activePost.media_type==="video"?<video src={activePost.media_url} controls autoPlay muted playsInline preload="auto" onError={()=>setVideoLoadErrors(current=>({...current,[activePost.id]:true}))} className="max-h-[78vh] w-full object-contain"/>:<img src={activePost.media_url} alt={artistName+" post"} className="max-h-[78vh] w-full object-contain"/>:<div className="max-h-[78vh] overflow-y-auto p-8"><p className="whitespace-pre-wrap text-center text-lg text-white">{activePost.body}</p></div>}</div>
           <div className="flex max-h-[46vh] w-full flex-col border-t border-white/10 sm:max-h-[78vh] sm:w-[340px] sm:border-l sm:border-t-0">
             <div className="flex items-center gap-3 border-b border-white/10 p-4"><div className="h-9 w-9 overflow-hidden rounded-full bg-zinc-800">{avatarUrl?<img src={avatarUrl} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-bold">{artistName.slice(0,1)}</span>}</div><div className="min-w-0"><div className="flex items-center gap-1"><strong className="truncate text-sm text-white">{artistName}</strong><VerifiedBadge className="h-4 w-4" label="Verified TMD artist" /></div><p className="text-[11px] text-zinc-500">@{artistUsername}</p>{activePost.location_name&&<a href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([activePost.location_name,activePost.location_address].filter(Boolean).join(", "))} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-zinc-300 hover:text-white">⌖ {activePost.location_name}</a>}</div></div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4"><div className="flex items-start gap-2"><strong className="shrink-0 text-sm text-white">{artistName}</strong><VerifiedBadge className="mt-0.5 h-4 w-4" label="Verified TMD artist" /><p className="whitespace-pre-wrap text-sm text-zinc-300">{activePost.body}</p></div><p className="mt-3 text-[10px] uppercase tracking-wide text-zinc-600">{new Date(activePost.created_at).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}</p>
