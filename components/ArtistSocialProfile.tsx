@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Post = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name:string|null; location_address:string|null; location_latitude:number|null; location_longitude:number|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
@@ -45,6 +45,83 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const fileRef=useRef<HTMLInputElement|null>(null);
   const postCameraPhotoRef=useRef<HTMLInputElement|null>(null);
   const postCameraVideoRef=useRef<HTMLInputElement|null>(null);
+
+  const fallbackPhotoRef=useRef<HTMLInputElement|null>(null);
+  const fallbackVideoRef=useRef<HTMLInputElement|null>(null);
+  const cameraVideoRef=useRef<HTMLVideoElement|null>(null);
+  const cameraStreamRef=useRef<MediaStream|null>(null);
+  const recorderRef=useRef<MediaRecorder|null>(null);
+  const recordingChunksRef=useRef<Blob[]>([]);
+  const cameraTargetRef=useRef<"post"|"story"|"highlight">("story");
+  const [cameraOpen,setCameraOpen]=useState(false);
+  const [cameraMode,setCameraMode]=useState<"photo"|"video">("photo");
+  const [cameraStream,setCameraStream]=useState<MediaStream|null>(null);
+  const [cameraRecording,setCameraRecording]=useState(false);
+  const [cameraError,setCameraError]=useState("");
+
+  useEffect(()=>{
+    if(cameraVideoRef.current&&cameraStream){
+      cameraVideoRef.current.srcObject=cameraStream;
+      void cameraVideoRef.current.play().catch(()=>setCameraError("Allow camera access in your browser to continue."));
+    }
+  },[cameraStream,cameraOpen]);
+  useEffect(()=>()=>{cameraStreamRef.current?.getTracks().forEach(track=>track.stop());},[]);
+
+  function stopCamera(){
+    if(recorderRef.current&&recorderRef.current.state!=="inactive")recorderRef.current.stop();
+    cameraStreamRef.current?.getTracks().forEach(track=>track.stop());
+    cameraStreamRef.current=null;setCameraStream(null);setCameraRecording(false);setCameraOpen(false);
+  }
+
+  async function openCamera(target:"post"|"story"|"highlight"){
+    cameraTargetRef.current=target;setCameraMode("photo");setCameraError("");setCameraOpen(true);
+    if(!navigator.mediaDevices?.getUserMedia){setCameraError("Live camera isn't supported here. Use the device camera buttons below.");return;}
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:true});
+      cameraStreamRef.current=stream;setCameraStream(stream);
+    }catch(error){setCameraError(error instanceof Error?error.message:"Camera access was blocked. Allow camera and microphone access, or use the device camera option.");}
+  }
+
+  function useCapturedMedia(captured:File){
+    const target=cameraTargetRef.current;stopCamera();setCameraError("");
+    if(target==="post"){setFile(captured);setShowPostComposer(true);return;}
+    setHighlightMode(target==="story"?"story":"highlight");
+    setHighlightTitle(target==="story"?"Stories":"");
+    setHighlightFiles([captured]);setShowHighlightCreator(true);
+  }
+
+  function capturePhoto(){
+    const video=cameraVideoRef.current;
+    if(!video||!video.videoWidth||!video.videoHeight){setCameraError("The camera is still starting. Try again in a moment.");return;}
+    const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+    const context=canvas.getContext("2d");if(!context){setCameraError("Couldn't capture this photo. Please try again.");return;}
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{if(blob)useCapturedMedia(new File([blob],"tmd-photo-"+Date.now()+".jpg",{type:"image/jpeg"}));else setCameraError("Couldn't create the photo. Please try again.");},"image/jpeg",0.92);
+  }
+
+  function toggleVideoRecording(){
+    if(cameraRecording){recorderRef.current?.stop();return;}
+    const stream=cameraStreamRef.current;
+    if(!stream){setCameraError("Camera access is required to record video.");return;}
+    if(typeof MediaRecorder==="undefined"){setCameraError("Video recording isn't supported by this browser. Use the device video camera option.");return;}
+    try{
+      const mimeType=MediaRecorder.isTypeSupported("video/mp4")?"video/mp4":MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")?"video/webm;codecs=vp8,opus":"";
+      const recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);
+      recordingChunksRef.current=[];recorderRef.current=recorder;
+      recorder.ondataavailable=event=>{if(event.data.size)recordingChunksRef.current.push(event.data);};
+      recorder.onstop=()=>{
+        const type=recorder.mimeType||"video/webm";const blob=new Blob(recordingChunksRef.current,{type});
+        const extension=type.includes("mp4")?"mp4":"webm";
+        if(blob.size)useCapturedMedia(new File([blob],"tmd-video-"+Date.now()+"."+extension,{type}));
+        else setCameraError("The video was empty. Please record again.");
+      };
+      recorder.start();setCameraRecording(true);setCameraError("");
+    }catch(error){setCameraError(error instanceof Error?error.message:"Couldn't start video recording.");}
+  }
+
+  function chooseDeviceCamera(kind:"photo"|"video"){
+    (kind==="photo"?fallbackPhotoRef.current:fallbackVideoRef.current)?.click();
+  }
 
   async function searchLocations(){
     const query=locationQuery.trim();
