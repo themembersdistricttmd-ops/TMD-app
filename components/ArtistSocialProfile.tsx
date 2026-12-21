@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Post = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name:string|null; location_address:string|null; location_latitude:number|null; location_longitude:number|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
@@ -17,12 +17,26 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [highlightMode,setHighlightMode]=useState<"highlight"|"story">("highlight");
   const [highlightTitle,setHighlightTitle]=useState("");
   const [highlightFiles,setHighlightFiles]=useState<File[]>([]);
+  const [cameraOpen,setCameraOpen]=useState(false);
+  const [cameraTarget,setCameraTarget]=useState<"post"|"highlight">("post");
+  const [cameraMode,setCameraMode]=useState<"photo"|"video">("photo");
+  const [cameraFacing,setCameraFacing]=useState<"user"|"environment">("environment");
+  const [cameraError,setCameraError]=useState("");
+  const [cameraReady,setCameraReady]=useState(false);
+  const [recording,setRecording]=useState(false);
+  const [cameraReviewFile,setCameraReviewFile]=useState<File|null>(null);
+  const [cameraReviewUrl,setCameraReviewUrl]=useState("");
+  const [postPreviewUrl,setPostPreviewUrl]=useState("");
+  const [highlightPreviewUrls,setHighlightPreviewUrls]=useState<string[]>([]);
   const [savingHighlight,setSavingHighlight]=useState(false);
   const [activeHighlight,setActiveHighlight]=useState<Highlight|null>(null);
   const [activeStoryIndex,setActiveStoryIndex]=useState(0);
   const highlightFileRef=useRef<HTMLInputElement|null>(null);
-  const highlightCameraPhotoRef=useRef<HTMLInputElement|null>(null);
-  const highlightCameraVideoRef=useRef<HTMLInputElement|null>(null);
+  const cameraVideoRef=useRef<HTMLVideoElement|null>(null);
+  const cameraStreamRef=useRef<MediaStream|null>(null);
+  const mediaRecorderRef=useRef<MediaRecorder|null>(null);
+  const mediaChunksRef=useRef<Blob[]>([]);
+  const discardRecordingRef=useRef(false);
   const [followers,setFollowers]=useState(initialFollowers);
   const [postCount,setPostCount]=useState(initialPostCount);
   const [following,setFollowing]=useState(initiallyFollowing);
@@ -43,8 +57,88 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [comments,setComments]=useState<Record<string,Comment[]>>({});
   const [commentDraft,setCommentDraft]=useState("");
   const fileRef=useRef<HTMLInputElement|null>(null);
-  const postCameraPhotoRef=useRef<HTMLInputElement|null>(null);
-  const postCameraVideoRef=useRef<HTMLInputElement|null>(null);
+
+
+  function openCamera(target:"post"|"highlight",mode:"photo"|"video"){
+    setCameraTarget(target);setCameraMode(mode);setCameraError("");setCameraReady(false);setRecording(false);setCameraOpen(true);
+  }
+
+  function stopCamera(){
+    discardRecordingRef.current=true;
+    if(mediaRecorderRef.current&&mediaRecorderRef.current.state!=="inactive")mediaRecorderRef.current.stop();
+    cameraStreamRef.current?.getTracks().forEach(track=>track.stop());cameraStreamRef.current=null;
+    setCameraOpen(false);setCameraReady(false);setRecording(false);
+  }
+
+  useEffect(()=>{
+    if(!cameraOpen)return;
+    let cancelled=false;
+    setCameraReady(false);setCameraError("");
+    if(!navigator.mediaDevices?.getUserMedia){setCameraError("This browser can't open the in-app camera. Please use Upload instead.");return;}
+    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing},width:{ideal:1080},height:{ideal:1920},aspectRatio:{ideal:9/16}},audio:cameraMode==="video"})
+      .then(stream=>{
+        if(cancelled){stream.getTracks().forEach(track=>track.stop());return;}
+        cameraStreamRef.current=stream;
+        if(cameraVideoRef.current){cameraVideoRef.current.srcObject=stream;cameraVideoRef.current.play().then(()=>setCameraReady(true)).catch(()=>setCameraError("Camera preview couldn't start. Check your browser permissions and try again."));}
+      })
+      .catch(error=>{if(!cancelled)setCameraError(error instanceof Error&&error.name==="NotAllowedError"?"Camera access was blocked. Allow camera access in your browser settings, or choose Upload.":"We couldn't open the camera. Check camera permissions and try again.");});
+    return ()=>{cancelled=true;cameraStreamRef.current?.getTracks().forEach(track=>track.stop());cameraStreamRef.current=null;};
+  },[cameraOpen,cameraFacing,cameraMode]);
+
+  useEffect(()=>{
+    if(!cameraReviewFile){setCameraReviewUrl("");return;}
+    const url=URL.createObjectURL(cameraReviewFile);setCameraReviewUrl(url);
+    return ()=>URL.revokeObjectURL(url);
+  },[cameraReviewFile]);
+
+  useEffect(()=>{
+    if(!file){setPostPreviewUrl("");return;}
+    const url=URL.createObjectURL(file);setPostPreviewUrl(url);
+    return ()=>URL.revokeObjectURL(url);
+  },[file]);
+
+  useEffect(()=>{
+    const urls=highlightFiles.map(item=>URL.createObjectURL(item));setHighlightPreviewUrls(urls);
+    return ()=>urls.forEach(url=>URL.revokeObjectURL(url));
+  },[highlightFiles]);
+
+  async function capturePhoto(){
+    const video=cameraVideoRef.current;
+    if(!video||!video.videoWidth||!video.videoHeight){setCameraError("The camera is still focusing. Try again in a moment.");return;}
+    const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+    const context=canvas.getContext("2d");if(!context){setCameraError("Your photo couldn't be captured. Please try again.");return;}
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{if(!blob){setCameraError("Your photo couldn't be saved. Please try again.");return;}const photo=new File([blob],"tmd-photo-"+Date.now()+".jpg",{type:"image/jpeg"});stopCamera();setCameraReviewFile(photo);}, "image/jpeg",0.94);
+  }
+
+  function startVideoRecording(){
+    const stream=cameraStreamRef.current;
+    if(!stream||typeof MediaRecorder==="undefined"){setCameraError("Video recording isn't supported by this browser. Switch to Upload or Photo.");return;}
+    try{
+      const types=["video/mp4;codecs=h264,aac","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+      const mimeType=types.find(type=>MediaRecorder.isTypeSupported(type));
+      const recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);
+      mediaChunksRef.current=[];discardRecordingRef.current=false;mediaRecorderRef.current=recorder;
+      recorder.ondataavailable=event=>{if(event.data.size)mediaChunksRef.current.push(event.data);};
+      recorder.onerror=()=>{setRecording(false);setCameraError("The video recording stopped unexpectedly. Please try again.");};
+      recorder.onstop=()=>{
+        if(discardRecordingRef.current){mediaChunksRef.current=[];setRecording(false);return;}
+        const type=recorder.mimeType||"video/webm";const extension=type.includes("mp4")?"mp4":"webm";
+        const videoFile=new File(mediaChunksRef.current,"tmd-video-"+Date.now()+"."+extension,{type});
+        mediaChunksRef.current=[];setRecording(false);
+        if(videoFile.size){setCameraOpen(false);setCameraReviewFile(videoFile);}else setCameraError("No video was captured. Please try again.");
+      };
+      recorder.start(250);setRecording(true);setCameraError("");
+    }catch{setCameraError("We couldn't start video recording. Please try again.");}
+  }
+
+  function finishVideoRecording(){if(mediaRecorderRef.current&&mediaRecorderRef.current.state!=="inactive")mediaRecorderRef.current.stop();}
+
+  function useCameraCapture(){
+    if(!cameraReviewFile)return;
+    if(cameraTarget==="post")setFile(cameraReviewFile);else appendHighlightFile(cameraReviewFile);
+    setCameraReviewFile(null);
+  }
 
   async function searchLocations(){
     const query=locationQuery.trim();
@@ -215,7 +309,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     <section className="mx-auto mt-8 max-w-4xl">
       <header className="relative border-b border-white/10 pb-5 pt-10">
         <div className="flex items-center gap-4 sm:gap-12"><div className="flex w-[30%] shrink-0 justify-center sm:w-1/3">{avatarUrl?<img src={avatarUrl} alt={artistName} className="h-20 w-20 rounded-full border-2 border-red-300/60 p-[2px] object-cover sm:h-36 sm:w-36"/>:<div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-red-300/60 bg-zinc-800 text-3xl font-black sm:h-36 sm:w-36 sm:text-4xl">{artistName.slice(0,1)}</div>}</div>
-          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><div className="min-w-0"><h1 className="truncate text-lg font-normal sm:text-2xl">{artistName}</h1><p className="mt-1 truncate text-xs text-zinc-400">@{artistUsername}</p></div><span aria-label="Verified TMD artist" title="Verified TMD artist" className="inline-flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-full bg-[#3897f0] text-[11px] font-black leading-none text-white">✓</span></div>
+          <div className="min-w-0 flex-1"><div className="min-w-0"><h1 className="inline-flex max-w-full items-center gap-1.5 text-lg font-normal sm:text-2xl"><span className="min-w-0 truncate">{artistName}</span><span aria-label="Verified TMD artist" title="Verified TMD artist" className="inline-flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-full bg-[#3897f0] text-[11px] font-black leading-none text-white">✓</span></h1><p className="mt-1 truncate text-xs text-zinc-400">@{artistUsername}</p></div>
             <div className="mt-4 grid grid-cols-3 gap-1 text-center text-xs sm:mt-6 sm:text-sm"><p><strong className="block text-sm sm:text-base">{postCount.toLocaleString()}</strong><span className="text-zinc-400">posts</span></p><p><strong className="block text-sm sm:text-base">{followers.toLocaleString()}</strong><span className="text-zinc-400">followers</span></p><p><strong className="block text-sm sm:text-base">{followingCount.toLocaleString()}</strong><span className="text-zinc-400">following</span></p></div>
           </div></div>
         <div className="mt-4"><p className="text-sm font-semibold text-white">{artistName}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p></div>
@@ -232,11 +326,15 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
       {notice&&<p role="status" className="mt-4 rounded-lg border border-red-300/20 bg-red-300/5 px-4 py-3 text-xs text-red-100">{notice}</p>}
 
+      {cameraOpen&&<div className="fixed inset-0 z-[120] flex h-[100dvh] flex-col bg-[#050505] text-white" role="dialog" aria-modal="true" aria-label="TMD camera"><div className="flex shrink-0 items-center justify-between px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]"><button type="button" onClick={stopCamera} aria-label="Close camera" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-2xl">×</button><div className="text-center"><p className="text-[10px] font-black tracking-[.28em] text-red-300">THE MEMBERS DISTRICT</p><p className="mt-1 text-sm font-semibold">{cameraTarget==="post"?"Create post":"Add to "+(highlightMode==="story"?"story":"highlight")}</p></div></div><div className="relative min-h-0 flex-1 overflow-hidden bg-[#111] sm:mx-auto sm:my-2 sm:aspect-[3/4] sm:w-full sm:max-w-md sm:rounded-[28px]">{cameraError?<div className="flex h-full flex-col items-center justify-center px-8 text-center"><span className="text-4xl">⌁</span><p className="mt-4 text-base font-bold">Camera unavailable</p><p className="mt-2 text-sm leading-6 text-zinc-400">{cameraError}</p><button type="button" onClick={stopCamera} className="mt-6 rounded-full bg-white px-6 py-3 text-sm font-bold text-black">Back to post</button></div>:<><video ref={cameraVideoRef} autoPlay muted playsInline className={"h-full w-full object-cover "+(cameraFacing==="user"?"-scale-x-100":"")}/><div className="pointer-events-none absolute inset-0"><div className="absolute inset-x-0 top-1/3 border-t border-white/20"/><div className="absolute inset-x-0 top-2/3 border-t border-white/20"/><div className="absolute inset-y-0 left-1/3 border-l border-white/20"/><div className="absolute inset-y-0 left-2/3 border-l border-white/20"/><div className="absolute left-5 top-5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[10px] font-bold tracking-wider backdrop-blur-md">{recording?<span className="text-red-300">● REC</span>:cameraReady?"LIVE CAMERA":"CONNECTING…"}</div><div className="absolute right-4 top-4 rounded-full bg-black/40 px-3 py-1.5 text-[10px] text-white/80 backdrop-blur-md">HD · TMD CAMERA</div></div></>}</div><div className="mx-auto flex w-full max-w-md shrink-0 flex-col items-center gap-5 px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-5"><div className="flex items-center gap-8 rounded-full border border-white/10 bg-white/[.06] px-6 py-2"><button type="button" onClick={()=>setCameraMode("photo")} disabled={recording} className={"text-xs font-black tracking-[.18em] "+(cameraMode==="photo"?"text-white":"text-zinc-500")}>PHOTO</button><button type="button" onClick={()=>setCameraMode("video")} disabled={recording} className={"text-xs font-black tracking-[.18em] "+(cameraMode==="video"?"text-white":"text-zinc-500")}>VIDEO</button></div><div className="flex w-full items-center justify-between"><button type="button" onClick={stopCamera} className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-lg" aria-label="Cancel camera">×</button><button type="button" onClick={cameraMode==="photo"?capturePhoto:recording?finishVideoRecording:startVideoRecording} disabled={!cameraReady} aria-label={cameraMode==="photo"?"Take photo":recording?"Stop recording":"Start recording"} className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-[5px] border-white/90 disabled:opacity-40"><span className={"block rounded-full transition-all "+(cameraMode==="video"?(recording?"h-7 w-7 rounded-md bg-red-500":"h-14 w-14 bg-red-500"):"h-14 w-14 bg-white")}/></button><button type="button" onClick={()=>setCameraFacing(value=>value==="environment"?"user":"environment")} disabled={!cameraReady||recording} className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-xl disabled:opacity-40" aria-label="Flip camera">⟳</button></div><p className="text-[10px] text-zinc-500">{recording?"Tap the red button to finish your video":cameraMode==="photo"?"Tap to capture a high-resolution photo":"Tap to start and stop video recording"}</p></div></div>}
+
+      {cameraReviewFile&&<div className="fixed inset-0 z-[125] flex h-[100dvh] flex-col bg-[#050505] text-white" role="dialog" aria-modal="true" aria-label="Review your capture"><div className="flex items-center justify-between px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]"><button type="button" onClick={()=>setCameraReviewFile(null)} className="rounded-full bg-white/10 px-4 py-2 text-sm text-white">Discard</button><p className="text-sm font-bold">Review capture</p><button type="button" onClick={()=>{setCameraReviewFile(null);setCameraOpen(true);}} className="rounded-full bg-white/10 px-4 py-2 text-sm text-white">Retake</button></div><div className="flex min-h-0 flex-1 items-center justify-center bg-black px-3">{cameraReviewUrl&&(cameraReviewFile.type.startsWith("video/")?<video src={cameraReviewUrl} controls playsInline className="max-h-full max-w-full rounded-xl"/>:<img src={cameraReviewUrl} alt="Captured preview" className="max-h-full max-w-full rounded-xl object-contain"/>)}</div><div className="mx-auto w-full max-w-md px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-5"><button type="button" onClick={useCameraCapture} className="w-full rounded-full bg-red-400 py-4 text-sm font-black text-black shadow-[0_8px_30px_rgba(248,113,113,.2)]">Use {cameraReviewFile.type.startsWith("video/")?"video":"photo"}</button></div></div>}
+
       {showPostComposer&&isOwnerArtist&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center"><section role="dialog" aria-modal="true" aria-label="Create a District post" className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#111] p-4 shadow-2xl"><div className="mb-3 flex items-center justify-between"><h2 className="font-bold">Create a District post</h2><button type="button" onClick={()=>setShowPostComposer(false)} aria-label="Close" className="text-2xl text-zinc-400">×</button></div><section className="border-0 bg-transparent p-0">
         <div className="flex items-center gap-3">{avatarUrl?<img src={avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover"/>:<div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 font-black">{artistName.slice(0,1)}</div>}<p className="text-sm font-bold">Share with the District</p></div>
         <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} placeholder="How are you feeling? What's happening?" className="mt-4 min-h-20 w-full resize-y rounded-lg border border-white/10 bg-black p-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/>
-        {file&&<p className="mt-2 text-xs text-zinc-400">{file.name} <button onClick={()=>{setFile(null);if(fileRef.current)fileRef.current.value="";}} className="ml-2 text-red-200">Remove</button></p>}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2"><button type="button" onClick={()=>postCameraPhotoRef.current?.click()} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200">▣ Take photo</button><button type="button" onClick={()=>postCameraVideoRef.current?.click()} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200">◉ Record video</button><button type="button" onClick={()=>fileRef.current?.click()} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200">↑ Upload</button><input ref={postCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/><input ref={postCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/><input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/></div><button onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-lg bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
+        {file&&<div className="mt-3 flex items-center gap-3 rounded-xl border border-white/10 bg-black/50 p-2">{postPreviewUrl&&(file.type.startsWith("video/")?<video src={postPreviewUrl} muted playsInline className="h-16 w-16 rounded-lg bg-black object-cover"/>:<img src={postPreviewUrl} alt="Post preview" className="h-16 w-16 rounded-lg object-cover"/>)}<div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-white">{file.name}</p><p className="mt-1 text-[10px] text-zinc-500">{file.type.startsWith("video/")?"Video ready to share":"Photo ready to share"}</p></div><button type="button" onClick={()=>{setFile(null);if(fileRef.current)fileRef.current.value="";}} className="rounded-full bg-white/10 px-3 py-2 text-[10px] font-bold text-zinc-200">Remove</button></div>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2"><button type="button" onClick={()=>openCamera("post","photo")} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200">▣ Camera</button><button type="button" onClick={()=>openCamera("post","video")} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200">◉ Video</button><button type="button" onClick={()=>fileRef.current?.click()} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200">↑ Upload</button><input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/></div><button onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-lg bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
         <div className="mt-4 rounded-lg border border-white/10 bg-black/40 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-semibold text-zinc-300">⌖ Add location</span>{selectedLocation&&<button type="button" onClick={()=>{setSelectedLocation(null);setLocationQuery("");}} className="text-xs text-red-200">Remove</button>}</div>{selectedLocation?<div className="text-sm text-white"><span className="font-semibold">{selectedLocation.name}</span>{selectedLocation.address&&<p className="mt-1 text-xs text-zinc-500">{selectedLocation.address}</p>}</div>:<><div className="flex gap-2"><input value={locationQuery} onChange={e=>{setLocationQuery(e.target.value);setLocationResults([]);}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();searchLocations();}}} placeholder="Search a venue, city, or address" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-xs text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/><button type="button" onClick={searchLocations} disabled={searchingLocations||!locationQuery.trim()} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{searchingLocations?"Searching…":"Search"}</button></div>{locationResults.length>0&&<div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-white/10 bg-[#111]">{locationResults.map((place,index)=><button type="button" key={place.name+place.latitude+place.longitude+index} onClick={()=>{setSelectedLocation(place);setLocationQuery(place.name);setLocationResults([]);}} className="block w-full border-b border-white/5 px-3 py-2 text-left last:border-0 hover:bg-white/5"><span className="block text-xs font-semibold text-white">{place.name}</span>{place.address&&<span className="mt-0.5 block text-[10px] text-zinc-500">{place.address}</span>}</button>)}</div>}</>}</div>
       </section></section></div>}
 
@@ -256,8 +354,8 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
           {highlightMode==="story"?<p className="mt-4 text-xs leading-5 text-zinc-400">Your story will be saved in a Stories highlight on your profile.</p>:<><label className="mt-5 block text-xs font-semibold text-zinc-400">Name</label>
           <input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Behind the scenes" className="mt-2 w-full rounded-lg border border-white/10 bg-black px-3 py-3 text-sm outline-none focus:border-red-300/50"/></>}
           <label className="mt-4 block text-xs font-semibold text-zinc-400">Add photos or videos (up to 20)</label>
-          <div className="mt-3 grid grid-cols-3 gap-2"><button type="button" onClick={()=>highlightCameraPhotoRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">▣ Camera</button><button type="button" onClick={()=>highlightCameraVideoRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">◉ Video</button><button type="button" onClick={()=>highlightFileRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">↑ Upload</button></div><input ref={highlightCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>{const picked=Array.from(e.target.files||[]);setHighlightFiles(current=>[...current,...picked].slice(0,20));setNotice(picked.length+highlightFiles.length>20?"A highlight can contain up to 20 story items.":"");e.currentTarget.value="";}} className="hidden"/>
-          {highlightFiles.length>0&&<div className="mt-3 flex flex-wrap items-center gap-2"><p className="text-xs text-zinc-400">{highlightFiles.length} item(s) selected</p><button type="button" onClick={()=>setHighlightFiles([])} className="text-xs text-red-200">Clear selection</button></div>}
+          <div className="mt-3 grid grid-cols-3 gap-2"><button type="button" onClick={()=>openCamera("highlight","photo")} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">▣ Camera</button><button type="button" onClick={()=>openCamera("highlight","video")} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">◉ Video</button><button type="button" onClick={()=>highlightFileRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">↑ Upload</button></div><input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>{const picked=Array.from(e.target.files||[]);setHighlightFiles(current=>[...current,...picked].slice(0,20));setNotice(picked.length+highlightFiles.length>20?"A highlight can contain up to 20 story items.":"");e.currentTarget.value="";}} className="hidden"/>
+          {highlightFiles.length>0&&<div className="mt-3"><div className="mb-2 flex items-center justify-between"><p className="text-xs text-zinc-400">{highlightFiles.length} item(s) selected</p><button type="button" onClick={()=>setHighlightFiles([])} className="text-xs text-red-200">Clear selection</button></div><div className="flex gap-2 overflow-x-auto pb-1">{highlightFiles.map((item,index)=><div key={item.name+item.size+index} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black">{item.type.startsWith("video/")?<video src={highlightPreviewUrls[index]} muted playsInline className="h-full w-full object-cover"/>:<img src={highlightPreviewUrls[index]} alt="" className="h-full w-full object-cover"/>}<span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[8px] text-white">{item.type.startsWith("video/")?"VIDEO":"PHOTO"}</span></div>)}</div></div>}
           <div className="mt-6 flex justify-end gap-3"><button type="button" onClick={()=>setShowHighlightCreator(false)} className="rounded-full px-4 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={createHighlight} disabled={savingHighlight||!highlightTitle.trim()||!highlightFiles.length} className="rounded-full bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{savingHighlight?"Saving…":"Add highlight"}</button></div>
         </section>
       </div>}
