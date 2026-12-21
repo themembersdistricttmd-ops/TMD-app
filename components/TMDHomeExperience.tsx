@@ -44,7 +44,16 @@ function SectionHeading({ eyebrow, title, href, linkLabel = "View all" }: {
 }
 
 export default function TMDHomeExperience() {
-  const [artists, setArtists] = useState<Artist[]>([]);
+  const [artists, setArtists] = useState<Artist[]>([{
+    id: "wayne35-featured",
+    user_id: null,
+    stage_name: "Wayne35",
+    bio: "CEO/Founder",
+    photo_url: null,
+    avatar_url: null,
+    cover_url: null,
+    is_home_artist: true,
+  }]);
   const [releases, setReleases] = useState<Release[]>([]);
   const [loading, setLoading] = useState(true);
   const latestAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -130,8 +139,8 @@ export default function TMDHomeExperience() {
   }, []);
 
   const featuredArtist = useMemo(() => {
-    return artists.find((artist) => artist.is_home_artist)
-      || artists.find((artist) => artist.stage_name.trim().toLowerCase() === "wayne35")
+    return artists.find((artist) => artist.stage_name.trim().toLowerCase() === "wayne35")
+      || artists.find((artist) => artist.is_home_artist)
       || artists[0]
       || null;
   }, [artists]);
