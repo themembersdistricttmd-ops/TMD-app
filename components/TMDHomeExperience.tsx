@@ -198,7 +198,7 @@ export default function TMDHomeExperience() {
         <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             { title: "Music", detail: "Listen to the District", href: "/wayne35", mark: "♫" },
-            { title: "Artists", detail: "Meet the roster", href: "/explore", mark: "✳" },
+            { title: "Artists", detail: "Meet the roster", href: "/explore", mark: "⚠" },
             { title: "Series", detail: "Watch TMD Originals", href: "/series", mark: "▶" },
             { title: "Events", detail: "What's happening", href: "/district", mark: "⌁" },
           ].map((tile) => (
