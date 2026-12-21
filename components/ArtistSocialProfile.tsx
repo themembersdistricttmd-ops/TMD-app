@@ -151,30 +151,40 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   async function publish(){
     if(!db||!currentUserId||!isOwnerArtist||publishing)return;
     if(!body.trim()&&!file){setNotice("Add a caption, photo, or video before publishing.");return;}
-    setPublishing(true);setNotice("");
+    const submittedFile=file;
+    const submittedBody=body.trim();
+    const previewUrl=submittedFile?URL.createObjectURL(submittedFile):null;
+    const pendingId="pending-"+crypto.randomUUID();
+    const pendingPost:Post={id:pendingId,author_id:currentUserId,body:submittedBody||null,media_url:previewUrl,media_type:submittedFile?(submittedFile.type.startsWith("video/")?"video":"image"):null,location_name:selectedLocation?.name||null,location_address:selectedLocation?.address||null,location_latitude:selectedLocation?.latitude??null,location_longitude:selectedLocation?.longitude??null,created_at:new Date().toISOString(),like_count:0,comment_count:0,liked:false};
+    setPosts(current=>[pendingPost,...current]);
+    setPublishing(true);setNotice("Your post is being added to the District…");
     let uploadedPath:string|null=null;
     try{
       let mediaUrl:string|null=null;let mediaType:"image"|"video"|null=null;
-      if(file){
-        const isVideo=file.type.startsWith("video/");
-        if(!file.type.startsWith("image/")&&!isVideo)throw new Error("Choose an image or video.");
-        if(file.size>(isVideo?100:15)*1024*1024)throw new Error(isVideo?"Videos must be 100 MB or smaller.":"Images must be 15 MB or smaller.");
-        const ext=file.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
+      if(submittedFile){
+        const isVideo=submittedFile.type.startsWith("video/");
+        if(!submittedFile.type.startsWith("image/")&&!isVideo)throw new Error("Choose an image or video.");
+        if(submittedFile.size>(isVideo?100:15)*1024*1024)throw new Error(isVideo?"Videos must be 100 MB or smaller.":"Images must be 15 MB or smaller.");
+        const ext=submittedFile.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
         uploadedPath=currentUserId+"/"+crypto.randomUUID()+"."+ext;
-        const {error:uploadError}=await db.storage.from("tmd-artist-posts").upload(uploadedPath,file,{upsert:false,contentType:file.type});
+        const {error:uploadError}=await db.storage.from("tmd-artist-posts").upload(uploadedPath,submittedFile,{upsert:false,contentType:submittedFile.type,cacheControl:"31536000"});
         if(uploadError)throw uploadError;
         mediaUrl=db.storage.from("tmd-artist-posts").getPublicUrl(uploadedPath).data.publicUrl;
         mediaType=isVideo?"video":"image";
       }
-      const {data,error}=await db.from("posts").insert({author_id:currentUserId,body:body.trim()||null,media_url:mediaUrl,media_type:mediaType,location_name:selectedLocation?.name||null,location_address:selectedLocation?.address||null,location_latitude:selectedLocation?.latitude??null,location_longitude:selectedLocation?.longitude??null,status:"published"}).select("id,author_id,body,media_url,media_type,location_name,location_address,location_latitude,location_longitude,created_at").single();
+      const {data,error}=await db.from("posts").insert({author_id:currentUserId,body:submittedBody||null,media_url:mediaUrl,media_type:mediaType,location_name:selectedLocation?.name||null,location_address:selectedLocation?.address||null,location_latitude:selectedLocation?.latitude??null,location_longitude:selectedLocation?.longitude??null,status:"published"}).select("id,author_id,body,media_url,media_type,location_name,location_address,location_latitude,location_longitude,created_at").single();
       if(error)throw error;
-      setPosts(current=>[{...data,like_count:0,comment_count:0,liked:false},...current]);
+      setPosts(current=>current.map(post=>post.id===pendingId?{...data,like_count:0,comment_count:0,liked:false}:post));
       setPostCount(v=>v+1);setBody("");setFile(null);setLocationQuery("");setLocationResults([]);setSelectedLocation(null);if(fileRef.current)fileRef.current.value="";
-      setNotice("Your post is live in the District.");
+      setNotice("Your post is live on your page and in the District feed.");
     }catch(e){
+      setPosts(current=>current.filter(post=>post.id!==pendingId));
       if(uploadedPath&&db)await db.storage.from("tmd-artist-posts").remove([uploadedPath]);
       setNotice(e instanceof Error?e.message:"Your post couldn't be published. Please try again.");
-    }finally{setPublishing(false);}
+    }finally{
+      if(previewUrl)URL.revokeObjectURL(previewUrl);
+      setPublishing(false);
+    }
   }
 
   async function toggleLike(post:Post){
