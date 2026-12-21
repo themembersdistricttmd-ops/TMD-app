@@ -10,9 +10,10 @@ const operations = [
   { eyebrow: "ORIGINAL PROGRAMMING", title: "TMD: The Series", detail: "Seasons, episodes, cast, confessionals and clearances.", href: "/admin/series", tag: "04" },
   { eyebrow: "LIVE EXPERIENCES", title: "Events & Pop-ups", detail: "Build and manage District experiences.", href: "/admin/events", tag: "05" },
   { eyebrow: "COMMUNITY", title: "Membership & VIP", detail: "Oversee membership access and VIP records.", href: "/admin/vip", tag: "06" },
-  { eyebrow: "COMMERCE", title: "Gear & Drops", detail: "Manage merchandise and product drops.", href: "/admin/gear", tag: "07" },
-  { eyebrow: "COMMUNICATION", title: "Announcements", detail: "Publish official District updates.", href: "/admin/announcements", tag: "08" },
-  { eyebrow: "COMMUNITY CARE", title: "Member Support", detail: "Reply to fan questions and manage support requests.", href: "/admin/support", tag: "09" },
+  { eyebrow: "COMMERCE", title: "Beat Store & Producers", detail: "Approve producers, review beat listings, control license prices and publishing.", href: "/admin/beats", tag: "07" },
+  { eyebrow: "MERCHANDISE", title: "Gear & Drops", detail: "Manage merchandise and product drops.", href: "/admin/gear", tag: "08" },
+  { eyebrow: "COMMUNICATION", title: "Announcements", detail: "Publish official District updates.", href: "/admin/announcements", tag: "09" },
+  { eyebrow: "COMMUNITY CARE", title: "Member Support", detail: "Reply to fan questions and manage support requests.", href: "/admin/support", tag: "10" },
 ];
 
 function PanelTitle({ eyebrow, title, aside }: { eyebrow: string; title: string; aside?: string }) {
@@ -121,7 +122,7 @@ export default async function AdminDashboard() {
           </article>
         </section>
         {dataErrors.length>0&&<p className="mb-5 rounded-xl border border-amber-500/20 bg-amber-500/[.06] p-3 text-xs text-amber-200">Some reporting queries could not load. Counts shown for those sources may be incomplete; check Supabase access policies.</p>}
-        <section><PanelTitle eyebrow="EXECUTIVE TOOLS" title="Manage the District" aside="DIRECT ACCESS · 08 AREAS"/><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{operations.map(item=><Link key={item.href} href={item.href} className="group rounded-xl border border-white/10 bg-[#101010] p-4 transition hover:-translate-y-0.5 hover:border-red-500/40 hover:bg-[#151010]"><div className="mb-5 flex items-center justify-between"><span className="text-[9px] font-black tracking-[.18em] text-red-300">{item.eyebrow}</span><span className="text-[10px] font-bold text-zinc-600">{item.tag} <span className="text-red-400">↗</span></span></div><h3 className="text-sm font-extrabold text-white">{item.title}</h3><p className="mt-2 text-[11px] leading-5 text-zinc-500">{item.detail}</p></Link>)}</div></section>
+        <section><PanelTitle eyebrow="EXECUTIVE TOOLS" title="Manage the District" aside="DIRECT ACCESS · 11 AREAS"/><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{operations.map(item=><Link key={item.href} href={item.href} className="group rounded-xl border border-white/10 bg-[#101010] p-4 transition hover:-translate-y-0.5 hover:border-red-500/40 hover:bg-[#151010]"><div className="mb-5 flex items-center justify-between"><span className="text-[9px] font-black tracking-[.18em] text-red-300">{item.eyebrow}</span><span className="text-[10px] font-bold text-zinc-600">{item.tag} <span className="text-red-400">↗</span></span></div><h3 className="text-sm font-extrabold text-white">{item.title}</h3><p className="mt-2 text-[11px] leading-5 text-zinc-500">{item.detail}</p></Link>)}</div></section>
         <footer className="mt-8 flex flex-col gap-2 border-t border-white/[0.08] pt-5 text-[9px] font-semibold tracking-[.12em] text-zinc-600 sm:flex-row sm:items-center sm:justify-between"><span>THE MEMBERS DISTRICT · EXECUTIVE CONTROL ROOM</span><span>AUTHORIZED OWNER ACCESS</span></footer>
       </div>
     </main>
