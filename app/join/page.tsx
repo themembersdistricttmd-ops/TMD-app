@@ -28,6 +28,11 @@ export default function JoinPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("mode") === "login") setMode("login");
+    if (params.get("confirmation") === "failed") {
+      setMode("signup");
+      setConfirmationPending(true);
+      setError("That confirmation link could not be completed. Enter your signup email below and request a fresh link.");
+    }
     if (params.get("compact") === "1") setCompact(true);
     const requested = params.get("next");
     if (requested && requested.startsWith("/") && !requested.startsWith("//")) setReturnTo(requested);
@@ -46,6 +51,7 @@ export default function JoinPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [confirmationPending, setConfirmationPending] = useState(false);
 
   function resetMessages() { setError(""); setNotice(""); }
   function toggleInterest(value: string) {
@@ -84,10 +90,11 @@ export default function JoinPage() {
       }
       if (!is18OrOlder(birthDate)) throw new Error("TMD membership is limited to people who are at least 18 years old.");
       if (!acceptedTerms || !acceptedPrivacy || !acceptedGuidelines) throw new Error("Please review and accept the Terms, Privacy Notice and Community Guidelines.");
+      const emailRedirectTo = `${window.location.origin}/auth/confirm?next=${encodeURIComponent(returnTo)}`;
       const { data, error } = await db.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
-        options: { data: {
+        options: { emailRedirectTo, data: {
           display_name: displayName.trim(),
           username: username.trim().toLowerCase(),
           birth_date: birthDate,
@@ -102,9 +109,39 @@ export default function JoinPage() {
         window.location.assign(returnTo);
         return;
       }
-      setNotice("One last step: check your inbox for the TMD confirmation email. Confirm your email to activate your account, then log in to enter the District.");
+      setConfirmationPending(true);
+      setNotice("One last step: check your inbox for the TMD confirmation email. Open the newest link once to activate your account.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "We couldn't complete that request. Please try again.");
+      const message = e instanceof Error ? e.message : "We couldn't complete that request. Please try again.";
+      if (/user_repeated_signup|already registered|already exists/i.test(message)) {
+        setConfirmationPending(true);
+        setNotice("This email may already have a TMD signup waiting for confirmation. Request a fresh confirmation email below.");
+      } else {
+        setError(message);
+      }
+    } finally { setBusy(false); }
+  }
+
+  async function resendConfirmation() {
+    resetMessages();
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError("Enter the email address you used to register first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const db = createClient();
+      const emailRedirectTo = `${window.location.origin}/auth/confirm?next=${encodeURIComponent(returnTo)}`;
+      const { error } = await db.auth.resend({
+        type: "signup",
+        email: email.trim().toLowerCase(),
+        options: { emailRedirectTo },
+      });
+      if (error) throw error;
+      setConfirmationPending(true);
+      setNotice("A fresh confirmation email has been requested. Use the newest email and open its link once.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "We couldn't resend the confirmation email. Please try again.");
     } finally { setBusy(false); }
   }
 
@@ -176,6 +213,7 @@ export default function JoinPage() {
         <form id="tmd-signup-form" onSubmit={submit} className="px-6 py-7 pb-28 sm:px-9">
           {error && <p role="alert" className="mb-5 rounded-2xl border border-red-400/20 bg-red-400/10 p-3 text-xs leading-5 text-red-200">{error}</p>}
           {notice && <p role="status" className="mb-5 rounded-2xl border border-red-300/20 bg-red-400/[.07] p-3 text-xs leading-5 text-red-100">{notice}</p>}
+          {confirmationPending && mode === "signup" && <button type="button" onClick={resendConfirmation} disabled={busy} className="mb-5 w-full rounded-xl border border-red-300/30 bg-red-300/[.08] px-4 py-3 text-xs font-bold text-red-100 transition hover:bg-red-300/[.14] disabled:opacity-50">{busy ? "Sending…" : "Resend confirmation email"}</button>}
           {mode === "login" ? <div className="space-y-5">
             <div><h2 className="text-xl font-bold">Sign in to your account</h2><p className="mt-1 text-xs text-slate-500">Use the email and password you registered with.</p></div>
             <label className={labelClass}>Email address<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
