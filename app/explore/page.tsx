@@ -45,9 +45,9 @@ export default function ExploreDistrictPage() {
       setHomeArtist(localStorage.getItem("tmd:home-artist") || "");
     } catch { /* Local preferences can be reset without affecting account data. */ }
     let active = true;
+    const db = createClient();
     async function load() {
       try {
-        const db = createClient();
         if (!db) {
           if (active) setNotice("The District preview is available. Connect Supabase in Vercel to load live artists, releases and events.");
           return;
@@ -112,7 +112,22 @@ export default function ExploreDistrictPage() {
       } finally { if (active) setLoading(false); }
     }
     load();
-    return () => { active = false; };
+    const feedChannel = db?.channel("tmd-district-feed")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, () => {
+        if (active) void load();
+      })
+      .subscribe();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible" && active) void load();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      if (db && feedChannel) void db.removeChannel(feedChannel);
+    };
   }, []);
 
   const home = useMemo(() => artists.find(a => a.id === homeArtist), [artists, homeArtist]);
