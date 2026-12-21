@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
 
@@ -31,6 +31,8 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [notice,setNotice]=useState("");
   const [body,setBody]=useState("");
   const [file,setFile]=useState<File|null>(null);
+  const [filePreview,setFilePreview]=useState<string|null>(null);
+  const [highlightPreviews,setHighlightPreviews]=useState<string[]>([]);
   const [locationQuery,setLocationQuery]=useState("");
   const [locationResults,setLocationResults]=useState<PostLocation[]>([]);
   const [selectedLocation,setSelectedLocation]=useState<PostLocation|null>(null);
@@ -46,6 +48,9 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const fileRef=useRef<HTMLInputElement|null>(null);
   const postCameraPhotoRef=useRef<HTMLInputElement|null>(null);
   const postCameraVideoRef=useRef<HTMLInputElement|null>(null);
+
+  useEffect(()=>{if(!file){setFilePreview(null);return;}const url=URL.createObjectURL(file);setFilePreview(url);return ()=>URL.revokeObjectURL(url);},[file]);
+  useEffect(()=>{const urls=highlightFiles.map(item=>URL.createObjectURL(item));setHighlightPreviews(urls);return ()=>urls.forEach(url=>URL.revokeObjectURL(url));},[highlightFiles]);
 
   async function searchLocations(){
     const query=locationQuery.trim();
