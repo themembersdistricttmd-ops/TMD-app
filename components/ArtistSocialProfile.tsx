@@ -73,17 +73,23 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     setCameraError("");
     if(!navigator.mediaDevices?.getUserMedia){setCameraError("Live camera access isn't available in this browser. Use Gallery instead.");return;}
     try{
+      cameraStream?.getTracks().forEach(track=>track.stop());
+      setCameraStream(null);
       const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}},audio:true});
       setCameraFacing(facing);
       setCameraStream(stream);
       setCameraOpen(true);
     }catch(error){
+      setCameraOpen(true);
       setCameraError(error instanceof Error?error.message:"Camera permission was denied or the camera is unavailable.");
     }
   }
 
   function closeCamera(){
-    if(mediaRecorderRef.current?.state==="recording")mediaRecorderRef.current.stop();
+    if(mediaRecorderRef.current?.state==="recording"){
+      mediaRecorderRef.current.onstop=null;
+      mediaRecorderRef.current.stop();
+    }
     setIsRecording(false);
     setCameraOpen(false);
     setCameraStream(null);
