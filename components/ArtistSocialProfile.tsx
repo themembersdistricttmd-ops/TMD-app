@@ -55,6 +55,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const cameraTargetRef=useRef<"post"|"story"|"highlight">("story");
   const [cameraOpen,setCameraOpen]=useState(false);
   const [cameraMode,setCameraMode]=useState<"photo"|"video">("photo");
+  const [cameraTarget,setCameraTarget]=useState<"post"|"story"|"highlight">("story");
   const [cameraStream,setCameraStream]=useState<MediaStream|null>(null);
   const [cameraRecording,setCameraRecording]=useState(false);
   const [cameraError,setCameraError]=useState("");
@@ -68,13 +69,13 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   useEffect(()=>()=>{cameraStreamRef.current?.getTracks().forEach(track=>track.stop());},[]);
 
   function stopCamera(){
-    if(recorderRef.current&&recorderRef.current.state!=="inactive")recorderRef.current.stop();
+    if(recorderRef.current&&recorderRef.current.state!=="inactive"){recorderRef.current.onstop=null;recorderRef.current.stop();}
     cameraStreamRef.current?.getTracks().forEach(track=>track.stop());
     cameraStreamRef.current=null;setCameraStream(null);setCameraRecording(false);setCameraOpen(false);
   }
 
   async function openCamera(target:"post"|"story"|"highlight"){
-    cameraTargetRef.current=target;setCameraMode("photo");setCameraError("");setCameraOpen(true);
+    cameraTargetRef.current=target;setCameraTarget(target);setCameraMode("photo");setCameraError("");setCameraOpen(true);
     if(!navigator.mediaDevices?.getUserMedia){setCameraError("Live camera isn't supported here. Use the device camera buttons below.");return;}
     try{
       const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:true});
@@ -319,6 +320,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
           {cameraError&&cameraStream&&<p role="alert" className="absolute bottom-4 left-4 right-4 rounded-xl bg-black/80 p-3 text-center text-xs text-red-100">{cameraError}</p>}
         </div>
         <div className="bg-[#080808] px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-5">
+          <div className="mb-5 flex justify-center gap-2">{(["post","story","highlight"] as const).map(target=><button key={target} type="button" onClick={()=>{cameraTargetRef.current=target;setCameraTarget(target);}} className={"rounded-full px-4 py-2 text-[10px] font-black uppercase tracking-[.15em] "+(cameraTarget===target?"bg-red-300 text-black":"border border-white/15 text-zinc-400")}>{target==="post"?"Post":target==="story"?"Story":"Highlight"}</button>)}</div>
           <div className="mb-6 flex justify-center gap-8"><button type="button" onClick={()=>setCameraMode("photo")} className={"text-xs font-black uppercase tracking-[.2em] "+(cameraMode==="photo"?"text-red-200":"text-zinc-500")}>Photo</button><button type="button" onClick={()=>setCameraMode("video")} className={"text-xs font-black uppercase tracking-[.2em] "+(cameraMode==="video"?"text-red-200":"text-zinc-500")}>Video</button></div>
           <div className="flex items-center justify-center gap-8"><button type="button" onClick={()=>chooseDeviceCamera("photo")} className="text-xs text-zinc-400">Gallery</button><button type="button" disabled={!cameraStream} onClick={()=>cameraMode==="photo"?capturePhoto():toggleVideoRecording()} aria-label={cameraMode==="photo"?"Take photo":cameraRecording?"Stop recording":"Start video recording"} className={"flex h-[76px] w-[76px] items-center justify-center rounded-full border-[5px] border-white disabled:opacity-40 "+(cameraRecording?"bg-red-500":"bg-white/10")}><span className={"block rounded-full "+(cameraMode==="photo"?"h-14 w-14 bg-white":"h-9 w-9 bg-red-500")}/></button><button type="button" onClick={()=>chooseDeviceCamera("video")} className="text-xs text-zinc-400">Device camera</button></div>
           <p className="mt-4 text-center text-[10px] text-zinc-500">{cameraRecording?"Recording… Tap the red button to finish.":cameraMode==="photo"?"Tap to capture a photo":"Tap to start recording video."}</p>
