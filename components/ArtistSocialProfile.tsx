@@ -299,8 +299,14 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
       setNotice("Your post is live on your page and in the District feed.");
     }catch(e){
       setPosts(current=>current.filter(post=>post.id!==pendingId));
-      if(uploadedPath&&db)await db.storage.from("tmd-artist-posts").remove([uploadedPath]);
-      setNotice(e instanceof Error?e.message:"Your post couldn't be published. Please try again.");
+      // Keep the uploaded object when the post request has an ambiguous outcome.
+      // The database may have committed the post even if the client lost its response;
+      // deleting the media here can leave a published post pointing to a missing file.
+      if(uploadedPath){
+        setNotice("We couldn't confirm whether your post finished publishing. Your uploaded media was kept safe. Refresh your profile before trying again so you don't create a duplicate post.");
+      }else{
+        setNotice(e instanceof Error?e.message:"Your post couldn't be published. Please try again.");
+      }
     }finally{
       if(previewUrl)URL.revokeObjectURL(previewUrl);
       setPublishing(false);
