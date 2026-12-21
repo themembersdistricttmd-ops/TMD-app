@@ -28,6 +28,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [file,setFile]=useState<File|null>(null);
   const [publishing,setPublishing]=useState(false);
   const [showPostComposer,setShowPostComposer]=useState(false);
+  const [showCreateMenu,setShowCreateMenu]=useState(false);
   const [activeTab,setActiveTab]=useState<"posts"|"videos">("posts");
   const [openComments,setOpenComments]=useState<string|null>(null);
   const [comments,setComments]=useState<Record<string,Comment[]>>({});
@@ -173,14 +174,21 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
   return (
     <section className="mx-auto mt-8 max-w-4xl">
-      <header className="border-b border-white/10 pb-5">
+      <header className="relative border-b border-white/10 pb-5 pt-10">
         <div className="flex items-center gap-4 sm:gap-12"><div className="flex w-[30%] shrink-0 justify-center sm:w-1/3">{avatarUrl?<img src={avatarUrl} alt={artistName} className="h-20 w-20 rounded-full border-2 border-red-300/60 p-[2px] object-cover sm:h-36 sm:w-36"/>:<div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-red-300/60 bg-zinc-800 text-3xl font-black sm:h-36 sm:w-36 sm:text-4xl">{artistName.slice(0,1)}</div>}</div>
           <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><div className="min-w-0"><h1 className="truncate text-lg font-normal sm:text-2xl">{artistName}</h1><p className="mt-1 truncate text-xs text-zinc-400">@{artistUsername}</p></div><span aria-label="Verified TMD artist" title="Verified TMD artist" className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-red-400 text-[10px] font-black text-black">✓</span></div>
             <div className="mt-4 grid grid-cols-3 gap-1 text-center text-xs sm:mt-6 sm:text-sm"><p><strong className="block text-sm sm:text-base">{postCount.toLocaleString()}</strong><span className="text-zinc-400">posts</span></p><p><strong className="block text-sm sm:text-base">{followers.toLocaleString()}</strong><span className="text-zinc-400">followers</span></p><p><strong className="block text-sm sm:text-base">{followingCount.toLocaleString()}</strong><span className="text-zinc-400">following</span></p></div>
           </div></div>
         <div className="mt-4"><p className="text-sm font-semibold text-white">{artistName}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p></div>
         <div className="mt-4 grid grid-cols-2 gap-2">{isOwnerArtist?<>{onEditProfile?<button type="button" onClick={onEditProfile} className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Edit profile</button>:<a href="/profile" className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Edit profile</a>}<a href="/artist/studio" className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Artist Studio</a></>:<><button onClick={toggleFollow} disabled={busy||!artistUserId} className={"rounded-lg px-3 py-2.5 text-xs font-bold "+(following?"border border-white/20 bg-white/[0.06] text-white":"bg-red-400 text-black")}>{busy?"Saving…":following?"Following":"Follow"}</button><button onClick={()=>{const url=window.location.href;if(navigator.share){navigator.share({title:artistName+" | The Members District",url}).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>setNotice("Profile link copied."));}}} className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-xs font-bold text-white">Share profile</button></>}</div>
-        {isOwnerArtist&&<button type="button" onClick={()=>setShowPostComposer(true)} className="mt-2 w-full rounded-lg border border-red-300/30 bg-red-400/10 px-3 py-2.5 text-xs font-bold text-red-100">＋ Create post</button>}
+        {isOwnerArtist&&<div className="absolute right-0 top-0 z-30">
+          <button type="button" onClick={()=>setShowCreateMenu(value=>!value)} aria-label="Create" aria-expanded={showCreateMenu} className="flex h-10 w-10 items-center justify-center rounded-full border border-red-300/40 bg-[#151515] text-2xl font-light leading-none text-white shadow-lg hover:bg-red-400/10">+</button>
+          {showCreateMenu&&<div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-white/10 bg-[#111] p-1 shadow-2xl">
+            <button type="button" onClick={()=>{setShowCreateMenu(false);setShowPostComposer(true);}} className="block w-full rounded-lg px-4 py-3 text-left text-sm text-white hover:bg-red-400/10">Create post</button>
+            <button type="button" onClick={()=>{setShowCreateMenu(false);setHighlightTitle("Stories");setShowHighlightCreator(true);}} className="block w-full rounded-lg px-4 py-3 text-left text-sm text-white hover:bg-red-400/10">Add story</button>
+            <button type="button" onClick={()=>{setShowCreateMenu(false);setHighlightTitle("");setShowHighlightCreator(true);}} className="block w-full rounded-lg px-4 py-3 text-left text-sm text-white hover:bg-red-400/10">Create highlight</button>
+          </div>}
+        </div>}
       </header>
 
       {notice&&<p role="status" className="mt-4 rounded-lg border border-red-300/20 bg-red-300/5 px-4 py-3 text-xs text-red-100">{notice}</p>}
@@ -194,10 +202,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
       <section className="mt-7 border-b border-white/10 pb-7">
         <div className="flex items-start gap-5 overflow-x-auto pb-2">
-          {isOwnerArtist&&<button type="button" onClick={()=>setShowHighlightCreator(true)} className="flex w-[76px] shrink-0 flex-col items-center gap-2 text-[11px] text-zinc-300">
-            <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full border border-white/30 bg-[#111] text-3xl font-light text-white">+</span>
-            <span>New</span>
-          </button>}
+
           {highlights.map(highlight=><button type="button" key={highlight.id} onClick={()=>openHighlight(highlight)} className="flex w-[76px] shrink-0 flex-col items-center gap-2 text-[11px] text-zinc-300">
             <span className="h-[68px] w-[68px] overflow-hidden rounded-full border-2 border-red-300/80 p-[3px]"><span className="block h-full w-full overflow-hidden rounded-full bg-[#171717]">{highlight.cover_url?<img src={highlight.cover_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-xl">✦</span>}</span></span>
             <span className="max-w-full truncate">{highlight.title}</span>
