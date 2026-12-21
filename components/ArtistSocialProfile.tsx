@@ -21,6 +21,8 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [activeHighlight,setActiveHighlight]=useState<Highlight|null>(null);
   const [activeStoryIndex,setActiveStoryIndex]=useState(0);
   const highlightFileRef=useRef<HTMLInputElement|null>(null);
+  const highlightCameraPhotoRef=useRef<HTMLInputElement|null>(null);
+  const highlightCameraVideoRef=useRef<HTMLInputElement|null>(null);
   const [followers,setFollowers]=useState(initialFollowers);
   const [postCount,setPostCount]=useState(initialPostCount);
   const [following,setFollowing]=useState(initiallyFollowing);
@@ -41,6 +43,8 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [comments,setComments]=useState<Record<string,Comment[]>>({});
   const [commentDraft,setCommentDraft]=useState("");
   const fileRef=useRef<HTMLInputElement|null>(null);
+  const postCameraPhotoRef=useRef<HTMLInputElement|null>(null);
+  const postCameraVideoRef=useRef<HTMLInputElement|null>(null);
 
   async function searchLocations(){
     const query=locationQuery.trim();
@@ -63,6 +67,11 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     finally{setSearchingLocations(false);}
   }
 
+  function appendHighlightFile(file:File){
+    if(highlightFiles.length>=20){setNotice("A highlight can contain up to 20 story items.");return;}
+    setNotice("");setHighlightFiles([...highlightFiles,file]);
+  }
+
   async function createHighlight(){
     if(!db||!currentUserId||!isOwnerArtist||savingHighlight)return;
     const title=highlightTitle.trim();
@@ -80,7 +89,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
       for(let index=0;index<highlightFiles.length;index++){
         const item=highlightFiles[index];
         const isVideo=item.type.startsWith("video/");
-        if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/quicktime","video/webm"].includes(item.type))throw new Error("Use JPG, PNG, WebP, GIF, MP4, MOV, or WebM files.");
+        if(!["image/jpeg","image/png","image/webp","image/gif","image/heic","image/heif","video/mp4","video/quicktime","video/webm"].includes(item.type))throw new Error("Use JPG, PNG, WebP, GIF, MP4, MOV, or WebM files.");
         if(item.size>100*1024*1024)throw new Error("Each highlight item must be 100 MB or smaller.");
         const ext=item.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
         const path=currentUserId+"/"+artistId+"/"+highlightId+"/"+crypto.randomUUID()+"."+ext;
@@ -227,7 +236,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
         <div className="flex items-center gap-3">{avatarUrl?<img src={avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover"/>:<div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-800 font-black">{artistName.slice(0,1)}</div>}<p className="text-sm font-bold">Share with the District</p></div>
         <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} placeholder="How are you feeling? What's happening?" className="mt-4 min-h-20 w-full resize-y rounded-lg border border-white/10 bg-black p-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/>
         {file&&<p className="mt-2 text-xs text-zinc-400">{file.name} <button onClick={()=>{setFile(null);if(fileRef.current)fileRef.current.value="";}} className="ml-2 text-red-200">Remove</button></p>}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><label className="cursor-pointer rounded-lg border border-white/15 px-4 py-2 text-xs text-zinc-200">＋ Add photo/video<input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-lg bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2"><button type="button" onClick={()=>postCameraPhotoRef.current?.click()} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200">▣ Take photo</button><button type="button" onClick={()=>postCameraVideoRef.current?.click()} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200">◉ Record video</button><button type="button" onClick={()=>fileRef.current?.click()} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-200">↑ Upload</button><input ref={postCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/><input ref={postCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/><input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>{setFile(e.target.files?.[0]||null);e.currentTarget.value="";}}/></div><button onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-lg bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
         <div className="mt-4 rounded-lg border border-white/10 bg-black/40 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-semibold text-zinc-300">⌖ Add location</span>{selectedLocation&&<button type="button" onClick={()=>{setSelectedLocation(null);setLocationQuery("");}} className="text-xs text-red-200">Remove</button>}</div>{selectedLocation?<div className="text-sm text-white"><span className="font-semibold">{selectedLocation.name}</span>{selectedLocation.address&&<p className="mt-1 text-xs text-zinc-500">{selectedLocation.address}</p>}</div>:<><div className="flex gap-2"><input value={locationQuery} onChange={e=>{setLocationQuery(e.target.value);setLocationResults([]);}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();searchLocations();}}} placeholder="Search a venue, city, or address" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-xs text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/><button type="button" onClick={searchLocations} disabled={searchingLocations||!locationQuery.trim()} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{searchingLocations?"Searching…":"Search"}</button></div>{locationResults.length>0&&<div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-white/10 bg-[#111]">{locationResults.map((place,index)=><button type="button" key={place.name+place.latitude+place.longitude+index} onClick={()=>{setSelectedLocation(place);setLocationQuery(place.name);setLocationResults([]);}} className="block w-full border-b border-white/5 px-3 py-2 text-left last:border-0 hover:bg-white/5"><span className="block text-xs font-semibold text-white">{place.name}</span>{place.address&&<span className="mt-0.5 block text-[10px] text-zinc-500">{place.address}</span>}</button>)}</div>}</>}</div>
       </section></section></div>}
 
@@ -247,8 +256,8 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
           {highlightMode==="story"?<p className="mt-4 text-xs leading-5 text-zinc-400">Your story will be saved in a Stories highlight on your profile.</p>:<><label className="mt-5 block text-xs font-semibold text-zinc-400">Name</label>
           <input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Behind the scenes" className="mt-2 w-full rounded-lg border border-white/10 bg-black px-3 py-3 text-sm outline-none focus:border-red-300/50"/></>}
           <label className="mt-4 block text-xs font-semibold text-zinc-400">Add photos or videos (up to 20)</label>
-          <input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>setHighlightFiles(Array.from(e.target.files||[]))} className="mt-2 block w-full text-xs text-zinc-400 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-xs file:text-white"/>
-          {highlightFiles.length>0&&<p className="mt-2 text-xs text-zinc-500">{highlightFiles.length} item(s) selected</p>}
+          <div className="mt-3 grid grid-cols-3 gap-2"><button type="button" onClick={()=>highlightCameraPhotoRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">▣ Camera</button><button type="button" onClick={()=>highlightCameraVideoRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">◉ Video</button><button type="button" onClick={()=>highlightFileRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">↑ Upload</button></div><input ref={highlightCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>{const picked=Array.from(e.target.files||[]);setHighlightFiles(current=>[...current,...picked].slice(0,20));setNotice(picked.length+highlightFiles.length>20?"A highlight can contain up to 20 story items.":"");e.currentTarget.value="";}} className="hidden"/>
+          {highlightFiles.length>0&&<div className="mt-3 flex flex-wrap items-center gap-2"><p className="text-xs text-zinc-400">{highlightFiles.length} item(s) selected</p><button type="button" onClick={()=>setHighlightFiles([])} className="text-xs text-red-200">Clear selection</button></div>}
           <div className="mt-6 flex justify-end gap-3"><button type="button" onClick={()=>setShowHighlightCreator(false)} className="rounded-full px-4 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={createHighlight} disabled={savingHighlight||!highlightTitle.trim()||!highlightFiles.length} className="rounded-full bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{savingHighlight?"Saving…":"Add highlight"}</button></div>
         </section>
       </div>}
