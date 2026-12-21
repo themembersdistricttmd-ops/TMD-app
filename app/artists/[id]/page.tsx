@@ -37,12 +37,14 @@ export default async function ArtistProfilePage({ params }: Props) {
   const highlightIds=(highlightRows||[]).map(row=>row.id);
   const {data:highlightItems}=highlightIds.length?await db.from("artist_story_highlight_items").select("id,highlight_id,media_url,media_type,sort_order,created_at").in("highlight_id",highlightIds).order("sort_order",{ascending:true}):{data:[]};
   const highlights=(highlightRows||[]).map(row=>({...row,items:(highlightItems||[]).filter(item=>item.highlight_id===row.id)})).filter(row=>row.items.length>0);
+  const {data:storyRows}=await db.from("artist_stories").select("id,media_url,media_type,storage_path,created_at,expires_at").eq("artist_id",artist.id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true});
+  const stories=(storyRows||[]).map((row,index)=>({...row,sort_order:index}));
   const avatarUrl = member?.avatar_url || artist.photo_url || null;
   return (
     <main className="min-h-screen bg-[#080808] text-white">
       <header className="border-b border-white/10 px-5 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between"><Link href="/explore" className="text-sm text-zinc-400 hover:text-white">← Back to District</Link><span className="text-xl font-black tracking-[.25em]">TMD</span></div></header>
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistUsername={member?.username||artist.stage_name.toLowerCase().replace(/[^a-z0-9_]+/g,"_")} artistBio={artist.bio||""} avatarUrl={avatarUrl} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={totalPosts||0} initiallyFollowing={Boolean(followRow)} highlights={highlights}/>
+        <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistUsername={member?.username||artist.stage_name.toLowerCase().replace(/[^a-z0-9_]+/g,"_")} artistBio={artist.bio||""} avatarUrl={avatarUrl} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={totalPosts||0} initiallyFollowing={Boolean(followRow)} highlights={highlights} stories={stories}/>
       </section>
     </main>
   );
