@@ -68,10 +68,8 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   }
 
   function appendHighlightFile(file:File){
-    setHighlightFiles(current=>{
-      if(current.length>=20){setNotice("A highlight can contain up to 20 story items.");return current;}
-      setNotice("");return [...current,file];
-    });
+    if(highlightFiles.length>=20){setNotice("A highlight can contain up to 20 story items.");return;}
+    setNotice("");setHighlightFiles([...highlightFiles,file]);
   }
 
   async function createHighlight(){
@@ -91,7 +89,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
       for(let index=0;index<highlightFiles.length;index++){
         const item=highlightFiles[index];
         const isVideo=item.type.startsWith("video/");
-        if(!["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/quicktime","video/webm"].includes(item.type))throw new Error("Use JPG, PNG, WebP, GIF, MP4, MOV, or WebM files.");
+        if(!["image/jpeg","image/png","image/webp","image/gif","image/heic","image/heif","video/mp4","video/quicktime","video/webm"].includes(item.type))throw new Error("Use JPG, PNG, WebP, GIF, MP4, MOV, or WebM files.");
         if(item.size>100*1024*1024)throw new Error("Each highlight item must be 100 MB or smaller.");
         const ext=item.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
         const path=currentUserId+"/"+artistId+"/"+highlightId+"/"+crypto.randomUUID()+"."+ext;
@@ -258,7 +256,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
           {highlightMode==="story"?<p className="mt-4 text-xs leading-5 text-zinc-400">Your story will be saved in a Stories highlight on your profile.</p>:<><label className="mt-5 block text-xs font-semibold text-zinc-400">Name</label>
           <input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Behind the scenes" className="mt-2 w-full rounded-lg border border-white/10 bg-black px-3 py-3 text-sm outline-none focus:border-red-300/50"/></>}
           <label className="mt-4 block text-xs font-semibold text-zinc-400">Add photos or videos (up to 20)</label>
-          <div className="mt-3 grid grid-cols-3 gap-2"><button type="button" onClick={()=>highlightCameraPhotoRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">▣ Camera</button><button type="button" onClick={()=>highlightCameraVideoRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">◉ Video</button><button type="button" onClick={()=>highlightFileRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">↑ Upload</button></div><input ref={highlightCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>{const picked=Array.from(e.target.files||[]);setHighlightFiles(current=>[...current,...picked].slice(0,20));setNotice(picked.length+highlightFiles.length>20?"A highlight can contain up to 20 story items.":"");e.currentTarget.value="";}} className="hidden"/>
+          <div className="mt-3 grid grid-cols-3 gap-2"><button type="button" onClick={()=>highlightCameraPhotoRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">▣ Camera</button><button type="button" onClick={()=>highlightCameraVideoRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">◉ Video</button><button type="button" onClick={()=>highlightFileRef.current?.click()} className="rounded-xl border border-white/15 bg-white/[.04] px-2 py-3 text-xs font-semibold text-white hover:border-red-300/40">↑ Upload</button></div><input ref={highlightCameraPhotoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightCameraVideoRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={e=>{const picked=e.target.files?.[0];if(picked)appendHighlightFile(picked);e.currentTarget.value="";}}/><input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>{const picked=Array.from(e.target.files||[]);setHighlightFiles(current=>[...current,...picked].slice(0,20));setNotice(picked.length+highlightFiles.length>20?"A highlight can contain up to 20 story items.":"");e.currentTarget.value="";}} className="hidden"/>
           {highlightFiles.length>0&&<div className="mt-3 flex flex-wrap items-center gap-2"><p className="text-xs text-zinc-400">{highlightFiles.length} item(s) selected</p><button type="button" onClick={()=>setHighlightFiles([])} className="text-xs text-red-200">Clear selection</button></div>}
           <div className="mt-6 flex justify-end gap-3"><button type="button" onClick={()=>setShowHighlightCreator(false)} className="rounded-full px-4 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={createHighlight} disabled={savingHighlight||!highlightTitle.trim()||!highlightFiles.length} className="rounded-full bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{savingHighlight?"Saving…":"Add highlight"}</button></div>
         </section>
