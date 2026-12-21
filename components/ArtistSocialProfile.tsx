@@ -215,8 +215,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
         <section role="dialog" aria-modal="true" aria-labelledby="highlight-create-title" className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#111] p-5 shadow-2xl">
           <div className="flex items-center justify-between"><h2 id="highlight-create-title" className="text-lg font-bold">{highlightMode==="story"?"Add story":"New highlight"}</h2><button type="button" onClick={()=>setShowHighlightCreator(false)} className="text-xl text-zinc-400" aria-label="Close">×</button></div>
           {highlightMode==="story"?<p className="mt-4 text-xs leading-5 text-zinc-400">Your story will be saved in a Stories highlight on your profile.</p>:<><label className="mt-5 block text-xs font-semibold text-zinc-400">Name</label>
-          <input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Behind the scenes" className="mt-2 w-full rounded-lg border border-white/10 bg-black px-3 py-3 text-sm outline-none focus:border-red-300/50"/></>
-          </>}
+          <input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Behind the scenes" className="mt-2 w-full rounded-lg border border-white/10 bg-black px-3 py-3 text-sm outline-none focus:border-red-300/50"/></>}
           <label className="mt-4 block text-xs font-semibold text-zinc-400">Add photos or videos (up to 20)</label>
           <input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>setHighlightFiles(Array.from(e.target.files||[]))} className="mt-2 block w-full text-xs text-zinc-400 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-xs file:text-white"/>
           {highlightFiles.length>0&&<p className="mt-2 text-xs text-zinc-500">{highlightFiles.length} item(s) selected</p>}
