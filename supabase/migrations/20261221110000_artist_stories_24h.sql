@@ -59,3 +59,22 @@ create policy "Artists delete their own story media" on storage.objects
 -- Expose only the intended story operations through the Data API.
 grant select on public.artist_stories to anon, authenticated;
 grant insert, delete on public.artist_stories to authenticated;
+
+-- Keep RLS identity lookups init-plan cached and index both ownership lookups.
+create index if not exists artist_stories_user_id_idx on public.artist_stories (user_id);
+drop policy if exists "Approved artists can create their own stories" on public.artist_stories;
+create policy "Approved artists can create their own stories" on public.artist_stories
+  for insert to authenticated with check (
+    user_id = (select auth.uid()) and exists (
+      select 1 from public.artist_profiles a
+      where a.id = artist_id and a.user_id = (select auth.uid()) and a.status = 'active'
+    )
+  );
+drop policy if exists "Artists can delete their own stories" on public.artist_stories;
+create policy "Artists can delete their own stories" on public.artist_stories
+  for delete to authenticated using (
+    user_id = (select auth.uid()) and exists (
+      select 1 from public.artist_profiles a
+      where a.id = artist_id and a.user_id = (select auth.uid()) and a.status = 'active'
+    )
+  );
