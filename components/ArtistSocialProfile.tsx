@@ -24,6 +24,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [activeHighlight,setActiveHighlight]=useState<Highlight|null>(null);
   const [activeStoryIndex,setActiveStoryIndex]=useState(0);
   const highlightFileRef=useRef<HTMLInputElement|null>(null);
+  const storyPickerRef=useRef<HTMLInputElement|null>(null);
   const highlightCameraPhotoRef=useRef<HTMLInputElement|null>(null);
   const highlightCameraVideoRef=useRef<HTMLInputElement|null>(null);
   const [followers,setFollowers]=useState(initialFollowers);
@@ -421,8 +422,10 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
           </div></div>
         <div className="mt-4"><p className="text-sm font-semibold text-white">{artistName}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p></div>
         <div className="mt-4 grid grid-cols-2 gap-2">{isOwnerArtist?<>{onEditProfile?<button type="button" onClick={onEditProfile} className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Edit profile</button>:<a href="/profile" className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Edit profile</a>}<a href="/artist/studio" className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Artist Studio</a></>:<><button onClick={toggleFollow} disabled={busy||!artistUserId} className={"rounded-lg px-3 py-2.5 text-xs font-bold "+(following?"border border-white/20 bg-white/[0.06] text-white":"bg-red-400 text-black")}>{busy?"Saving…":following?"Following":"Follow"}</button><button onClick={()=>{const url=window.location.href;if(navigator.share){navigator.share({title:artistName+" | The Members District",url}).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>setNotice("Profile link copied."));}}} className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-xs font-bold text-white">Share profile</button></>}</div>
-        {isOwnerArtist&&<div className="absolute right-0 top-0 z-30"><button type="button" onClick={()=>{setHighlightMode("story");setHighlightTitle("");setHighlightFiles([]);setShowHighlightCreator(true);}} aria-label="Add story" className="flex h-10 w-10 items-center justify-center rounded-full border border-red-300/40 bg-[#151515] text-2xl font-light leading-none text-white shadow-lg hover:bg-red-400/10">+</button></div>}
+        {isOwnerArtist&&<div className="absolute right-0 top-0 z-30"><button type="button" onClick={()=>{setHighlightMode("story");setHighlightTitle("");setHighlightFiles([]);storyPickerRef.current?.click();}} aria-label="Add story" className="flex h-10 w-10 items-center justify-center rounded-full border border-red-300/40 bg-[#151515] text-2xl font-light leading-none text-white shadow-lg hover:bg-red-400/10">+</button></div>}
       </header>
+
+      <input ref={storyPickerRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={event=>{const picked=Array.from(event.target.files||[]).slice(0,20);if(picked.length){setHighlightFiles(picked);setShowHighlightCreator(true);}event.currentTarget.value="";}}/>
 
       {notice&&<p role="status" className="mt-4 rounded-lg border border-red-300/20 bg-red-300/5 px-4 py-3 text-xs text-red-100">{notice}</p>}
 
