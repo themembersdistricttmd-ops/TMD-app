@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Post = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name:string|null; location_address:string|null; location_latitude:number|null; location_longitude:number|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
@@ -17,12 +17,23 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [highlightMode,setHighlightMode]=useState<"highlight"|"story">("highlight");
   const [highlightTitle,setHighlightTitle]=useState("");
   const [highlightFiles,setHighlightFiles]=useState<File[]>([]);
+  const [cameraOpen,setCameraOpen]=useState(false);
+  const [cameraTarget,setCameraTarget]=useState<"post"|"highlight">("post");
+  const [cameraMode,setCameraMode]=useState<"photo"|"video">("photo");
+  const [cameraFacing,setCameraFacing]=useState<"user"|"environment">("environment");
+  const [cameraError,setCameraError]=useState("");
+  const [cameraReady,setCameraReady]=useState(false);
+  const [recording,setRecording]=useState(false);
+  const [cameraReviewFile,setCameraReviewFile]=useState<File|null>(null);
+  const [cameraReviewUrl,setCameraReviewUrl]=useState("");
   const [savingHighlight,setSavingHighlight]=useState(false);
   const [activeHighlight,setActiveHighlight]=useState<Highlight|null>(null);
   const [activeStoryIndex,setActiveStoryIndex]=useState(0);
   const highlightFileRef=useRef<HTMLInputElement|null>(null);
-  const highlightCameraPhotoRef=useRef<HTMLInputElement|null>(null);
-  const highlightCameraVideoRef=useRef<HTMLInputElement|null>(null);
+  const cameraVideoRef=useRef<HTMLVideoElement|null>(null);
+  const cameraStreamRef=useRef<MediaStream|null>(null);
+  const mediaRecorderRef=useRef<MediaRecorder|null>(null);
+  const mediaChunksRef=useRef<Blob[]>([]);
   const [followers,setFollowers]=useState(initialFollowers);
   const [postCount,setPostCount]=useState(initialPostCount);
   const [following,setFollowing]=useState(initiallyFollowing);
@@ -43,8 +54,75 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [comments,setComments]=useState<Record<string,Comment[]>>({});
   const [commentDraft,setCommentDraft]=useState("");
   const fileRef=useRef<HTMLInputElement|null>(null);
-  const postCameraPhotoRef=useRef<HTMLInputElement|null>(null);
-  const postCameraVideoRef=useRef<HTMLInputElement|null>(null);
+
+
+  function openCamera(target:"post"|"highlight",mode:"photo"|"video"){
+    setCameraTarget(target);setCameraMode(mode);setCameraError("");setCameraReady(false);setRecording(false);setCameraOpen(true);
+  }
+
+  function stopCamera(){
+    if(mediaRecorderRef.current&&mediaRecorderRef.current.state!=="inactive")mediaRecorderRef.current.stop();
+    cameraStreamRef.current?.getTracks().forEach(track=>track.stop());cameraStreamRef.current=null;
+    setCameraOpen(false);setCameraReady(false);setRecording(false);
+  }
+
+  useEffect(()=>{
+    if(!cameraOpen)return;
+    let cancelled=false;
+    setCameraReady(false);setCameraError("");
+    if(!navigator.mediaDevices?.getUserMedia){setCameraError("This browser can't open the in-app camera. Please use Upload instead.");return;}
+    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing},width:{ideal:1920},height:{ideal:1080}},audio:cameraMode==="video"})
+      .then(stream=>{
+        if(cancelled){stream.getTracks().forEach(track=>track.stop());return;}
+        cameraStreamRef.current=stream;
+        if(cameraVideoRef.current){cameraVideoRef.current.srcObject=stream;cameraVideoRef.current.play().then(()=>setCameraReady(true)).catch(()=>setCameraError("Camera preview couldn't start. Check your browser permissions and try again."));}
+      })
+      .catch(error=>{if(!cancelled)setCameraError(error instanceof Error&&error.name==="NotAllowedError"?"Camera access was blocked. Allow camera access in your browser settings, or choose Upload.":"We couldn't open the camera. Check camera permissions and try again.");});
+    return ()=>{cancelled=true;cameraStreamRef.current?.getTracks().forEach(track=>track.stop());cameraStreamRef.current=null;};
+  },[cameraOpen,cameraFacing,cameraMode]);
+
+  useEffect(()=>{
+    if(!cameraReviewFile){setCameraReviewUrl("");return;}
+    const url=URL.createObjectURL(cameraReviewFile);setCameraReviewUrl(url);
+    return ()=>URL.revokeObjectURL(url);
+  },[cameraReviewFile]);
+
+  async function capturePhoto(){
+    const video=cameraVideoRef.current;
+    if(!video||!video.videoWidth||!video.videoHeight){setCameraError("The camera is still focusing. Try again in a moment.");return;}
+    const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+    const context=canvas.getContext("2d");if(!context){setCameraError("Your photo couldn't be captured. Please try again.");return;}
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{if(!blob){setCameraError("Your photo couldn't be saved. Please try again.");return;}const photo=new File([blob],"tmd-photo-"+Date.now()+".jpg",{type:"image/jpeg"});stopCamera();setCameraReviewFile(photo);}, "image/jpeg",0.94);
+  }
+
+  function startVideoRecording(){
+    const stream=cameraStreamRef.current;
+    if(!stream||typeof MediaRecorder==="undefined"){setCameraError("Video recording isn't supported by this browser. Switch to Upload or Photo.");return;}
+    try{
+      const types=["video/mp4;codecs=h264,aac","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+      const mimeType=types.find(type=>MediaRecorder.isTypeSupported(type));
+      const recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);
+      mediaChunksRef.current=[];mediaRecorderRef.current=recorder;
+      recorder.ondataavailable=event=>{if(event.data.size)mediaChunksRef.current.push(event.data);};
+      recorder.onerror=()=>{setRecording(false);setCameraError("The video recording stopped unexpectedly. Please try again.");};
+      recorder.onstop=()=>{
+        const type=recorder.mimeType||"video/webm";const extension=type.includes("mp4")?"mp4":"webm";
+        const videoFile=new File(mediaChunksRef.current,"tmd-video-"+Date.now()+"."+extension,{type});
+        mediaChunksRef.current=[];setRecording(false);
+        if(videoFile.size){setCameraOpen(false);setCameraReviewFile(videoFile);}else setCameraError("No video was captured. Please try again.");
+      };
+      recorder.start(250);setRecording(true);setCameraError("");
+    }catch{setCameraError("We couldn't start video recording. Please try again.");}
+  }
+
+  function finishVideoRecording(){if(mediaRecorderRef.current&&mediaRecorderRef.current.state!=="inactive")mediaRecorderRef.current.stop();}
+
+  function useCameraCapture(){
+    if(!cameraReviewFile)return;
+    if(cameraTarget==="post")setFile(cameraReviewFile);else appendHighlightFile(cameraReviewFile);
+    setCameraReviewFile(null);
+  }
 
   async function searchLocations(){
     const query=locationQuery.trim();
