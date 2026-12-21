@@ -146,9 +146,11 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     if(!db)return;
     if(!currentUserId){window.location.href="/join?mode=login&next="+encodeURIComponent("/artists/"+artistId);return;}
     const next=!post.liked;
-    setPosts(current=>current.map(p=>p.id===post.id?{...p,liked:next,like_count:Math.max(0,p.like_count+(next?1:-1))}:p));
+    const updatePost=(p:Post)=>p.id===post.id?{...p,liked:next,like_count:Math.max(0,p.like_count+(next?1:-1))}:p;
+    setPosts(current=>current.map(updatePost));
+    setActivePost(current=>current?updatePost(current):current);
     const result=next?await db.from("post_likes").insert({post_id:post.id,user_id:currentUserId}):await db.from("post_likes").delete().eq("post_id",post.id).eq("user_id",currentUserId);
-    if(result.error){setPosts(current=>current.map(p=>p.id===post.id?{...p,liked:!next,like_count:Math.max(0,p.like_count+(next?-1:1))}:p));setNotice("Couldn't update that like. Please try again.");}
+    if(result.error){const rollback=(p:Post)=>p.id===post.id?{...p,liked:!next,like_count:Math.max(0,p.like_count+(next?-1:1))}:p;setPosts(current=>current.map(rollback));setActivePost(current=>current?rollback(current):current);setNotice("Couldn't update that like. Please try again.");}
   }
 
   async function loadComments(postId:string){
