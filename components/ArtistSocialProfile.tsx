@@ -2,7 +2,8 @@
 import { useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type Post = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
+type Post = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name:string|null; location_address:string|null; location_latitude:number|null; location_longitude:number|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
+type PostLocation = { name:string; address:string; latitude:number; longitude:number };
 type Comment = { id:string; body:string; created_at:string; display_name:string };
 type HighlightItem = { id:string; media_url:string; media_type:"image"|"video"; sort_order:number; created_at:string };
 type Highlight = { id:string; title:string; cover_url:string|null; sort_order:number; items:HighlightItem[] };
@@ -13,6 +14,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [posts,setPosts]=useState(initialPosts);
   const [highlights,setHighlights]=useState(initialHighlights);
   const [showHighlightCreator,setShowHighlightCreator]=useState(false);
+  const [highlightMode,setHighlightMode]=useState<"highlight"|"story">("highlight");
   const [highlightTitle,setHighlightTitle]=useState("");
   const [highlightFiles,setHighlightFiles]=useState<File[]>([]);
   const [savingHighlight,setSavingHighlight]=useState(false);
@@ -26,13 +28,40 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [notice,setNotice]=useState("");
   const [body,setBody]=useState("");
   const [file,setFile]=useState<File|null>(null);
+  const [locationQuery,setLocationQuery]=useState("");
+  const [locationResults,setLocationResults]=useState<PostLocation[]>([]);
+  const [selectedLocation,setSelectedLocation]=useState<PostLocation|null>(null);
+  const [searchingLocations,setSearchingLocations]=useState(false);
   const [publishing,setPublishing]=useState(false);
   const [showPostComposer,setShowPostComposer]=useState(false);
+  const [showCreateMenu,setShowCreateMenu]=useState(false);
   const [activeTab,setActiveTab]=useState<"posts"|"videos">("posts");
+  const [activePost,setActivePost]=useState<Post|null>(null);
   const [openComments,setOpenComments]=useState<string|null>(null);
   const [comments,setComments]=useState<Record<string,Comment[]>>({});
   const [commentDraft,setCommentDraft]=useState("");
   const fileRef=useRef<HTMLInputElement|null>(null);
+
+  async function searchLocations(){
+    const query=locationQuery.trim();
+    if(!query||searchingLocations)return;
+    setSearchingLocations(true);setNotice("");
+    try{
+      const response=await fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(query)+"&limit=6");
+      if(!response.ok)throw new Error("Location search is temporarily unavailable.");
+      const payload=await response.json() as {features?:Array<{properties?:Record<string,unknown>;geometry?:{coordinates?:number[]}} >};
+      const results=(payload.features||[]).map(feature=>{
+        const p=feature.properties||{};const value=(key:string)=>typeof p[key]==="string"?String(p[key]):"";
+        const coordinates=feature.geometry?.coordinates||[];
+        const name=value("name")||value("street")||value("city")||value("district")||value("county")||value("state");
+        const address=[value("housenumber"),value("street"),value("city")||value("district")||value("county"),value("state"),value("country")].filter((part,index,all)=>Boolean(part)&&all.indexOf(part)===index).join(", ");
+        return {name,address,latitude:Number(coordinates[1]),longitude:Number(coordinates[0])};
+      }).filter((place):place is PostLocation=>Boolean(place.name)&&Number.isFinite(place.latitude)&&Number.isFinite(place.longitude));
+      setLocationResults(results);
+      if(!results.length)setNotice("No matching places found. Try a venue, city, or address.");
+    }catch(error){setNotice(error instanceof Error?error.message:"Location search failed. Please try again.");}
+    finally{setSearchingLocations(false);}
+  }
 
   async function createHighlight(){
     if(!db||!currentUserId||!isOwnerArtist||savingHighlight)return;
@@ -128,10 +157,10 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
         mediaUrl=db.storage.from("tmd-artist-posts").getPublicUrl(uploadedPath).data.publicUrl;
         mediaType=isVideo?"video":"image";
       }
-      const {data,error}=await db.from("posts").insert({author_id:currentUserId,body:body.trim()||null,media_url:mediaUrl,media_type:mediaType,status:"published"}).select("id,author_id,body,media_url,media_type,created_at").single();
+      const {data,error}=await db.from("posts").insert({author_id:currentUserId,body:body.trim()||null,media_url:mediaUrl,media_type:mediaType,location_name:selectedLocation?.name||null,location_address:selectedLocation?.address||null,location_latitude:selectedLocation?.latitude??null,location_longitude:selectedLocation?.longitude??null,status:"published"}).select("id,author_id,body,media_url,media_type,location_name,location_address,location_latitude,location_longitude,created_at").single();
       if(error)throw error;
       setPosts(current=>[{...data,like_count:0,comment_count:0,liked:false},...current]);
-      setPostCount(v=>v+1);setBody("");setFile(null);if(fileRef.current)fileRef.current.value="";
+      setPostCount(v=>v+1);setBody("");setFile(null);setLocationQuery("");setLocationResults([]);setSelectedLocation(null);if(fileRef.current)fileRef.current.value="";
       setNotice("Your post is live in the District.");
     }catch(e){
       if(uploadedPath&&db)await db.storage.from("tmd-artist-posts").remove([uploadedPath]);
@@ -143,9 +172,11 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     if(!db)return;
     if(!currentUserId){window.location.href="/join?mode=login&next="+encodeURIComponent("/artists/"+artistId);return;}
     const next=!post.liked;
-    setPosts(current=>current.map(p=>p.id===post.id?{...p,liked:next,like_count:Math.max(0,p.like_count+(next?1:-1))}:p));
+    const updatePost=(p:Post)=>p.id===post.id?{...p,liked:next,like_count:Math.max(0,p.like_count+(next?1:-1))}:p;
+    setPosts(current=>current.map(updatePost));
+    setActivePost(current=>current?updatePost(current):current);
     const result=next?await db.from("post_likes").insert({post_id:post.id,user_id:currentUserId}):await db.from("post_likes").delete().eq("post_id",post.id).eq("user_id",currentUserId);
-    if(result.error){setPosts(current=>current.map(p=>p.id===post.id?{...p,liked:!next,like_count:Math.max(0,p.like_count+(next?-1:1))}:p));setNotice("Couldn't update that like. Please try again.");}
+    if(result.error){const rollback=(p:Post)=>p.id===post.id?{...p,liked:!next,like_count:Math.max(0,p.like_count+(next?-1:1))}:p;setPosts(current=>current.map(rollback));setActivePost(current=>current?rollback(current):current);setNotice("Couldn't update that like. Please try again.");}
   }
 
   async function loadComments(postId:string){
@@ -173,14 +204,21 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
   return (
     <section className="mx-auto mt-8 max-w-4xl">
-      <header className="border-b border-white/10 pb-5">
+      <header className="relative border-b border-white/10 pb-5 pt-10">
         <div className="flex items-center gap-4 sm:gap-12"><div className="flex w-[30%] shrink-0 justify-center sm:w-1/3">{avatarUrl?<img src={avatarUrl} alt={artistName} className="h-20 w-20 rounded-full border-2 border-red-300/60 p-[2px] object-cover sm:h-36 sm:w-36"/>:<div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-red-300/60 bg-zinc-800 text-3xl font-black sm:h-36 sm:w-36 sm:text-4xl">{artistName.slice(0,1)}</div>}</div>
-          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><div className="min-w-0"><h1 className="truncate text-lg font-normal sm:text-2xl">{artistName}</h1><p className="mt-1 truncate text-xs text-zinc-400">@{artistUsername}</p></div><span aria-label="Verified TMD artist" title="Verified TMD artist" className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-red-400 text-[10px] font-black text-black">✓</span></div>
+          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><div className="min-w-0"><h1 className="truncate text-lg font-normal sm:text-2xl">{artistName}</h1><p className="mt-1 truncate text-xs text-zinc-400">@{artistUsername}</p></div><span aria-label="Verified TMD artist" title="Verified TMD artist" className="inline-flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-full bg-[#3897f0] text-[11px] font-black leading-none text-white">✓</span></div>
             <div className="mt-4 grid grid-cols-3 gap-1 text-center text-xs sm:mt-6 sm:text-sm"><p><strong className="block text-sm sm:text-base">{postCount.toLocaleString()}</strong><span className="text-zinc-400">posts</span></p><p><strong className="block text-sm sm:text-base">{followers.toLocaleString()}</strong><span className="text-zinc-400">followers</span></p><p><strong className="block text-sm sm:text-base">{followingCount.toLocaleString()}</strong><span className="text-zinc-400">following</span></p></div>
           </div></div>
         <div className="mt-4"><p className="text-sm font-semibold text-white">{artistName}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p></div>
         <div className="mt-4 grid grid-cols-2 gap-2">{isOwnerArtist?<>{onEditProfile?<button type="button" onClick={onEditProfile} className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Edit profile</button>:<a href="/profile" className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Edit profile</a>}<a href="/artist/studio" className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Artist Studio</a></>:<><button onClick={toggleFollow} disabled={busy||!artistUserId} className={"rounded-lg px-3 py-2.5 text-xs font-bold "+(following?"border border-white/20 bg-white/[0.06] text-white":"bg-red-400 text-black")}>{busy?"Saving…":following?"Following":"Follow"}</button><button onClick={()=>{const url=window.location.href;if(navigator.share){navigator.share({title:artistName+" | The Members District",url}).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>setNotice("Profile link copied."));}}} className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-xs font-bold text-white">Share profile</button></>}</div>
-        {isOwnerArtist&&<button type="button" onClick={()=>setShowPostComposer(true)} className="mt-2 w-full rounded-lg border border-red-300/30 bg-red-400/10 px-3 py-2.5 text-xs font-bold text-red-100">＋ Create post</button>}
+        {isOwnerArtist&&<div className="absolute right-0 top-0 z-30">
+          <button type="button" onClick={()=>setShowCreateMenu(value=>!value)} aria-label="Create" aria-expanded={showCreateMenu} className="flex h-10 w-10 items-center justify-center rounded-full border border-red-300/40 bg-[#151515] text-2xl font-light leading-none text-white shadow-lg hover:bg-red-400/10">+</button>
+          {showCreateMenu&&<div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-white/10 bg-[#111] p-1 shadow-2xl">
+            <button type="button" onClick={()=>{setShowCreateMenu(false);setShowPostComposer(true);}} className="block w-full rounded-lg px-4 py-3 text-left text-sm text-white hover:bg-red-400/10">Create post</button>
+            <button type="button" onClick={()=>{setShowCreateMenu(false);setHighlightMode("story");setHighlightTitle("Stories");setShowHighlightCreator(true);}} className="block w-full rounded-lg px-4 py-3 text-left text-sm text-white hover:bg-red-400/10">Add story</button>
+            <button type="button" onClick={()=>{setShowCreateMenu(false);setHighlightMode("highlight");setHighlightTitle("");setShowHighlightCreator(true);}} className="block w-full rounded-lg px-4 py-3 text-left text-sm text-white hover:bg-red-400/10">Create highlight</button>
+          </div>}
+        </div>}
       </header>
 
       {notice&&<p role="status" className="mt-4 rounded-lg border border-red-300/20 bg-red-300/5 px-4 py-3 text-xs text-red-100">{notice}</p>}
@@ -190,14 +228,12 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
         <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={2000} placeholder="How are you feeling? What's happening?" className="mt-4 min-h-20 w-full resize-y rounded-lg border border-white/10 bg-black p-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/>
         {file&&<p className="mt-2 text-xs text-zinc-400">{file.name} <button onClick={()=>{setFile(null);if(fileRef.current)fileRef.current.value="";}} className="ml-2 text-red-200">Remove</button></p>}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><label className="cursor-pointer rounded-lg border border-white/15 px-4 py-2 text-xs text-zinc-200">＋ Add photo/video<input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button onClick={publish} disabled={publishing||(!body.trim()&&!file)} className="rounded-lg bg-red-400 px-5 py-2.5 text-xs font-black text-black disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
+        <div className="mt-4 rounded-lg border border-white/10 bg-black/40 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-xs font-semibold text-zinc-300">⌖ Add location</span>{selectedLocation&&<button type="button" onClick={()=>{setSelectedLocation(null);setLocationQuery("");}} className="text-xs text-red-200">Remove</button>}</div>{selectedLocation?<div className="text-sm text-white"><span className="font-semibold">{selectedLocation.name}</span>{selectedLocation.address&&<p className="mt-1 text-xs text-zinc-500">{selectedLocation.address}</p>}</div>:<><div className="flex gap-2"><input value={locationQuery} onChange={e=>{setLocationQuery(e.target.value);setLocationResults([]);}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();searchLocations();}}} placeholder="Search a venue, city, or address" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#111] px-3 py-2 text-xs text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/><button type="button" onClick={searchLocations} disabled={searchingLocations||!locationQuery.trim()} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{searchingLocations?"Searching…":"Search"}</button></div>{locationResults.length>0&&<div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-white/10 bg-[#111]">{locationResults.map((place,index)=><button type="button" key={place.name+place.latitude+place.longitude+index} onClick={()=>{setSelectedLocation(place);setLocationQuery(place.name);setLocationResults([]);}} className="block w-full border-b border-white/5 px-3 py-2 text-left last:border-0 hover:bg-white/5"><span className="block text-xs font-semibold text-white">{place.name}</span>{place.address&&<span className="mt-0.5 block text-[10px] text-zinc-500">{place.address}</span>}</button>)}</div>}</>}</div>
       </section></section></div>}
 
       <section className="mt-7 border-b border-white/10 pb-7">
         <div className="flex items-start gap-5 overflow-x-auto pb-2">
-          {isOwnerArtist&&<button type="button" onClick={()=>setShowHighlightCreator(true)} className="flex w-[76px] shrink-0 flex-col items-center gap-2 text-[11px] text-zinc-300">
-            <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full border border-white/30 bg-[#111] text-3xl font-light text-white">+</span>
-            <span>New</span>
-          </button>}
+
           {highlights.map(highlight=><button type="button" key={highlight.id} onClick={()=>openHighlight(highlight)} className="flex w-[76px] shrink-0 flex-col items-center gap-2 text-[11px] text-zinc-300">
             <span className="h-[68px] w-[68px] overflow-hidden rounded-full border-2 border-red-300/80 p-[3px]"><span className="block h-full w-full overflow-hidden rounded-full bg-[#171717]">{highlight.cover_url?<img src={highlight.cover_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-xl">✦</span>}</span></span>
             <span className="max-w-full truncate">{highlight.title}</span>
@@ -207,9 +243,9 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
 
       {showHighlightCreator&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 sm:items-center">
         <section role="dialog" aria-modal="true" aria-labelledby="highlight-create-title" className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#111] p-5 shadow-2xl">
-          <div className="flex items-center justify-between"><h2 id="highlight-create-title" className="text-lg font-bold">New highlight</h2><button type="button" onClick={()=>setShowHighlightCreator(false)} className="text-xl text-zinc-400" aria-label="Close">×</button></div>
-          <label className="mt-5 block text-xs font-semibold text-zinc-400">Name</label>
-          <input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Behind the scenes" className="mt-2 w-full rounded-lg border border-white/10 bg-black px-3 py-3 text-sm outline-none focus:border-red-300/50"/>
+          <div className="flex items-center justify-between"><h2 id="highlight-create-title" className="text-lg font-bold">{highlightMode==="story"?"Add story":"New highlight"}</h2><button type="button" onClick={()=>setShowHighlightCreator(false)} className="text-xl text-zinc-400" aria-label="Close">×</button></div>
+          {highlightMode==="story"?<p className="mt-4 text-xs leading-5 text-zinc-400">Your story will be saved in a Stories highlight on your profile.</p>:<><label className="mt-5 block text-xs font-semibold text-zinc-400">Name</label>
+          <input value={highlightTitle} onChange={e=>setHighlightTitle(e.target.value)} maxLength={32} placeholder="Behind the scenes" className="mt-2 w-full rounded-lg border border-white/10 bg-black px-3 py-3 text-sm outline-none focus:border-red-300/50"/></>}
           <label className="mt-4 block text-xs font-semibold text-zinc-400">Add photos or videos (up to 20)</label>
           <input ref={highlightFileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm" multiple onChange={e=>setHighlightFiles(Array.from(e.target.files||[]))} className="mt-2 block w-full text-xs text-zinc-400 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-xs file:text-white"/>
           {highlightFiles.length>0&&<p className="mt-2 text-xs text-zinc-500">{highlightFiles.length} item(s) selected</p>}
@@ -229,7 +265,20 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
       </div>}
 
       <div className="mt-5 grid grid-cols-2 border-y border-white/10"><button type="button" onClick={()=>setActiveTab("posts")} className={"flex items-center justify-center gap-2 border-t-2 py-3 text-[10px] font-black tracking-[.18em] "+(activeTab==="posts"?"border-red-300 text-white":"border-transparent text-zinc-500")} aria-pressed={activeTab==="posts"}>▦ POSTS</button><button type="button" onClick={()=>setActiveTab("videos")} className={"flex items-center justify-center gap-2 border-t-2 py-3 text-[10px] font-black tracking-[.18em] "+(activeTab==="videos"?"border-red-300 text-white":"border-transparent text-zinc-500")} aria-pressed={activeTab==="videos"}>▷ VIDEOS</button></div>
-      {(()=>{const visiblePosts=activeTab==="videos"?posts.filter(post=>post.media_type==="video"):posts.filter(post=>post.media_type!=="video");return visiblePosts.length===0?<div className="px-6 py-16 text-center"><p className="font-bold">{activeTab==="videos"?"No videos yet":"No posts yet"}</p><p className="mt-2 text-sm text-zinc-500">{activeTab==="videos"?"Artist videos will appear here.":`When ${artistName} shares a moment, it will appear here.`}</p></div>:<div className="mt-1 grid grid-cols-3 gap-1">{visiblePosts.map(post=><article key={post.id} className="group relative aspect-square overflow-hidden bg-[#111]">{post.media_url?post.media_type==="video"?<video src={post.media_url} playsInline preload="metadata" className="h-full w-full object-cover"/>:<img src={post.media_url} alt={artistName+" post"} className="h-full w-full object-cover"/>:<div className="flex h-full w-full items-center justify-center p-3"><p className="line-clamp-6 whitespace-pre-wrap text-center text-xs text-zinc-200">{post.body||" "}</p></div>}<div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 text-[10px] text-white"><div className="flex items-center justify-center gap-3"><button onClick={()=>toggleLike(post)} className={post.liked?"font-bold text-red-300":"font-bold"} aria-label={post.liked?"Unlike post":"Like post"}>{post.liked?"♥":"♡"} {post.like_count}</button><button onClick={()=>loadComments(post.id)} className="font-bold" aria-label="View comments">◯ {post.comment_count}</button></div></div>{openComments===post.id&&<div className="absolute inset-x-0 bottom-0 z-10 max-h-2/3 overflow-y-auto border-t border-white/10 bg-black/95 p-3 text-xs"><div className="mb-2 flex justify-between"><strong>Comments</strong><button onClick={()=>setOpenComments(null)} aria-label="Close comments">✕</button></div>{(comments[post.id]||[]).map(comment=><p key={comment.id} className="mb-2 text-zinc-300"><strong className="mr-2">{comment.display_name}</strong>{comment.body}</p>)}<div className="mt-2 flex gap-2"><input value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a comment…" maxLength={1000} className="min-w-0 flex-1 rounded-full border border-white/10 bg-[#111] px-3 py-2 outline-none"/><button onClick={()=>addComment(post.id)} className="font-bold text-red-200">Post</button></div></div>}</article>)}</div>})()}
+      {(()=>{const visiblePosts=activeTab==="videos"?posts.filter(post=>post.media_type==="video"):posts.filter(post=>post.media_type!=="video");return visiblePosts.length===0?<div className="px-6 py-16 text-center"><p className="font-bold">{activeTab==="videos"?"No videos yet":"No posts yet"}</p><p className="mt-2 text-sm text-zinc-500">{activeTab==="videos"?"Artist videos will appear here.":`When ${artistName} shares a moment, it will appear here.`}</p></div>:<div className="mt-1 grid grid-cols-3 gap-1">{visiblePosts.map(post=><article key={post.id} role="button" tabIndex={0} aria-label={"Open post by "+artistName} onClick={()=>setActivePost(post)} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();setActivePost(post);}}} className="group relative aspect-square cursor-pointer overflow-hidden bg-[#111]">{post.media_url?post.media_type==="video"?<video src={post.media_url} playsInline preload="metadata" className="h-full w-full object-cover"/>:<img src={post.media_url} alt={artistName+" post"} className="h-full w-full object-cover"/>:<div className="flex h-full w-full items-center justify-center p-3"><p className="line-clamp-6 whitespace-pre-wrap text-center text-xs text-zinc-200">{post.body||" "}</p></div>}{post.location_name&&<span className="absolute left-2 top-2 max-w-[85%] truncate rounded-md bg-black/75 px-2 py-1 text-[9px] text-white">⌖ {post.location_name}</span>}<div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2 text-[10px] text-white"><div className="flex items-center justify-center gap-3"><button onClick={event=>{event.stopPropagation();toggleLike(post);}} className={post.liked?"font-bold text-red-300":"font-bold"} aria-label={post.liked?"Unlike post":"Like post"}>{post.liked?"♥":"♡"} {post.like_count}</button><button onClick={event=>{event.stopPropagation();setActivePost(post);loadComments(post.id);}} className="font-bold" aria-label="View comments">◯ {post.comment_count}</button></div></div>{openComments===post.id&&<div onClick={event=>event.stopPropagation()} className="absolute inset-x-0 bottom-0 z-10 max-h-2/3 overflow-y-auto border-t border-white/10 bg-black/95 p-3 text-xs"><div className="mb-2 flex justify-between"><strong>Comments</strong><button onClick={()=>setOpenComments(null)} aria-label="Close comments">✕</button></div>{(comments[post.id]||[]).map(comment=><p key={comment.id} className="mb-2 text-zinc-300"><strong className="mr-2">{comment.display_name}</strong>{comment.body}</p>)}<div className="mt-2 flex gap-2"><input value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a comment…" maxLength={1000} className="min-w-0 flex-1 rounded-full border border-white/10 bg-[#111] px-3 py-2 outline-none"/><button onClick={()=>addComment(post.id)} className="font-bold text-red-200">Post</button></div></div>}</article>)}</div>})()}
+      {activePost&&<div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-3 sm:p-6" onClick={()=>setActivePost(null)}>
+        <section role="dialog" aria-modal="true" aria-label="Post details" onClick={event=>event.stopPropagation()} className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-white/10 bg-[#101010] sm:flex-row">
+          <button type="button" onClick={()=>setActivePost(null)} aria-label="Close post" className="absolute right-3 top-2 z-20 text-2xl text-white drop-shadow">×</button>
+          <div className="flex min-h-[260px] flex-1 items-center justify-center bg-black sm:min-h-0">{activePost.media_url?activePost.media_type==="video"?<video src={activePost.media_url} controls autoPlay playsInline className="max-h-[78vh] w-full object-contain"/>:<img src={activePost.media_url} alt={artistName+" post"} className="max-h-[78vh] w-full object-contain"/>:<div className="max-h-[78vh] overflow-y-auto p-8"><p className="whitespace-pre-wrap text-center text-lg text-white">{activePost.body}</p></div>}</div>
+          <div className="flex max-h-[46vh] w-full flex-col border-t border-white/10 sm:max-h-[78vh] sm:w-[340px] sm:border-l sm:border-t-0">
+            <div className="flex items-center gap-3 border-b border-white/10 p-4"><div className="h-9 w-9 overflow-hidden rounded-full bg-zinc-800">{avatarUrl?<img src={avatarUrl} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-bold">{artistName.slice(0,1)}</span>}</div><div className="min-w-0"><div className="flex items-center gap-1"><strong className="truncate text-sm text-white">{artistName}</strong><span aria-label="Verified TMD artist" title="Verified TMD artist" className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#3897f0] text-[10px] font-black leading-none text-white">✓</span></div><p className="text-[11px] text-zinc-500">@{artistUsername}</p>{activePost.location_name&&<a href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([activePost.location_name,activePost.location_address].filter(Boolean).join(", "))} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-zinc-300 hover:text-white">⌖ {activePost.location_name}</a>}</div></div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4"><div className="flex items-start gap-2"><strong className="shrink-0 text-sm text-white">{artistName}</strong><span aria-label="Verified TMD artist" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#3897f0] text-[10px] font-black text-white">✓</span><p className="whitespace-pre-wrap text-sm text-zinc-300">{activePost.body}</p></div><p className="mt-3 text-[10px] uppercase tracking-wide text-zinc-600">{new Date(activePost.created_at).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}</p>
+              <div className="mt-4 border-t border-white/10 pt-3">{(comments[activePost.id]||[]).map(comment=><p key={comment.id} className="mb-3 text-sm text-zinc-300"><strong className="mr-2 text-white">{comment.display_name}</strong>{comment.body}</p>)}{!comments[activePost.id]&&<button type="button" onClick={()=>loadComments(activePost.id)} className="text-xs text-zinc-400">View comments</button>}</div>
+            </div>
+            <div className="border-t border-white/10 p-4"><div className="flex items-center gap-4"><button type="button" onClick={()=>toggleLike(activePost)} className={activePost.liked?"text-xl text-red-300":"text-xl text-white"} aria-label={activePost.liked?"Unlike post":"Like post"}>{activePost.liked?"♥":"♡"}</button><span className="text-xs text-zinc-400">{activePost.like_count.toLocaleString()} likes</span><button type="button" onClick={()=>loadComments(activePost.id)} className="text-xs text-zinc-400">Comments</button></div><div className="mt-3 flex gap-2"><input value={commentDraft} onChange={event=>setCommentDraft(event.target.value)} placeholder="Add a comment…" maxLength={1000} className="min-w-0 flex-1 rounded-full border border-white/10 bg-black px-3 py-2 text-xs text-white outline-none"/><button type="button" onClick={()=>addComment(activePost.id)} className="text-xs font-bold text-red-200">Post</button></div></div>
+          </div>
+        </section>
+      </div>}
       <p className="mt-6 text-center text-[10px] text-zinc-600">Only approved artists can publish posts. District members can follow, like and comment.</p>
     </section>
   );
