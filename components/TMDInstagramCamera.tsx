@@ -15,6 +15,9 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
   const chunksRef = useRef<BlobPart[]>([]);
   const galleryRef = useRef<HTMLInputElement | null>(null);
   const fallbackRef = useRef<HTMLInputElement | null>(null);
+  const shutterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didRecordRef = useRef(false);
+  const suppressShutterClickRef = useRef(false);
   const [facing, setFacing] = useState<"environment" | "user">("environment");
   const [cameraError, setCameraError] = useState("");
   const [recording, setRecording] = useState(false);
@@ -120,6 +123,34 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   }
 
+  function shutterDown(event: React.PointerEvent<HTMLButtonElement>) {
+    if (!cameraReady || disabled) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    didRecordRef.current = false;
+    shutterTimerRef.current = setTimeout(() => {
+      didRecordRef.current = true;
+      startRecording();
+    }, 250);
+  }
+
+  function shutterUp() {
+    if (shutterTimerRef.current) {
+      clearTimeout(shutterTimerRef.current);
+      shutterTimerRef.current = null;
+    }
+    if (didRecordRef.current) stopRecording();
+    else takePhoto();
+    suppressShutterClickRef.current = true;
+  }
+
+  function shutterClick() {
+    if (suppressShutterClickRef.current) {
+      suppressShutterClickRef.current = false;
+      return;
+    }
+    takePhoto();
+  }
+
   if (file) {
     return (
       <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-black/70 px-3 py-3">
@@ -144,10 +175,9 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
         </div>
         <div className="absolute bottom-5 left-0 right-0 z-20 flex items-center justify-center gap-10">
           <button type="button" aria-label="Open gallery" onClick={() => galleryRef.current?.click()} className="grid h-11 w-11 place-items-center rounded-xl border border-white/25 bg-black/45 text-xl text-white backdrop-blur-xl">▧</button>
-          <button type="button" disabled={!cameraReady || disabled} aria-label="Take photo" onClick={takePhoto} className={"grid h-[76px] w-[76px] place-items-center rounded-full border-[4px] bg-white/10 p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,.25)] " + (recording ? "border-red-500" : "border-white")}>
+          <button type="button" disabled={!cameraReady || disabled} aria-label="Take photo; hold to record video" onPointerDown={shutterDown} onPointerUp={shutterUp} onPointerCancel={()=>{if(shutterTimerRef.current){clearTimeout(shutterTimerRef.current);shutterTimerRef.current=null;}if(didRecordRef.current)stopRecording();}} onClick={shutterClick} onContextMenu={(event)=>event.preventDefault()} className={"grid h-[76px] w-[76px] place-items-center rounded-full border-[4px] bg-white/10 p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,.25)] " + (recording ? "border-red-500" : "border-white")}>
             <span className={"block h-full w-full rounded-full " + (recording ? "scale-75 rounded-xl bg-red-500" : "bg-white")} />
           </button>
-          <button type="button" aria-label="Record video" onClick={recording ? stopRecording : startRecording} className={"grid h-11 w-11 place-items-center rounded-xl border border-white/25 bg-black/45 text-xs font-black text-white backdrop-blur-xl " + (recording ? "text-red-300" : "")}>{recording ? "STOP" : "REC"}</button>
         </div>
       </div>
       {cameraError && <p role="status" className="px-4 py-2 text-center text-[11px] text-zinc-400">{cameraError}</p>}
