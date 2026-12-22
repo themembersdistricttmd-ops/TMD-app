@@ -41,7 +41,7 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
+          audio: true,
           video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
         });
         if (cancelled) {
