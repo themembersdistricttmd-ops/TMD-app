@@ -8,6 +8,7 @@ function youtubeEmbed(url: string) {
   try {
     const parsed = new URL(url);
     if (parsed.hostname.includes("youtu.be")) return "https://www.youtube-nocookie.com/embed/" + parsed.pathname.slice(1);
+    if (parsed.hostname.includes("vimeo.com")) { const id = parsed.pathname.split("/").filter(Boolean).pop(); if (id && /^\d+$/.test(id)) return "https://player.vimeo.com/video/" + id; }
     if (parsed.hostname.includes("youtube.com")) {
       const id = parsed.searchParams.get("v");
       if (id) return "https://www.youtube-nocookie.com/embed/" + id;
