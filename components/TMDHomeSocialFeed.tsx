@@ -1,0 +1,157 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import NotificationSignal from "@/components/NotificationSignal";
+import TMDInstagramCamera from "@/components/TMDInstagramCamera";
+
+type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean };
+type StoryItem = { id:string; media_url:string; media_type:"image"|"video" };
+
+export default function TMDHomeSocialFeed() {
+  const db = useMemo(() => createClient(), []);
+  const [userId,setUserId] = useState<string|null>(null);
+  const [artistId,setArtistId] = useState<string|null>(null);
+  const [canPublish,setCanPublish] = useState(false);
+  const [myName,setMyName] = useState("District Member");
+  const [myAvatar,setMyAvatar] = useState<string|null>(null);
+  const [posts,setPosts] = useState<FeedPost[]>([]);
+  const [storyItems,setStoryItems] = useState<StoryItem[]>([]);
+  const [activeStory,setActiveStory] = useState<number|null>(null);
+  const [composerOpen,setComposerOpen] = useState(false);
+  const [file,setFile] = useState<File|null>(null);
+  const [caption,setCaption] = useState("");
+  const [publishing,setPublishing] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [notice,setNotice] = useState("");
+
+  const loadFeed = useCallback(async () => {
+    if (!db) { setLoading(false); return; }
+    try {
+      const {data:{user}} = await db.auth.getUser();
+      setUserId(user?.id || null);
+      if (user) {
+        const [{data:profile},{data:artist}] = await Promise.all([
+          db.from("member_profiles").select("display_name,username,avatar_url").eq("user_id",user.id).maybeSingle(),
+          db.from("artist_profiles").select("id,stage_name").eq("user_id",user.id).eq("status","active").maybeSingle(),
+        ]);
+        setMyName(artist?.stage_name || profile?.display_name || "District Member");
+        setMyAvatar(profile?.avatar_url || null);
+        setArtistId(artist?.id || null);
+        setCanPublish(Boolean(artist));
+        if (artist?.id) {
+          const {data:story} = await db.from("artist_story_highlights").select("id").eq("artist_id",artist.id).eq("title","Stories").order("created_at",{ascending:false}).limit(1).maybeSingle();
+          if (story?.id) {
+            const {data:items} = await db.from("artist_story_highlight_items").select("id,media_url,media_type").eq("highlight_id",story.id).order("created_at",{ascending:true});
+            setStoryItems((items||[]) as StoryItem[]);
+          } else setStoryItems([]);
+        } else setStoryItems([]);
+      } else {
+        setMyName("District Member");setMyAvatar(null);setArtistId(null);setCanPublish(false);setStoryItems([]);
+      }
+      const {data:rows,error} = await db.from("posts").select("id,author_id,body,media_url,media_type,created_at").eq("status","published").order("created_at",{ascending:false}).limit(30);
+      if (error) throw error;
+      const ids=[...new Set((rows||[]).map(row=>row.author_id))];
+      const [{data:profiles},{data:artists}] = await Promise.all([
+        ids.length ? db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id",ids) : Promise.resolve({data:[] as any[]}),
+        ids.length ? db.from("artist_profiles").select("user_id,stage_name,status").in("user_id",ids).eq("status","active") : Promise.resolve({data:[] as any[]}),
+      ]);
+      const profileMap=new Map((profiles||[]).map((p:any)=>[p.user_id,p]));
+      const artistMap=new Map((artists||[]).map((a:any)=>[a.user_id,a]));
+      setPosts((rows||[]).map((row:any)=>{
+        const profile=profileMap.get(row.author_id);
+        const artist=artistMap.get(row.author_id);
+        return {...row,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist)};
+      }));
+    } catch {
+      setNotice("The District feed couldn't load right now. Pull to refresh or try again.");
+    } finally { setLoading(false); }
+  },[db]);
+
+  useEffect(()=>{void loadFeed();},[loadFeed]);
+
+  async function publish() {
+    if (!db || !userId || !canPublish || publishing) return;
+    const text=caption.trim();
+    if (!file && !text) { setNotice("Add a photo, video, or caption before sharing."); return; }
+    setPublishing(true);setNotice("");
+    let path:string|null=null;
+    try {
+      let mediaUrl:string|null=null;
+      let mediaType:"image"|"video"|null=null;
+      if (file) {
+        const isVideo=file.type.startsWith("video/");
+        if (!file.type.startsWith("image/") && !isVideo) throw new Error("Choose a photo or video.");
+        if (file.size>(isVideo?100:15)*1024*1024) throw new Error(isVideo?"Videos must be 100 MB or smaller.":"Photos must be 15 MB or smaller.");
+        const ext=file.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
+        path=userId+"/"+crypto.randomUUID()+"."+ext;
+        const {error:uploadError}=await db.storage.from("tmd-artist-posts").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"31536000"});
+        if(uploadError) throw uploadError;
+        mediaUrl=db.storage.from("tmd-artist-posts").getPublicUrl(path).data.publicUrl;
+        mediaType=isVideo?"video":"image";
+      }
+      const {error}=await db.from("posts").insert({author_id:userId,body:text||null,media_url:mediaUrl,media_type:mediaType,status:"published"});
+      if(error) throw error;
+      setCaption("");setFile(null);setComposerOpen(false);
+      await loadFeed();
+      setNotice("Your post is live in the District feed.");
+    } catch(error) {
+      if(path) await db.storage.from("tmd-artist-posts").remove([path]);
+      setNotice(error instanceof Error?error.message:"Your post couldn't be published. Try again.");
+    } finally { setPublishing(false); }
+  }
+
+  const ownStoryLive=storyItems.length>0;
+
+  return <>
+    <div className="mb-5 flex items-center justify-between gap-3">
+      <button type="button" onClick={()=>{if(!userId){window.location.href="/join?mode=login&next=/";return;}if(!canPublish){setNotice("Posting is available to approved TMD artists.");return;}setFile(null);setCaption("");setComposerOpen(true);}} aria-label="Create a post" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/[.10] px-4 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.22),0_8px_28px_rgba(0,0,0,.25)] backdrop-blur-2xl backdrop-saturate-150 transition hover:bg-white/[.17]">
+        <span className="text-2xl font-light leading-none text-red-400">＋</span><span className="text-xs">Create</span>
+      </button>
+      <div className="flex items-center gap-3"><span className="text-[10px] font-black tracking-[.24em] text-zinc-500">THE DISTRICT FEED</span><NotificationSignal /></div>
+    </div>
+
+    {ownStoryLive && <div className="mb-5 flex items-center gap-3">
+      <button type="button" onClick={()=>setActiveStory(0)} aria-label="View your story" className="flex shrink-0 flex-col items-center gap-1.5">
+        <span className="rounded-full bg-gradient-to-tr from-red-500 via-red-400 to-red-700 p-[3px] shadow-[0_0_0_1px_rgba(229,57,69,.22)]"><span className="block h-[62px] w-[62px] overflow-hidden rounded-full border-[3px] border-black bg-zinc-900">{myAvatar?<img src={myAvatar} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center font-black">{myName.slice(0,1)}</span>}</span></span>
+        <span className="text-[10px] text-zinc-300">Your story</span>
+      </button>
+    </div>}
+
+    {notice && <p role="status" className="mb-4 rounded-xl border border-white/10 bg-white/[.05] px-4 py-3 text-xs text-zinc-300">{notice}</p>}
+    <section className="mb-9 overflow-hidden rounded-[24px] border border-white/10 bg-[#0b0b0b]">
+      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><h2 className="text-sm font-black">Latest posts</h2><button type="button" onClick={()=>{setLoading(true);void loadFeed();}} className="text-[10px] font-bold text-zinc-400">Refresh</button></div>
+      {loading ? <div className="space-y-3 p-4"><div className="h-10 animate-pulse rounded-xl bg-white/[.05]"/><div className="aspect-square animate-pulse rounded-xl bg-white/[.05]"/></div> :
+       posts.length ? <div className="divide-y divide-white/10">{posts.map(post=><article key={post.id} className="min-w-0">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <span className={"h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 "+(post.verified?"ring-2 ring-red-500 ring-offset-2 ring-offset-[#0b0b0b]":"")}>{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{post.display_name.slice(0,1)}</span>}</span>
+          <div className="min-w-0 flex-1"><p className="truncate text-xs font-black">{post.display_name}</p><p className="truncate text-[10px] text-zinc-500">@{post.username} · {new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</p></div>
+          {post.verified&&<span className="text-[10px] font-black text-red-300">✓</span>}
+        </div>
+        {post.media_url && (post.media_type==="video" ? <video src={post.media_url} controls playsInline preload="metadata" className="max-h-[70vh] w-full bg-black object-contain"/> : <img src={post.media_url} alt="District post" className="max-h-[70vh] w-full bg-black object-contain"/>)}
+        {post.body&&<p className="whitespace-pre-wrap px-4 py-3 text-sm leading-6 text-zinc-200">{post.body}</p>}
+       </article>)}</div> : <div className="px-5 py-8 text-center"><p className="text-sm font-bold">The feed is ready.</p><p className="mt-1 text-xs text-zinc-500">The first District posts will show up here.</p></div>}
+    </section>
+
+    {composerOpen && <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black px-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <section role="dialog" aria-modal="true" aria-label="Create a District post" className="flex h-full max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-[#080808]">
+        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4"><button type="button" onClick={()=>{setComposerOpen(false);setFile(null);}} className="text-sm text-zinc-300">Cancel</button><h2 className="text-sm font-bold tracking-wide">NEW POST</h2><button type="button" onClick={publish} disabled={publishing||(!caption.trim()&&!file)} className="rounded-full border border-white/25 bg-white/[.10] px-4 py-2 text-xs font-black text-white disabled:opacity-40">{publishing?"Posting…":"Share"}</button></div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {!file && <TMDInstagramCamera file={file} onFileChange={setFile} disabled={publishing}/>}
+          {file && <div className="relative flex max-h-[55vh] min-h-[300px] items-center justify-center overflow-hidden bg-black">{file.type.startsWith("video/")?<video src={URL.createObjectURL(file)} controls playsInline className="max-h-[55vh] w-full object-contain"/>:<img src={URL.createObjectURL(file)} alt="Selected post" className="max-h-[55vh] w-full object-contain"/>}<TMDInstagramCamera file={file} onFileChange={setFile} disabled={publishing}/></div>}
+          <div className="p-4"><div className="mb-3 flex items-center gap-3"><span className={"h-10 w-10 overflow-hidden rounded-full bg-zinc-800 "+(ownStoryLive?"ring-2 ring-red-500 ring-offset-2 ring-offset-black":"")}>{myAvatar?<img src={myAvatar} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center font-black">{myName.slice(0,1)}</span>}</span><div><p className="text-sm font-bold">{myName}</p><p className="text-[11px] text-zinc-500">Sharing with The Members District</p></div></div><textarea value={caption} onChange={event=>setCaption(event.target.value)} maxLength={2000} placeholder="Write a caption…" className="min-h-24 w-full resize-y rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/></div>
+        </div>
+        <div className="shrink-0 border-t border-white/10 bg-[#080808] p-4"><button type="button" onClick={publish} disabled={publishing||(!caption.trim()&&!file)} className="min-h-12 w-full rounded-xl border border-white/25 bg-white/[.10] px-5 py-3 text-sm font-black text-white disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
+      </section>
+    </div>}
+
+    {activeStory!==null && storyItems[activeStory] && <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/95 p-3" role="dialog" aria-modal="true" aria-label="Your story">
+      <div className="relative flex h-[88dvh] w-full max-w-md items-center justify-center overflow-hidden rounded-2xl bg-[#101010]">
+        <div className="absolute left-0 right-0 top-0 z-10 flex gap-1 p-3">{storyItems.map((item,index)=><span key={item.id} className="h-1 flex-1 rounded-full bg-white/25"><span className={"block h-full rounded-full "+(index<=activeStory?"bg-red-400":"bg-transparent")}/></span>)}</div>
+        <button type="button" onClick={()=>setActiveStory(null)} aria-label="Close story" className="absolute right-4 top-5 z-20 text-2xl text-white">×</button>
+        {storyItems[activeStory].media_type==="video"?<video src={storyItems[activeStory].media_url} controls autoPlay playsInline className="max-h-full max-w-full"/>:<img src={storyItems[activeStory].media_url} alt="Your story" className="max-h-full max-w-full object-contain"/>}
+        <button type="button" aria-label="Next story" onClick={()=>setActiveStory(index=>index===null||index>=storyItems.length-1?null:index+1)} className="absolute inset-y-16 right-0 w-1/3"/>
+      </div>
+    </div>}
+  </>;
+}
