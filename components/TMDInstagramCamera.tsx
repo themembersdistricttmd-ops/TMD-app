@@ -6,9 +6,10 @@ type Props = {
   file: File | null;
   onFileChange: (file: File | null) => void;
   disabled?: boolean;
+  onClose?: () => void;
 };
 
-export default function TMDInstagramCamera({ file, onFileChange, disabled = false }: Props) {
+export default function TMDInstagramCamera({ file, onFileChange, disabled = false, onClose }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -170,7 +171,8 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
       <div className="relative h-full w-full items-center justify-center bg-black">
         <video ref={videoRef} autoPlay muted playsInline className={"absolute inset-0 h-full w-full object-cover " + (facing === "user" ? "scale-x-[-1]" : "")} />
         {!cameraReady && <div className="relative z-10 max-w-xs px-6 text-center"><div className="mx-auto mb-3 h-10 w-10 animate-pulse rounded-full border border-white/20 bg-white/10" /><p className="text-sm font-semibold text-white">{cameraError || "Opening camera…"}</p>{cameraError && <button type="button" onClick={() => fallbackRef.current?.click()} className="mt-4 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white">Open phone camera</button>}</div>}
-        <div className="absolute left-4 right-4 top-4 z-20 flex items-center justify-between">
+        <div className="absolute left-4 right-4 top-[max(1rem,env(safe-area-inset-top))] z-20 flex items-center justify-between">
+          <button type="button" aria-label="Close camera" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/45 text-2xl text-white backdrop-blur-xl">×</button>
           <span className="rounded-full bg-black/45 px-3 py-1.5 text-[9px] font-black tracking-[.2em] text-white/80 backdrop-blur-xl">TMD CAMERA</span>
           <button type="button" aria-label="Switch camera" onClick={() => setFacing(value => value === "environment" ? "user" : "environment")} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-xl">↻</button>
         </div>
