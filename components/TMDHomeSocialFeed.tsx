@@ -21,6 +21,7 @@ export default function TMDHomeSocialFeed() {
   const [storyGroups,setStoryGroups] = useState<StoryGroup[]>([]);
   const [activeStory,setActiveStory] = useState<{group:number;item:number}|null>(null);
   const [storyMuted,setStoryMuted] = useState(true);
+  const [storyVideoProgress,setStoryVideoProgress] = useState(0);
   const [selectedPostId,setSelectedPostId] = useState<string|null>(null);
   const [postComments,setPostComments] = useState<PostComment[]>([]);
   const [commentDraft,setCommentDraft] = useState("");
@@ -92,7 +93,7 @@ export default function TMDHomeSocialFeed() {
         if(!groupedStories.has(story.user_id))groupedStories.set(story.user_id,{user_id:story.user_id,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),items:[]});
         groupedStories.get(story.user_id)!.items.push({id:story.id,media_url:story.media_url,media_type:story.media_type,created_at:story.created_at});
       });
-      const nextStoryGroups=[...groupedStories.values()].sort((a,b)=>a.user_id===user?.id?-1:b.user_id===user?.id?1:0);
+      const nextStoryGroups=[...groupedStories.values()].sort((a,b)=>a.user_id===user?.id?-1:b.user_id===user?.id?1:new Date(b.items[b.items.length-1].created_at).getTime()-new Date(a.items[a.items.length-1].created_at).getTime());
       setStoryGroups(nextStoryGroups);
       const storyAuthors=new Set(storyUserIds);
       const likeCounts=new Map<string,number>();
@@ -115,7 +116,7 @@ export default function TMDHomeSocialFeed() {
 
   useEffect(()=>{void loadFeed();},[loadFeed]);
   useEffect(()=>{if(!file){setFilePreview(null);return;}const url=URL.createObjectURL(file);setFilePreview(url);return()=>URL.revokeObjectURL(url);},[file]);
-  useEffect(()=>{if(!activeStory)return;const group=storyGroups[activeStory.group];const item=group?.items[activeStory.item];if(!item||item.media_type==="video")return;const timer=window.setTimeout(()=>advanceStory(1),5000);return()=>window.clearTimeout(timer);},[activeStory,storyGroups]);
+  useEffect(()=>{setStoryVideoProgress(0);if(!activeStory)return;const group=storyGroups[activeStory.group];const item=group?.items[activeStory.item];if(!item||item.media_type==="video")return;const timer=window.setTimeout(()=>advanceStory(1),5000);return()=>window.clearTimeout(timer);},[activeStory,storyGroups]);
   useEffect(()=>{if(!activeStory)return;const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setActiveStory(null);if(event.key==="ArrowRight")advanceStory(1);if(event.key==="ArrowLeft")advanceStory(-1);};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[activeStory,storyGroups]);
 
   async function publish() {
@@ -338,10 +339,11 @@ export default function TMDHomeSocialFeed() {
 
     {activeStory&&activeStoryGroup&&activeStoryItem&&<div className="fixed inset-0 z-[100001] bg-black text-white" role="dialog" aria-modal="true" aria-label={activeStoryGroup.display_name+"'s story"} onTouchStart={event=>{storyTouchStart.current={x:event.touches[0].clientX,y:event.touches[0].clientY};}} onTouchEnd={event=>{const start=storyTouchStart.current;if(!start)return;const dx=event.changedTouches[0].clientX-start.x,dy=event.changedTouches[0].clientY-start.y;storyTouchStart.current=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy))advanceStory(dx<0?1:-1);else if(dy>90)setActiveStory(null);}}>
       <div className="absolute inset-0 flex items-center justify-center bg-black">
-        {activeStoryItem.media_type==="video"?<video key={activeStoryItem.id} ref={storyVideoRef} src={activeStoryItem.media_url} autoPlay playsInline muted={storyMuted} onEnded={()=>advanceStory(1)} className="h-full w-full object-cover"/>:<img key={activeStoryItem.id} src={activeStoryItem.media_url} alt="" fetchPriority="high" className="h-full w-full object-cover"/>}
+        {activeStoryItem.media_type==="video"?<video key={activeStoryItem.id} ref={storyVideoRef} src={activeStoryItem.media_url} autoPlay playsInline muted={storyMuted} onTimeUpdate={event=>{const video=event.currentTarget;setStoryVideoProgress(video.duration?video.currentTime/video.duration*100:0);}} onEnded={()=>advanceStory(1)} className="h-full w-full object-cover"/>:<img key={activeStoryItem.id} src={activeStoryItem.media_url} alt="" fetchPriority="high" className="h-full w-full object-cover"/>}
       </div>
+      <style>{`@keyframes tmdStoryProgress{from{width:0%}to{width:100%}}`}</style>
       <div className="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/70 to-transparent px-3 pb-7 pt-[max(env(safe-area-inset-top),12px)]">
-        <div className="mb-3 flex gap-1">{activeStoryGroup.items.map((item,index)=><span key={item.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"><span className={"block h-full rounded-full "+(index<activeStory.item?"w-full bg-white":index===activeStory.item?"w-full bg-white":"w-0 bg-white")}/></span>)}</div>
+        <div className="mb-3 flex gap-1">{activeStoryGroup.items.map((item,index)=><span key={item.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"><span className="block h-full rounded-full bg-white" style={{width:index<activeStory.item?"100%":index===activeStory.item?(activeStoryItem.media_type==="video"?storyVideoProgress+"%":"0%"):"0%",animation:index===activeStory.item&&activeStoryItem.media_type==="image"?"tmdStoryProgress 5s linear forwards":undefined,transition:activeStoryItem.media_type==="video"?"width 100ms linear":undefined}}/></span>)}</div>
         <div className="flex items-center gap-3">
           <span className="h-9 w-9 overflow-hidden rounded-full border border-white/70 bg-zinc-800">{activeStoryGroup.avatar_url?<img src={activeStoryGroup.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{activeStoryGroup.display_name.slice(0,1)}</span>}</span>
           <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{activeStoryGroup.display_name}{activeStoryGroup.verified?<span className="ml-1 text-red-300">✓</span>:null}</p><p className="text-[10px] text-white/65">@{activeStoryGroup.username} · {new Date(activeStoryItem.created_at).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}</p></div>
@@ -349,8 +351,8 @@ export default function TMDHomeSocialFeed() {
           <button type="button" onClick={()=>setActiveStory(null)} aria-label="Close story" className="grid h-9 w-9 place-items-center rounded-full text-3xl font-light">×</button>
         </div>
       </div>
-      <div className="absolute inset-y-24 left-0 z-10 w-[35%]" onClick={()=>advanceStory(-1)} aria-hidden="true"/>
-      <div className="absolute inset-y-24 right-0 z-10 w-[65%]" onClick={()=>advanceStory(1)} aria-hidden="true"/>
+      <button type="button" aria-label="Previous story" onClick={()=>advanceStory(-1)} className="absolute inset-y-24 left-0 z-10 w-[35%] cursor-pointer bg-transparent"/>
+      <button type="button" aria-label="Next story" onClick={()=>advanceStory(1)} className="absolute inset-y-24 right-0 z-10 w-[65%] cursor-pointer bg-transparent"/>
     </div>}
   </>;
 }
