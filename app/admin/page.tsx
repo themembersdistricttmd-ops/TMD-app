@@ -3,10 +3,12 @@ import { requireTmdAdmin } from "@/lib/supabase/require-admin";
 import { createClient } from "@/lib/supabase/server";
 
 const operations = [
+  { eyebrow: "EXECUTIVE OPERATIONS", title: "Command Center", detail: "One live work queue across every TMD division.", href: "/admin/operations", tag: "OPS" },
+  { eyebrow: "BUSINESS OPERATIONS", title: "Revenue & Creator Finance", detail: "Review recorded creator earnings, sponsorships, statements and payouts.", href: "/admin/finance", tag: "FIN" },
   { eyebrow: "MEMBERS", title: "Member Accounts", detail: "Track registrations, membership status and growth.", href: "/admin/members", tag: "00" },
   { eyebrow: "TALENT", title: "Artist Applications", detail: "Review and approve incoming artists.", href: "/admin/applications", tag: "01" },
   { eyebrow: "ROSTER", title: "Artist Roster", detail: "Manage the TMD-approved lineup.", href: "/admin/artists", tag: "02" },
-  { eyebrow: "MUSIC", title: "Music & Video", detail: "Review artist submissions and releases.", href: "/admin/submissions", tag: "03" },
+  { eyebrow: "MUSIC", title: "Music Catalog & Releases", detail: "Review submissions, approve tracks and manage the official listening catalog.", href: "/admin/submissions", tag: "03" },
   { eyebrow: "ORIGINAL PROGRAMMING", title: "TMD: The Series", detail: "Seasons, episodes, cast, confessionals and clearances.", href: "/admin/series", tag: "04" },
   { eyebrow: "LIVE EXPERIENCES", title: "Events & Pop-ups", detail: "Build and manage District experiences.", href: "/admin/events", tag: "05" },
   { eyebrow: "COMMUNITY", title: "Membership & VIP", detail: "Oversee membership access and VIP records.", href: "/admin/vip", tag: "06" },
@@ -33,7 +35,7 @@ export default async function AdminDashboard() {
 
   const [
     pageViews, events, artists, pendingApplications, pendingSubmissions,
-    episodes, publishedEvents, vipMembers, announcements, memberAnalytics,
+    episodes, publishedEpisodes, approvedMusic, publishedBeats, publishedGear, publishedEvents, vipMembers, announcements, memberAnalytics,
   ] = await Promise.all([
     db.from("analytics_events").select("id", { count: "exact", head: true }).eq("event_type", "page_view").gte("created_at", since),
     db.from("analytics_events").select("session_id,user_id,path,event_type,created_at").gte("created_at", since).limit(10000),
@@ -41,6 +43,10 @@ export default async function AdminDashboard() {
     db.from("artist_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("submissions").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("series_episodes").select("id", { count: "exact", head: true }),
+    db.from("series_episodes").select("id", { count: "exact", head: true }).eq("status", "published"),
+    db.from("submissions").select("id", { count: "exact", head: true }).eq("status", "approved").eq("submission_type", "song"),
+    db.from("producer_beats").select("id", { count: "exact", head: true }).eq("status", "published"),
+    db.from("merch_items").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("events").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("vip_members").select("id", { count: "exact", head: true }).eq("status", "active"),
     db.from("announcements").select("id", { count: "exact", head: true }).eq("published", true),
@@ -56,7 +62,7 @@ export default async function AdminDashboard() {
     if (row.event_type === "page_view") paths.set(row.path, (paths.get(row.path) ?? 0) + 1);
   }
   const topPages = [...paths.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const dataErrors = [pageViews, events, artists, pendingApplications, pendingSubmissions, episodes, publishedEvents, vipMembers, announcements, memberAnalytics].filter((item) => item.error);
+  const dataErrors = [pageViews, events, artists, pendingApplications, pendingSubmissions, episodes, publishedEpisodes, approvedMusic, publishedBeats, publishedGear, publishedEvents, vipMembers, announcements, memberAnalytics].filter((item) => item.error);
   const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString("en-US");
 
   return (
@@ -109,8 +115,8 @@ export default async function AdminDashboard() {
             <p className="mt-5 text-[10px] leading-4 text-zinc-600">Session counts are browser sessions, not verified unique people. Location and demographic reporting are not collected.</p>
           </article>
           <article className="rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6"><PanelTitle eyebrow="CONTENT PERFORMANCE" title="Music & The Series"/>
-            <div className="space-y-3">{[["MUSIC & VIDEO","Play tracking will activate when an in-app player is instrumented."],["TMD: THE SERIES",`${fmt(episodes.count)} episodes in production records`],["CONTENT EVENTS",`${fmt(eventRows.filter(x=>x.event_type!=="page_view").length)} non-pageview events recorded`]].map(([name,detail])=><div key={name} className="rounded-xl border border-white/[0.07] bg-black/20 p-4"><p className="text-[9px] font-extrabold tracking-[.17em] text-red-300">{name}</p><p className="mt-1 text-xs text-zinc-400">{detail}</p></div>)}</div>
-          </article>
+            <div className="space-y-3">{[["APPROVED MUSIC",`${fmt(approvedMusic.count)} tracks in the public listening catalog`],["PUBLISHED EPISODES",`${fmt(publishedEpisodes.count)} of ${fmt(episodes.count)} production episodes are live`],["BEAT STORE",`${fmt(publishedBeats.count)} published producer listings`],["TMD GEAR",`${fmt(publishedGear.count)} published merchandise listings`]].map(([name,detail])=><div key={name} className="rounded-xl border border-white/[.07] bg-black/20 p-4"><p className="text-[9px] font-extrabold tracking-[.17em] text-red-300">{name}</p><p className="mt-1 text-xs text-zinc-400">{detail}</p></div>)}</div><div className="mt-4 flex flex-wrap gap-4"><Link href="/music" className="text-xs font-bold text-red-300">Open public TMD Music →</Link><Link href="/series" className="text-xs font-bold text-red-300">Open TMD Series →</Link></div>
+            </article>
         </section>
 
         <section className="mb-7 grid gap-4 lg:grid-cols-2">

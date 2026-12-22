@@ -1,6 +1,7 @@
 import "./globals.css";
 import TMDAppChrome from "@/components/TMDAppChrome";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
+import { TMDMusicPlayerProvider } from "@/components/TMDMusicPlayer";
 
 export const metadata = {
   title: "TMD — The Members District",
@@ -15,9 +16,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <TMDAppChrome />
-        {children}
-        <AnalyticsTracker />
+        <TMDMusicPlayerProvider>
+          <TMDAppChrome />
+          {children}
+          <AnalyticsTracker />
+        </TMDMusicPlayerProvider>
       </body>
     </html>
   );
