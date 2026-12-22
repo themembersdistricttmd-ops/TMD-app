@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import NotificationSignal from "@/components/NotificationSignal";
+import TMDHomeSocialFeed from "@/components/TMDHomeSocialFeed";
 
 type Artist = {
   id: string;
@@ -159,10 +159,7 @@ export default function TMDHomeExperience() {
   return (
     <main className="tmd-app-shell min-h-screen w-full min-w-0 overflow-x-clip bg-black px-4 pb-32 pt-5 text-white sm:px-6">
       <div className="mx-auto w-full min-w-0 max-w-6xl">
-        <div className="mb-3 flex items-center justify-between gap-4">
-          <p className="text-[10px] font-black tracking-[.28em] text-zinc-500">YOUR DISTRICT. YOUR CULTURE.</p>
-          <NotificationSignal />
-        </div>
+        <TMDHomeSocialFeed />
 
         <section className="relative isolate min-h-[500px] overflow-hidden rounded-[30px] border border-white/10 bg-[#090909] sm:min-h-[570px]">
           {featuredArtist?.cover_url ? (
