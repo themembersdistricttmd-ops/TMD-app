@@ -120,6 +120,26 @@ export default function TMDHomeSocialFeed() {
     } finally { setPublishing(false); }
   }
 
+  async function locateMe() {
+    if(!navigator.geolocation){setNotice("Location services are not available in this browser.");return;}
+    setLocationLoading(true);
+    navigator.geolocation.getCurrentPosition(async position=>{
+      const lat=position.coords.latitude,lon=position.coords.longitude;
+      setLocationCoords({lat,lon});
+      try {
+        const reverse=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+lat+"&lon="+lon);
+        const place=await reverse.json();
+        const a=place.address||{};
+        const area=[a.neighbourhood,a.suburb,a.city_district,a.city,a.town,a.county].filter(Boolean).slice(0,2).join(", ");
+        if(area)setLocationLabel(area);
+        const search=await fetch("https://photon.komoot.io/api/?limit=8&lat="+lat+"&lon="+lon+"&q="+encodeURIComponent(area||""));
+        const data=await search.json();
+        setLocationOptions((data.features||[]).map((feature:any)=>({name:[feature.properties.name,feature.properties.street,feature.properties.city].filter(Boolean).join(", "),lat:feature.geometry.coordinates[1],lon:feature.geometry.coordinates[0]})).filter((p:any)=>p.name));
+      } catch { setLocationLabel("Current area"); }
+      finally {setLocationLoading(false);}
+    },()=>{setLocationLoading(false);setNotice("Enable location access to see nearby places.");},{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
+  }
+
   const ownStoryLive=storyItems.length>0;
 
   return <>
