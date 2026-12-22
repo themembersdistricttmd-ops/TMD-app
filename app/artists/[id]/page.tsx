@@ -42,7 +42,7 @@ export default async function ArtistProfilePage({ params }: Props) {
     <main className="min-h-screen bg-[#080808] text-white">
       <header className="border-b border-white/10 px-5 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between"><Link href="/explore" className="text-sm text-zinc-400 hover:text-white">← Back to District</Link><span className="text-xl font-black tracking-[.25em]">TMD</span></div></header>
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistUsername={member?.username||artist.stage_name.toLowerCase().replace(/[^a-z0-9_]+/g,"_")} artistBio={artist.bio||""} avatarUrl={avatarUrl} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={totalPosts||0} initiallyFollowing={Boolean(followRow)} highlights={highlights}/>
+        <ArtistSocialProfile artistId={artist.id} artistUserId={artist.user_id} artistName={artist.stage_name} artistUsername={member?.username||artist.stage_name.toLowerCase().replace(/[^a-z0-9_]+/g,"_")} artistBio={artist.bio||""} avatarUrl={avatarUrl} coverUrl={artist.cover_url||null} posts={feedPosts} currentUserId={user?.id||null} isOwnerArtist={isOwnerArtist} followerCount={followers||0} followingCount={following||0} postCount={totalPosts||0} initiallyFollowing={Boolean(followRow)} highlights={highlights}/>
       </section>
     </main>
   );
