@@ -81,7 +81,7 @@ drop policy if exists "DM participants read member state" on public.tmd_dm_membe
 create policy "DM participants read member state" on public.tmd_dm_members
   for select to authenticated using (
     exists (select 1 from public.tmd_dm_conversations c
-      where c.id = conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
+      where c.id = public.tmd_dm_members.conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
   );
 drop policy if exists "Members update their own DM state" on public.tmd_dm_members;
 create policy "Members update their own DM state" on public.tmd_dm_members
@@ -92,7 +92,7 @@ drop policy if exists "DM participants read messages" on public.tmd_dm_messages;
 create policy "DM participants read messages" on public.tmd_dm_messages
   for select to authenticated using (
     exists (select 1 from public.tmd_dm_conversations c
-      where c.id = conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
+      where c.id = public.tmd_dm_members.conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
   );
 create or replace function public.tmd_dm_pair_is_blocked(p_other_user uuid)
 returns boolean
@@ -119,7 +119,7 @@ create policy "Accepted DM members send messages" on public.tmd_dm_messages
       from public.tmd_dm_conversations c
       join public.tmd_dm_members mine on mine.conversation_id = c.id and mine.user_id = (select auth.uid())
       join public.tmd_dm_members other on other.conversation_id = c.id and other.user_id <> (select auth.uid())
-      where c.id = conversation_id
+      where c.id = public.tmd_dm_messages.conversation_id
         and mine.accepted_at is not null
         and (other.accepted_at is not null or not exists (
           select 1 from public.tmd_dm_messages prior where prior.conversation_id = c.id
@@ -294,7 +294,7 @@ create policy "DM participants read their media" on storage.objects
     bucket_id = 'tmd-dm-media'
     and split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     and exists (select 1 from public.tmd_dm_conversations c
-      where c.id = split_part(name, '/', 1)::uuid and (c.user_one = auth.uid() or c.user_two = auth.uid()))
+      where c.id::text = split_part(name, '/', 1) and (c.user_one = auth.uid() or c.user_two = auth.uid()))
   );
 drop policy if exists "DM participants upload their media" on storage.objects;
 create policy "DM participants upload their media" on storage.objects
