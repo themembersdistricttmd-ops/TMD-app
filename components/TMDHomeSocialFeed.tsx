@@ -55,7 +55,7 @@ export default function TMDHomeSocialFeed() {
       } else {
         setMyName("District Member");setMyAvatar(null);setArtistId(null);setCanPublish(false);setStoryItems([]);
       }
-      const {data:rows,error} = await db.from("posts").select("id,author_id,body,media_url,media_type,location_name,created_at").in("status",user?.id?["published","hidden"]:["published"]).order("created_at",{ascending:false}).limit(60);
+      const {data:rows,error} = await db.from("posts").select("id,author_id,body,media_url,media_type,location_name,status,created_at").in("status",user?.id?["published","hidden"]:["published"]).order("created_at",{ascending:false}).limit(60);
       if (error) throw error;
       const ids=[...new Set((rows||[]).map(row=>row.author_id))];
       const [{data:profiles},{data:artists}] = await Promise.all([
@@ -108,7 +108,7 @@ export default function TMDHomeSocialFeed() {
         const {error:storyError}=await db.from("artist_stories").insert({artist_id:artistId,user_id:userId,media_url:storyUrl,media_type:mediaType,storage_path:storyPath,expires_at:new Date(Date.now()+86400000).toISOString()});
         if(storyError){await db.storage.from("tmd-stories").remove([storyPath]);throw storyError;}
       } else {
-        const {error}=await db.from("posts").insert({author_id:userId,body:text||null,media_url:mediaUrl,media_type:mediaType,status:"published",location_name:locationLabel||null,location_lat:locationCoords?.lat??null,location_lon:locationCoords?.lon??null});
+        const {error}=await db.from("posts").insert({author_id:userId,body:text||null,media_url:mediaUrl,media_type:mediaType,status:"published",location_name:locationLabel||null,location_latitude:locationCoords?.lat??null,location_longitude:locationCoords?.lon??null});
         if(error) throw error;
       }
       setCaption("");setFile(null);setComposerOpen(false);
