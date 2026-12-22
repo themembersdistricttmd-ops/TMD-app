@@ -99,8 +99,18 @@ export default function TMDHomeSocialFeed() {
         mediaUrl=db.storage.from("tmd-artist-posts").getPublicUrl(path).data.publicUrl;
         mediaType=isVideo?"video":"image";
       }
-      const {error}=await db.from("posts").insert({author_id:userId,body:text||null,media_url:mediaUrl,media_type:mediaType,status:"published"});
-      if(error) throw error;
+      if(destination==="story") {
+        if(!file) throw new Error("Choose a photo or video for your story.");
+        const storyPath=userId+"/"+crypto.randomUUID()+"."+file.name.split(".").pop()?.toLowerCase();
+        const {error:storyUploadError}=await db.storage.from("tmd-stories").upload(storyPath,file,{upsert:false,contentType:file.type,cacheControl:"3600"});
+        if(storyUploadError) throw storyUploadError;
+        const storyUrl=db.storage.from("tmd-stories").getPublicUrl(storyPath).data.publicUrl;
+        const {error:storyError}=await db.from("artist_stories").insert({artist_id:artistId,user_id:userId,media_url:storyUrl,media_type:mediaType,storage_path:storyPath,expires_at:new Date(Date.now()+86400000).toISOString()});
+        if(storyError){await db.storage.from("tmd-stories").remove([storyPath]);throw storyError;}
+      } else {
+        const {error}=await db.from("posts").insert({author_id:userId,body:text||null,media_url:mediaUrl,media_type:mediaType,status:"published",location_name:locationLabel||null,location_lat:locationCoords?.lat??null,location_lon:locationCoords?.lon??null});
+        if(error) throw error;
+      }
       setCaption("");setFile(null);setComposerOpen(false);
       await loadFeed();
       setNotice("Your post is live in the District feed.");
