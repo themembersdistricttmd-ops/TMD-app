@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 
 type Props = {
   file: File | null;
@@ -123,7 +123,7 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   }
 
-  function shutterDown(event: React.PointerEvent<HTMLButtonElement>) {
+  function shutterDown(event: PointerEvent<HTMLButtonElement>) {
     if (!cameraReady || disabled) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     didRecordRef.current = false;
