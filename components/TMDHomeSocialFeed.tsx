@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
 
-type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean };
+type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean };
 type StoryItem = { id:string; media_url:string; media_type:"image"|"video" };
 
 export default function TMDHomeSocialFeed() {
@@ -41,11 +41,8 @@ export default function TMDHomeSocialFeed() {
         setArtistId(artist?.id || null);
         setCanPublish(Boolean(artist));
         if (artist?.id) {
-          const {data:story} = await db.from("artist_story_highlights").select("id").eq("artist_id",artist.id).eq("title","Stories").order("created_at",{ascending:false}).limit(1).maybeSingle();
-          if (story?.id) {
-            const {data:items} = await db.from("artist_story_highlight_items").select("id,media_url,media_type").eq("highlight_id",story.id).order("created_at",{ascending:true});
-            setStoryItems((items||[]) as StoryItem[]);
-          } else setStoryItems([]);
+          const {data:items} = await db.from("artist_stories").select("id,media_url,media_type").eq("artist_id",artist.id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true});
+          setStoryItems((items||[]) as StoryItem[]);
         } else setStoryItems([]);
       } else {
         setMyName("District Member");setMyAvatar(null);setArtistId(null);setCanPublish(false);setStoryItems([]);
@@ -57,12 +54,14 @@ export default function TMDHomeSocialFeed() {
         ids.length ? db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id",ids) : Promise.resolve({data:[] as any[]}),
         ids.length ? db.from("artist_profiles").select("user_id,stage_name,status").in("user_id",ids).eq("status","active") : Promise.resolve({data:[] as any[]}),
       ]);
+      const {data:activeStoryRows}=ids.length?await db.from("artist_stories").select("user_id").in("user_id",ids).gt("expires_at",new Date().toISOString()):{data:[] as any[]};
+      const storyAuthors=new Set((activeStoryRows||[]).map((story:any)=>story.user_id));
       const profileMap=new Map((profiles||[]).map((p:any)=>[p.user_id,p]));
       const artistMap=new Map((artists||[]).map((a:any)=>[a.user_id,a]));
       setPosts((rows||[]).map((row:any)=>{
         const profile=profileMap.get(row.author_id);
         const artist=artistMap.get(row.author_id);
-        return {...row,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist)};
+        return {...row,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),has_story:storyAuthors.has(row.author_id)};
       }));
     } catch {
       setNotice("The District feed couldn't load right now. Pull to refresh or try again.");
@@ -126,7 +125,7 @@ export default function TMDHomeSocialFeed() {
       {loading ? <div className="space-y-3 p-4"><div className="h-10 animate-pulse rounded-xl bg-white/[.05]"/><div className="aspect-square animate-pulse rounded-xl bg-white/[.05]"/></div> :
        posts.length ? <div className="divide-y divide-white/10">{posts.map(post=><article key={post.id} className="min-w-0">
         <div className="flex items-center gap-3 px-4 py-3">
-          <span className={"h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 "+(post.verified?"ring-2 ring-red-500 ring-offset-2 ring-offset-[#0b0b0b]":"")}>{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{post.display_name.slice(0,1)}</span>}</span>
+          <span className={"h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 "+(post.has_story?"ring-2 ring-red-500 ring-offset-2 ring-offset-[#0b0b0b]":"")}>{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{post.display_name.slice(0,1)}</span>}</span>
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-black">{post.display_name}</p><p className="truncate text-[10px] text-zinc-500">@{post.username} · {new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</p></div>
           {post.verified&&<span className="text-[10px] font-black text-red-300">✓</span>}
         </div>
