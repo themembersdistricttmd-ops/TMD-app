@@ -82,7 +82,11 @@ export default async function GearAdminPage({ searchParams }: { searchParams: Pr
     db.from("merch_items").select("*").order("created_at", { ascending: false }),
     db.from("merch_inventory_events").select("id,merch_item_id,change_quantity,reason,created_at").order("created_at", { ascending: false }).limit(30),
   ]);
-  const inventory = new Map((history || []).map(row => [row.merch_item_id, [...(history || []).filter(x => x.merch_item_id === row.merch_item_id)]]));
+  const inventory = new Map<string, NonNullable<typeof history>>();
+  for (const event of history || []) {
+    const current = inventory.get(event.merch_item_id) || [];
+    inventory.set(event.merch_item_id, [...current, event]);
+  }
   const published = (items || []).filter(x => x.status === "published").length;
   const lowStock = (items || []).filter(x => x.status === "published" && x.stock_quantity <= 5).length;
   return <main className="min-h-screen bg-[#080808] px-4 py-7 text-white sm:px-6 md:px-10"><div className="mx-auto max-w-6xl">
