@@ -24,6 +24,8 @@ export default async function SeriesPage() {
     ? await db.from("series_episodes").select("*").in("season_id", seasonIds).eq("status", "published").order("episode_number")
     : { data: [] };
   const episodeRows = episodes || [];
+  const assetsResult = await db.from("series_assets").select("*").eq("status", "published").in("consent_status", ["cleared", "not_required"]).order("created_at", { ascending: false });
+  const assets = assetsResult.data || [];
   const confessionalsResult = await db.from("series_confessionals").select("*").eq("status", "published").eq("consent_status", "cleared").order("created_at", { ascending: false });
   const confessionals = confessionalsResult.data || [];
 
@@ -58,6 +60,7 @@ export default async function SeriesPage() {
         {cast.length > 0 && <section className="mt-14"><p className="text-[9px] font-black tracking-[.3em] text-red-300">THE PEOPLE</p><h2 className="mt-2 text-3xl font-black">Cast & personalities</h2><div className="mt-5 grid gap-4 sm:grid-cols-3">{cast.map((person: any) => <article key={person.id} className="rounded-2xl border border-white/10 bg-[#101010] p-4">{person.photo_url && <img src={person.photo_url} alt="" className="mb-4 aspect-[4/5] w-full rounded-xl object-cover" />}<h3 className="font-black">{person.stage_name}</h3><p className="mt-1 text-xs text-red-300">{person.role}</p><p className="mt-2 text-sm leading-6 text-zinc-400">{person.bio}</p></article>)}</div></section>}
 
         {confessionals.length > 0 && <section className="mt-14"><p className="text-[9px] font-black tracking-[.3em] text-red-300">THE CONFESSIONAL</p><h2 className="mt-2 text-3xl font-black">Straight from the booth.</h2><div className="mt-5 grid gap-3 sm:grid-cols-2">{confessionals.map((item: any) => <article key={item.id} className="rounded-2xl border border-white/10 bg-[#101010] p-5"><p className="text-[9px] font-black tracking-[.2em] text-red-300">{item.title}</p><h3 className="mt-2 text-xl font-black">{item.display_name}</h3>{item.video_url && <video src={item.video_url} controls playsInline preload="none" className="mt-4 aspect-video w-full rounded-xl bg-black" />}</article>)}</div></section>}
+        {assets.length > 0 && <section className="mt-14"><p className="text-[9px] font-black tracking-[.3em] text-red-300">FROM THE PRODUCTION FLOOR</p><h2 className="mt-2 text-3xl font-black">Behind the scenes</h2><div className="mt-5 grid gap-3 sm:grid-cols-2">{assets.map((asset: any) => <a key={asset.id} href={asset.asset_url} target="_blank" rel="noreferrer" className="rounded-2xl border border-white/10 bg-[#101010] p-5"><p className="text-[9px] font-black uppercase tracking-[.2em] text-red-300">{String(asset.asset_type).replaceAll("_", " ")}</p><h3 className="mt-2 font-black">{asset.title}</h3><p className="mt-2 text-xs text-zinc-500">Open production feature ↗</p></a>)}</div></section>}
         <footer className="mt-14 border-t border-white/10 pt-6 text-[9px] font-bold tracking-[.2em] text-zinc-600">THE MEMBERS DISTRICT — ORIGINAL SERIES</footer>
       </div>
     </main>
