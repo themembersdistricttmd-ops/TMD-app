@@ -158,6 +158,7 @@ create policy "DM participants update conversation activity" on public.tmd_dm_co
 
 grant select, update (last_message_at) on public.tmd_dm_conversations to authenticated;
 grant select on public.tmd_dm_conversations, public.tmd_dm_members, public.tmd_dm_messages, public.tmd_dm_reactions to authenticated;
+grant insert on public.tmd_dm_messages to authenticated;
 grant update (accepted_at, last_read_at, archived_at, muted_until, pinned_at) on public.tmd_dm_members to authenticated;
 grant insert, select, delete on public.tmd_dm_reactions to authenticated;
 grant select, insert, delete on public.tmd_dm_blocks to authenticated;
