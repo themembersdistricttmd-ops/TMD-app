@@ -210,10 +210,6 @@ export default function TMDMessenger({ currentUserId }: { currentUserId: string 
   const visibleInbox=inbox.filter(row=>!conversationSearch.trim()||row.other.display_name.toLowerCase().includes(conversationSearch.toLowerCase())||(row.other.username||"").toLowerCase().includes(conversationSearch.toLowerCase()));
 
   return <>
-    <div className="mt-5 flex items-center justify-between rounded-2xl border border-white/10 bg-[#0b0b0b] px-4 py-3">
-      <div><p className="text-[9px] font-black tracking-[.24em] text-red-300">DISTRICT MESSAGES</p><p className="mt-1 text-xs text-zinc-500">Swipe left anywhere on your profile to open your inbox.</p></div>
-      <button type="button" onClick={()=>{setOpen(true);setActiveId(null);}} className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-xs font-black text-black transition hover:bg-zinc-200"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>Inbox</button>
-    </div>
     {open&&<div className="fixed inset-0 z-[100050] flex h-[100dvh] flex-col bg-[#050505] text-white">
       <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
         <div className="flex items-center gap-3">{activeId&&<button type="button" onClick={()=>{setActiveId(null);setOtherMember(null);setMessages([]);}} aria-label="Back to inbox" className="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-xl">‹</button>}<div><p className="text-[9px] font-black tracking-[.28em] text-red-300">THE MEMBERS DISTRICT</p><h2 className="mt-1 text-lg font-black">{activeId?(otherMember?.display_name||selected?.other.display_name||"Conversation"):"Messages"}</h2></div></div>
