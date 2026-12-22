@@ -1,0 +1,255 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type Member = { user_id: string; display_name: string; username: string | null; avatar_url: string | null };
+type InboxRow = { id: string; other: Member; lastMessage: string; lastAt: string | null; request: boolean; pinned: boolean };
+type Message = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string; read_at: string | null; reply_to: string | null; media_path: string | null; media_type: string | null; media_url?: string | null; reactions?: { reaction: string; user_id: string }[] };
+
+export default function TMDMessenger({ currentUserId }: { currentUserId: string | null }) {
+  const db = useMemo(() => createClient(), []);
+  const [open, setOpen] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [inbox, setInbox] = useState<InboxRow[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [otherMember, setOtherMember] = useState<Member | null>(null);
+  const [search, setSearch] = useState("");
+  const [searchResults, setSearchResults] = useState<Member[]>([]);
+  const [conversationSearch, setConversationSearch] = useState("");
+  const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [typing, setTyping] = useState(false);
+  const [myAccepted, setMyAccepted] = useState(true);
+  const [otherAccepted, setOtherAccepted] = useState(true);
+  const [busyConversation, setBusyConversation] = useState("");
+  const touchStart = useRef<{x:number;y:number}|null>(null);
+  const channelRef = useRef<any>(null);
+  const fileRef = useRef<HTMLInputElement|null>(null);
+
+  const loadInbox = useCallback(async () => {
+    if (!db || !currentUserId) return;
+    const { data: rows, error } = await db.from("tmd_dm_conversations")
+      .select("id,user_one,user_two,last_message_at,created_at")
+      .or("user_one.eq." + currentUserId + ",user_two.eq." + currentUserId)
+      .order("last_message_at", { ascending: false, nullsFirst: false }).limit(100);
+    if (error) { setNotice(error.message); return; }
+    const conversations = rows || [];
+    const ids = conversations.map(row => row.id);
+    if (!ids.length) { setInbox([]); return; }
+    const [{data:members},{data:lastMessages}] = await Promise.all([
+      db.from("tmd_dm_members").select("conversation_id,user_id,accepted_at,archived_at,pinned_at").in("conversation_id", ids),
+      db.from("tmd_dm_messages").select("conversation_id,body,sender_id,created_at").in("conversation_id", ids).order("created_at", { ascending: false }).limit(200),
+    ]);
+    const visible = conversations.filter(row => !(members || []).some(m => m.conversation_id === row.id && m.user_id === currentUserId && m.archived_at));
+    const otherIds = [...new Set(visible.map(row => row.user_one === currentUserId ? row.user_two : row.user_one))];
+    const {data:profiles} = otherIds.length ? await db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id", otherIds) : {data:[] as any[]};
+    const profileMap = new Map((profiles || []).map((p:any) => [p.user_id, p]));
+    const memberMap = new Map((members || []).map((m:any) => [m.conversation_id + ":" + m.user_id, m]));
+    const messageMap = new Map<string, any>();
+    (lastMessages || []).forEach((m:any) => { if (!messageMap.has(m.conversation_id)) messageMap.set(m.conversation_id, m); });
+    setInbox(visible.map(row => {
+      const otherId = row.user_one === currentUserId ? row.user_two : row.user_one;
+      const profile:any = profileMap.get(otherId);
+      const mine:any = memberMap.get(row.id + ":" + currentUserId);
+      const other:any = memberMap.get(row.id + ":" + otherId);
+      const last:any = messageMap.get(row.id);
+      return { id:row.id, other:{user_id:otherId,display_name:profile?.display_name || "District Member",username:profile?.username || null,avatar_url:profile?.avatar_url || null}, lastMessage:last?.body || "Start a conversation", lastAt:last?.created_at || row.last_message_at, request:!mine?.accepted_at, pinned:Boolean(mine?.pinned_at), otherAccepted:Boolean(other?.accepted_at) };
+    }).sort((a,b) => Number(b.pinned)-Number(a.pinned)));
+  }, [db, currentUserId]);
+
+  const loadMessages = useCallback(async (conversationId: string) => {
+    if (!db || !currentUserId) return;
+    setLoading(true);
+    try {
+      const {data:rows,error} = await db.from("tmd_dm_messages")
+        .select("id,conversation_id,sender_id,body,created_at,read_at,reply_to,media_path,media_type")
+        .eq("conversation_id", conversationId).order("created_at", {ascending:true}).limit(200);
+      if (error) throw error;
+      const raw = rows || [];
+      const messageIds = raw.map(row => row.id);
+      const senderIds = [...new Set(raw.map(row => row.sender_id))];
+      const [{data:profiles},{data:reactions}] = await Promise.all([
+        senderIds.length ? db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id",senderIds) : Promise.resolve({data:[] as any[]}),
+        messageIds.length ? db.from("tmd_dm_reactions").select("message_id,user_id,reaction").in("message_id",messageIds) : Promise.resolve({data:[] as any[]}),
+      ]);
+      const profileMap = new Map((profiles || []).map((p:any) => [p.user_id,p]));
+      const mediaMessages = await Promise.all(raw.map(async (message:any) => {
+        let media_url:string|null = null;
+        if (message.media_path) {
+          const {data} = await db.storage.from("tmd-dm-media").createSignedUrl(message.media_path, 3600);
+          media_url = data?.signedUrl || null;
+        }
+        return {...message, media_url, sender:profileMap.get(message.sender_id), reactions:(reactions||[]).filter((r:any)=>r.message_id===message.id)};
+      }));
+      setMessages(mediaMessages);
+      const {data:memberRows} = await db.from("tmd_dm_members").select("user_id,accepted_at").eq("conversation_id",conversationId);
+      const mine = (memberRows || []).find((m:any)=>m.user_id===currentUserId);
+      const other = (memberRows || []).find((m:any)=>m.user_id!==currentUserId);
+      setMyAccepted(Boolean(mine?.accepted_at));
+      setOtherAccepted(Boolean(other?.accepted_at));
+      if (mine?.accepted_at) await db.rpc("tmd_mark_direct_messages_read", {p_conversation_id:conversationId});
+      await loadInbox();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Messages couldn't load.");
+    } finally { setLoading(false); }
+  }, [db, currentUserId, loadInbox]);
+
+  useEffect(() => {
+    if (!currentUserId) return;
+    function onStart(event:TouchEvent) {
+      if (event.touches.length !== 1) { touchStart.current=null; return; }
+      const target=event.target;
+      if (target instanceof Element && target.closest('input,textarea,button,a,[role="dialog"],[data-no-dm-swipe]')) { touchStart.current=null; return; }
+      const touch=event.touches[0];
+      touchStart.current={x:touch.clientX,y:touch.clientY};
+    }
+    function onEnd(event:TouchEvent) {
+      const start=touchStart.current; touchStart.current=null;
+      if (!start || event.changedTouches.length!==1) return;
+      const touch=event.changedTouches[0], dx=touch.clientX-start.x, dy=touch.clientY-start.y;
+      if (!open && dx < -100 && start.x > 80 && Math.abs(dy) < 70) setOpen(true);
+      if (open && dx > 100 && Math.abs(dy) < 70 && start.x < 100) { setOpen(false); setActiveId(null); }
+    }
+    window.addEventListener("touchstart",onStart,{passive:true});
+    window.addEventListener("touchend",onEnd,{passive:true});
+    return ()=>{window.removeEventListener("touchstart",onStart);window.removeEventListener("touchend",onEnd);};
+  },[currentUserId,open]);
+
+  useEffect(()=>{ if(open) void loadInbox(); },[open,loadInbox]);
+
+  useEffect(()=>{
+    if(!open || !activeId || !db) return;
+    const channel=db.channel("tmd-dm-"+activeId)
+      .on("postgres_changes",{event:"*",schema:"public",table:"tmd_dm_messages",filter:"conversation_id=eq."+activeId},()=>{void loadMessages(activeId);})
+      .on("broadcast",{event:"typing"},payload=>{if(payload.payload?.user_id!==currentUserId){setTyping(true);window.setTimeout(()=>setTyping(false),1800);}})
+      .subscribe();
+    channelRef.current=channel;
+    return ()=>{void db.removeChannel(channel);channelRef.current=null;};
+  },[open,activeId,db,currentUserId,loadMessages]);
+
+  async function searchMembers(value:string) {
+    setSearch(value);
+    const term=value.trim().replace(/[^a-zA-Z0-9_ ]/g,"").slice(0,32);
+    if(!db || term.length<2){setSearchResults([]);return;}
+    const {data,error}=await db.from("member_profiles").select("user_id,display_name,username,avatar_url")
+      .or("username.ilike.%"+term+"%,display_name.ilike.%"+term+"%").neq("user_id",currentUserId).limit(12);
+    if(error){setNotice(error.message);return;}
+    setSearchResults((data||[]) as Member[]);
+  }
+
+  async function openMember(member:Member) {
+    if(!db || !currentUserId) return;
+    setNotice("");
+    const {data,error}=await db.rpc("tmd_start_direct_message",{p_other_user:member.user_id,p_initial_message:""});
+    if(error){setNotice(error.message);return;}
+    setSearch("");setSearchResults([]);
+    setActiveId(data as string);setOtherMember(member);
+    setOpen(true);
+    await loadMessages(data as string);
+  }
+
+  async function sendMessage() {
+    if(!db || !currentUserId || !activeId || sending || (!draft.trim()&&!file)) return;
+    setSending(true);setNotice("");
+    let mediaPath:string|null=null;
+    try {
+      let mediaType:"image"|"video"|null=null;
+      if(file){
+        if(!file.type.startsWith("image/")&&!file.type.startsWith("video/")) throw new Error("Choose an image or video.");
+        if(file.size>25*1024*1024) throw new Error("DM media must be 25 MB or smaller.");
+        mediaType=file.type.startsWith("video/")?"video":"image";
+        const ext=file.name.split(".").pop()?.toLowerCase()|| (mediaType==="video"?"mp4":"jpg");
+        mediaPath=activeId+"/"+currentUserId+"/"+crypto.randomUUID()+"."+ext;
+        const {error}=await db.storage.from("tmd-dm-media").upload(mediaPath,file,{upsert:false,contentType:file.type,cacheControl:"3600"});
+        if(error)throw error;
+      }
+      const {error}=await db.from("tmd_dm_messages").insert({conversation_id:activeId,sender_id:currentUserId,body:draft.trim(),media_path:mediaPath,media_type:mediaType,reply_to:replyTo?.id||null});
+      if(error)throw error;
+      setDraft("");setFile(null);setReplyTo(null);
+      await db.from("tmd_dm_conversations").update({last_message_at:new Date().toISOString()}).eq("id",activeId);
+      await loadMessages(activeId);
+    } catch(error) {
+      if(mediaPath) await db.storage.from("tmd-dm-media").remove([mediaPath]);
+      setNotice(error instanceof Error?error.message:"Message couldn't send.");
+    } finally {setSending(false);}
+  }
+
+  async function acceptRequest() {
+    if(!db||!activeId)return;
+    const {error}=await db.rpc("tmd_accept_direct_message",{p_conversation_id:activeId});
+    if(error){setNotice(error.message);return;}
+    await loadMessages(activeId);
+  }
+
+  async function react(messageId:string,reaction:string) {
+    if(!db||!currentUserId)return;
+    const {error}=await db.from("tmd_dm_reactions").insert({message_id:messageId,user_id:currentUserId,reaction});
+    if(error)setNotice(error.message);else if(activeId)await loadMessages(activeId);
+  }
+
+  async function pinConversation(row:InboxRow) {
+    if(!db||!currentUserId)return;
+    const pinned=row.pinned?null:new Date().toISOString();
+    const {error}=await db.from("tmd_dm_members").update({pinned_at:pinned}).eq("conversation_id",row.id).eq("user_id",currentUserId);
+    if(error)setNotice(error.message);else await loadInbox();
+  }
+
+  async function archiveConversation(row:InboxRow) {
+    if(!db||!currentUserId)return;
+    const {error}=await db.from("tmd_dm_members").update({archived_at:new Date().toISOString()}).eq("conversation_id",row.id).eq("user_id",currentUserId);
+    if(error)setNotice(error.message);else await loadInbox();
+  }
+
+  if(!currentUserId) return null;
+  const selected=inbox.find(row=>row.id===activeId);
+  const visibleInbox=inbox.filter(row=>!conversationSearch.trim()||row.other.display_name.toLowerCase().includes(conversationSearch.toLowerCase())||(row.other.username||"").toLowerCase().includes(conversationSearch.toLowerCase()));
+
+  return <>
+    <div className="mt-5 flex items-center justify-between rounded-2xl border border-white/10 bg-[#0b0b0b] px-4 py-3">
+      <div><p className="text-[9px] font-black tracking-[.24em] text-red-300">DISTRICT MESSAGES</p><p className="mt-1 text-xs text-zinc-500">Swipe left anywhere on your profile to open your inbox.</p></div>
+      <button type="button" onClick={()=>{setOpen(true);setActiveId(null);}} className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-xs font-black text-black transition hover:bg-zinc-200"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>Inbox</button>
+    </div>
+    {open&&<div className="fixed inset-0 z-[100050] flex h-[100dvh] flex-col bg-[#050505] text-white">
+      <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
+        <div className="flex items-center gap-3">{activeId&&<button type="button" onClick={()=>{setActiveId(null);setOtherMember(null);setMessages([]);}} aria-label="Back to inbox" className="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-xl">‹</button>}<div><p className="text-[9px] font-black tracking-[.28em] text-red-300">THE MEMBERS DISTRICT</p><h2 className="mt-1 text-lg font-black">{activeId?(otherMember?.display_name||selected?.other.display_name||"Conversation"):"Messages"}</h2></div></div>
+        <button type="button" onClick={()=>{setOpen(false);setActiveId(null);setOtherMember(null);}} aria-label="Close messages" className="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-xl">×</button>
+      </header>
+      {!activeId?<div className="min-h-0 flex-1 overflow-y-auto px-4 py-5">
+        <div className="mx-auto max-w-2xl">
+          <label className="mb-2 block text-[9px] font-black tracking-[.2em] text-zinc-500">FIND SOMEONE IN THE DISTRICT</label>
+          <input value={search} onChange={e=>void searchMembers(e.target.value)} placeholder="Search members or artists…" className="w-full rounded-2xl border border-white/10 bg-[#111] px-4 py-3.5 text-sm text-white outline-none focus:border-red-400/50"/>
+          {searchResults.length>0&&<div className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-[#101010]">{searchResults.map(member=><button key={member.user_id} type="button" onClick={()=>void openMember(member)} className="flex w-full items-center gap-3 border-b border-white/[.06] px-4 py-3 text-left hover:bg-white/[.04]"><Avatar member={member}/><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{member.display_name}</strong><span className="text-xs text-zinc-500">@{member.username||"member"}</span></span><span className="text-xs text-red-200">Message →</span></button>)}</div>}
+          <div className="mb-3 mt-7 flex items-center justify-between"><h3 className="text-[10px] font-black tracking-[.2em] text-zinc-400">YOUR INBOX</h3><button type="button" onClick={()=>void loadInbox()} className="text-xs text-zinc-500">Refresh</button></div>
+          <input value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder="Filter conversations…" className="mb-3 w-full rounded-xl border border-white/10 bg-[#0d0d0d] px-4 py-3 text-xs text-white outline-none"/>
+          {visibleInbox.length?visibleInbox.map(row=><div key={row.id} className="mb-2 flex items-center gap-2 rounded-2xl border border-white/[.08] bg-[#0c0c0c] p-3"><button type="button" onClick={()=>{setActiveId(row.id);setOtherMember(row.other);void loadMessages(row.id);}} className="flex min-w-0 flex-1 items-center gap-3 text-left"><Avatar member={row.other}/><span className="min-w-0 flex-1"><strong className="flex items-center gap-2 truncate text-sm">{row.other.display_name}{row.request&&<span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[8px] font-black text-red-200">REQUEST</span>}</strong><span className="mt-1 block truncate text-xs text-zinc-500">{row.lastMessage||"Start a conversation"}</span></span><span className="text-[9px] text-zinc-600">{row.lastAt?new Date(row.lastAt).toLocaleDateString(undefined,{month:"short",day:"numeric"}):""}</span></button><button type="button" onClick={()=>void pinConversation(row)} aria-label={row.pinned?"Unpin conversation":"Pin conversation"} className={"rounded-lg px-2 py-2 text-sm "+(row.pinned?"text-red-300":"text-zinc-600")}>⌖</button><button type="button" onClick={()=>void archiveConversation(row)} aria-label="Archive conversation" className="rounded-lg px-2 py-2 text-sm text-zinc-600 hover:text-white">×</button></div>):<div className="rounded-2xl border border-dashed border-white/10 p-8 text-center"><p className="font-bold">Your inbox starts here.</p><p className="mt-2 text-xs text-zinc-500">Search for a TMD member or artist to start a conversation.</p></div>}
+        </div>
+      </div>:<div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex items-center gap-3 border-b border-white/[.06] px-4 py-3"><Avatar member={otherMember||selected?.other||{user_id:"",display_name:"TMD Member",username:null,avatar_url:null}}/><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{otherMember?.display_name||selected?.other.display_name}</p><p className="text-[10px] text-zinc-500">{typing?"typing…":"Direct message"}</p></div><button type="button" onClick={async()=>{if(!db||!currentUserId||!otherMember)return;const {error}=await db.from("tmd_dm_blocks").insert({blocker_id:currentUserId,blocked_id:otherMember.user_id});setNotice(error?.message||"This member is blocked from starting new conversations.");}} className="rounded-full border border-white/10 px-3 py-2 text-[10px] text-zinc-400">Block</button></div>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5">
+          {loading?<p className="py-10 text-center text-xs text-zinc-500">Loading messages…</p>:messages.map(message=><div key={message.id} className={"flex "+(message.sender_id===currentUserId?"justify-end":"justify-start")}><div className={"max-w-[84%] rounded-[20px] px-4 py-3 "+(message.sender_id===currentUserId?"bg-[#a71e29] text-white":"border border-white/10 bg-[#151515] text-zinc-100")}>
+            {message.reply_to&&<p className="mb-2 border-l-2 border-white/30 pl-2 text-[10px] text-white/70">Replying to a message</p>}
+            {message.body&&<p className="whitespace-pre-wrap text-sm leading-6">{message.body}</p>}
+            {message.media_url&&(message.media_type==="video"?<video src={message.media_url} controls playsInline className="mt-2 max-h-64 rounded-xl"/>:<img src={message.media_url} alt="Shared media" className="mt-2 max-h-64 rounded-xl object-contain"/> )}
+            <div className="mt-2 flex items-center justify-between gap-3"><span className="text-[9px] opacity-60">{new Date(message.created_at).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}</span>{message.sender_id===currentUserId&&message.read_at&&<span className="text-[9px] text-white/70">Seen</span>}</div>
+            <div className="mt-2 flex items-center gap-2"><button type="button" onClick={()=>setReplyTo(message)} className="text-[9px] opacity-60 hover:opacity-100">Reply</button><button type="button" onClick={()=>void react(message.id,"❤️")} className="text-[11px] opacity-70 hover:opacity-100">♡</button>{(message.reactions||[]).map((r,i)=><span key={i} className="text-[10px]">{r.reaction}</span>)}</div>
+          </div></div>)}
+        </div>
+        {!myAccepted?<div className="border-t border-white/10 p-4"><p className="mb-3 text-center text-xs text-zinc-400">This is a message request. Accept it to reply.</p><button type="button" onClick={()=>void acceptRequest()} className="w-full rounded-full bg-white py-3 text-xs font-black text-black">Accept message request</button></div>:!otherAccepted&&messages.length>0?<div className="border-t border-white/10 p-4 text-center text-xs text-zinc-500">Message request sent. You can send another message after they accept.</div>:<div className="border-t border-white/10 bg-[#080808] p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))]">
+          {replyTo&&<div className="mb-2 flex items-center justify-between rounded-lg bg-white/[.05] px-3 py-2 text-[10px] text-zinc-400">Replying to message<button type="button" onClick={()=>setReplyTo(null)} className="text-lg">×</button></div>}
+          {file&&<div className="mb-2 flex items-center justify-between rounded-lg bg-white/[.05] px-3 py-2 text-[10px] text-zinc-400">{file.name}<button type="button" onClick={()=>setFile(null)}>Remove</button></div>}
+          <div className="flex items-end gap-2"><button type="button" onClick={()=>fileRef.current?.click()} aria-label="Attach photo or video" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 text-lg text-zinc-300">＋</button><input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>setFile(e.target.files?.[0]||null)}/><textarea value={draft} onChange={e=>{setDraft(e.target.value);if(channelRef.current)void channelRef.current.send({type:"broadcast",event:"typing",payload:{user_id:currentUserId}});}} rows={1} maxLength={4000} placeholder="Message…" className="min-h-11 max-h-32 min-w-0 flex-1 resize-y rounded-2xl border border-white/10 bg-[#121212] px-4 py-3 text-sm text-white outline-none"/><button type="button" onClick={()=>void sendMessage()} disabled={sending||(!draft.trim()&&!file)} className="h-11 shrink-0 rounded-full bg-white px-5 text-xs font-black text-black disabled:opacity-40">{sending?"…":"Send"}</button></div>
+        </div>}
+      </div>}
+      {notice&&<p role="status" className="fixed bottom-4 left-4 right-4 z-10 mx-auto max-w-xl rounded-xl border border-white/10 bg-[#181818] px-4 py-3 text-xs text-zinc-200 shadow-2xl">{notice}</p>}
+    </div>}
+  </>;
+}
+
+function Avatar({member}:{member:Member}) {
+  return <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full border border-white/10 bg-[#202020] text-sm font-black text-white">{member.avatar_url?<img src={member.avatar_url} alt="" className="h-full w-full object-cover"/>:member.display_name.slice(0,1).toUpperCase()}</span>;
+}
