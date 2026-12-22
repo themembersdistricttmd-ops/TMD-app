@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import TMDInstagramCamera from "@/components/TMDInstagramCamera";
 
 type Post = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name:string|null; location_address:string|null; location_latitude:number|null; location_longitude:number|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
 type PostLocation = { name:string; address:string; latitude:number; longitude:number };
@@ -140,6 +141,8 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
     setActiveStoryIndex(index=>Math.min(activeHighlight.items.length-1,Math.max(0,index+direction)));
   }
 
+  const hasStory = highlights.some(highlight=>highlight.title.trim().toLowerCase()==="stories"&&highlight.items.length>0);
+
   async function toggleFollow(){
     if(!db||busy||!artistUserId)return;
     if(!currentUserId){window.location.href="/join?mode=login&next="+encodeURIComponent("/artists/"+artistId);return;}
@@ -230,20 +233,13 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   return (
     <section className="mx-auto mt-8 max-w-4xl">
       <header className="relative border-b border-white/10 pb-5 pt-10">
-        <div className="flex items-center gap-4 sm:gap-12"><div className="flex w-[30%] shrink-0 justify-center sm:w-1/3">{avatarUrl?<img src={avatarUrl} alt={artistName} className="h-20 w-20 rounded-full border-2 border-red-300/60 p-[2px] object-cover sm:h-36 sm:w-36"/>:<div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-red-300/60 bg-zinc-800 text-3xl font-black sm:h-36 sm:w-36 sm:text-4xl">{artistName.slice(0,1)}</div>}</div>
+        <div className="flex items-center gap-4 sm:gap-12"><div className="flex w-[30%] shrink-0 justify-center sm:w-1/3"><div className="relative"><span className={"block rounded-full p-[3px] "+(hasStory?"bg-gradient-to-tr from-red-500 via-red-400 to-red-700":"bg-transparent")}><span className="block h-[100px] w-[100px] overflow-hidden rounded-full border-2 border-[#080808] bg-zinc-800 sm:h-[160px] sm:w-[160px]">{avatarUrl?<img src={avatarUrl} alt={artistName} className="h-full w-full object-cover"/>:<span className="flex h-full w-full items-center justify-center text-3xl font-black sm:text-4xl">{artistName.slice(0,1)}</span>}</span></span>{isOwnerArtist&&<button type="button" onClick={()=>{setHighlightMode("story");setHighlightTitle("Stories");setHighlightFiles([]);setShowHighlightCreator(true);}} aria-label="Add to your story" className="absolute bottom-0 right-0 grid h-10 w-10 place-items-center rounded-full border border-white/35 bg-white/[.12] text-2xl font-light leading-none text-red-400 shadow-[inset_0_1px_0_rgba(255,255,255,.3),0_8px_24px_rgba(0,0,0,.4)] backdrop-blur-2xl backdrop-saturate-150">+</button>}</div></div>
           <div className="min-w-0 flex-1"><div className="min-w-0"><div className="flex min-w-0 items-center gap-2"><h1 className="truncate text-lg font-normal leading-tight sm:text-2xl">{artistName}</h1><VerifiedBadge className="h-5 w-5" label="Verified TMD artist" /></div><p className="mt-1 truncate text-xs text-zinc-400">@{artistUsername}</p></div>
             <div className="mt-4 grid grid-cols-3 gap-1 text-center text-xs sm:mt-6 sm:text-sm"><p><strong className="block text-sm sm:text-base">{postCount.toLocaleString()}</strong><span className="text-zinc-400">posts</span></p><p><strong className="block text-sm sm:text-base">{followers.toLocaleString()}</strong><span className="text-zinc-400">followers</span></p><p><strong className="block text-sm sm:text-base">{followingCount.toLocaleString()}</strong><span className="text-zinc-400">following</span></p></div>
           </div></div>
         <div className="mt-4"><p className="text-sm font-semibold text-white">{artistName}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{artistBio||"An artist on The Members District, sharing the story behind the music."}</p></div>
         <div className="mt-4 grid grid-cols-2 gap-2">{isOwnerArtist?<>{onEditProfile?<button type="button" onClick={onEditProfile} className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Edit profile</button>:<a href="/profile" className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Edit profile</a>}<a href="/artist/studio" className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-center text-xs font-bold text-white">Artist Studio</a></>:<><button onClick={toggleFollow} disabled={busy||!artistUserId} className={"rounded-lg px-3 py-2.5 text-xs font-bold "+(following?"border border-white/20 bg-white/[0.06] text-white":"bg-red-400 text-black")}>{busy?"Saving…":following?"Following":"Follow"}</button><button onClick={()=>{const url=window.location.href;if(navigator.share){navigator.share({title:artistName+" | The Members District",url}).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>setNotice("Profile link copied."));}}} className="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5 text-xs font-bold text-white">Share profile</button></>}</div>
-        {isOwnerArtist&&<div className="absolute right-0 top-0 z-30">
-          <button type="button" onClick={()=>setShowCreateMenu(value=>!value)} aria-label="Create" aria-expanded={showCreateMenu} className="flex h-10 w-10 items-center justify-center rounded-full border border-red-300/40 bg-[#151515] text-2xl font-light leading-none text-white shadow-lg hover:bg-red-400/10">+</button>
-          {showCreateMenu&&<div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-white/10 bg-[#111] p-1 shadow-2xl">
-            <button type="button" onClick={()=>{setShowCreateMenu(false);setShowPostComposer(true);}} className="block w-full rounded-lg px-4 py-3 text-left text-sm text-white hover:bg-red-400/10">Create post</button>
-            <button type="button" onClick={()=>{setShowCreateMenu(false);setHighlightMode("story");setHighlightTitle("Stories");setShowHighlightCreator(true);}} className="block w-full rounded-lg px-4 py-3 text-left text-sm text-white hover:bg-red-400/10">Add story</button>
-            <button type="button" onClick={()=>{setShowCreateMenu(false);setHighlightMode("highlight");setHighlightTitle("");setShowHighlightCreator(true);}} className="block w-full rounded-lg px-4 py-3 text-left text-sm text-white hover:bg-red-400/10">Create highlight</button>
-          </div>}
-        </div>}
+
       </header>
 
       {notice&&<p role="status" className="mt-4 rounded-lg border border-red-300/20 bg-red-300/5 px-4 py-3 text-xs text-red-100">{notice}</p>}
