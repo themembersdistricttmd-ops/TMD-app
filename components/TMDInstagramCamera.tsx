@@ -66,7 +66,8 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
   }, [file, disabled, facing, stopCamera]);
 
   useEffect(() => () => {
-    recorderRef.current?.state === "recording" && recorderRef.current.stop();
+    const recorder = recorderRef.current;
+    if (recorder?.state === "recording") recorder.stop();
     streamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
@@ -143,7 +144,7 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
         </div>
         <div className="absolute bottom-5 left-0 right-0 z-20 flex items-center justify-center gap-10">
           <button type="button" aria-label="Open gallery" onClick={() => galleryRef.current?.click()} className="grid h-11 w-11 place-items-center rounded-xl border border-white/25 bg-black/45 text-xl text-white backdrop-blur-xl">▧</button>
-          <button type="button" disabled={!cameraReady || disabled} aria-label="Take photo; hold to record video" onClick={takePhoto} onPointerDown={(event) => { if (event.pointerType !== "mouse") { event.currentTarget.setPointerCapture(event.pointerId); startRecording(); } }} onPointerUp={stopRecording} onPointerCancel={stopRecording} onContextMenu={(event) => event.preventDefault()} className={"grid h-[76px] w-[76px] place-items-center rounded-full border-[4px] bg-white/10 p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,.25)] " + (recording ? "border-red-500" : "border-white")}>
+          <button type="button" disabled={!cameraReady || disabled} aria-label="Take photo" onClick={takePhoto} className={"grid h-[76px] w-[76px] place-items-center rounded-full border-[4px] bg-white/10 p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,.25)] " + (recording ? "border-red-500" : "border-white")}>
             <span className={"block h-full w-full rounded-full " + (recording ? "scale-75 rounded-xl bg-red-500" : "bg-white")} />
           </button>
           <button type="button" aria-label="Record video" onClick={recording ? stopRecording : startRecording} className={"grid h-11 w-11 place-items-center rounded-xl border border-white/25 bg-black/45 text-xs font-black text-white backdrop-blur-xl " + (recording ? "text-red-300" : "")}>{recording ? "STOP" : "REC"}</button>
