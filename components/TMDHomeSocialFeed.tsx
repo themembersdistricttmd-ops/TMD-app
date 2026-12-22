@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
 import TMDPostActions from "@/components/TMDPostActions";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean };
 type StoryItem = { id:string; media_url:string; media_type:"image"|"video" };
@@ -190,8 +191,7 @@ export default function TMDHomeSocialFeed() {
        posts.length ? <div className="divide-y divide-white/10">{posts.map(post=><article key={post.id} id={"post-"+post.id} className="min-w-0 scroll-mt-24">
         <div className="flex items-center gap-3 px-4 py-3">
           <span className={"h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 "+(post.has_story?"ring-2 ring-red-500 ring-offset-2 ring-offset-[#0b0b0b]":"")}>{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{post.display_name.slice(0,1)}</span>}</span>
-          <div className="min-w-0 flex-1"><p className="truncate text-xs font-black">{post.display_name}</p><p className="truncate text-[10px] text-zinc-500">@{post.username} · {new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}{post.location_name?" · "+post.location_name:""}</p></div>
-          {post.verified&&<span className="text-[10px] font-black text-red-300">✓</span>}
+          <div className="min-w-0 flex-1"><div className="flex min-w-0 items-center gap-1.5"><p className="truncate text-xs font-black">{post.display_name}</p>{post.verified&&<VerifiedBadge className="h-4 w-4" label="TMD verified artist"/>}</div><p className="truncate text-[10px] text-zinc-500">@{post.username} · {new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}{post.location_name?" · "+post.location_name:""}</p></div>
           {post.author_id===userId&&<div className="relative"><button type="button" aria-label="Post options" onClick={()=>setOpenPostMenu(openPostMenu===post.id?null:post.id)} className="grid h-9 w-9 place-items-center rounded-full text-xl text-zinc-300 hover:bg-white/10">•••</button>
             {openPostMenu===post.id&&<div className="absolute right-0 top-10 z-30 min-w-40 overflow-hidden rounded-xl border border-white/15 bg-[#171717] py-1 shadow-2xl">
               <button type="button" onClick={()=>{setEditingPost(post.id);setEditBody(post.body||"");setOpenPostMenu(null);}} className="block w-full px-4 py-3 text-left text-xs text-white hover:bg-white/10">Edit post</button>
