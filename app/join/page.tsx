@@ -81,11 +81,15 @@ export default function JoinPage() {
       const db = createClient();
       if (!db) throw new Error("TMD account services are not connected yet. The site can display this page, but registration needs the Supabase public URL and key configured in Vercel.");
       if (mode === "login") {
-        const { error } = await db.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        const { data: signedIn, error } = await db.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) throw error;
-        // Owner status grants permissions inside TMD; it does not change the
-        // member-facing login destination. Wayne35 enters the same app as everyone.
-        window.location.assign(returnTo);
+        // Claim an approved producer profile for this verified, signed-in account.
+        // Producer access is separate from the public verification badge.
+        const { data: producerClaim, error: producerClaimError } = await db.rpc("claim_tmd_producer_access");
+        if (producerClaimError) console.warn("Producer access lookup could not complete:", producerClaimError.message);
+        const { data: producerProfile } = await db.from("producer_profiles")
+          .select("id").eq("user_id", signedIn.user.id).eq("status", "active").maybeSingle();
+        window.location.assign(producerProfile || producerClaim ? "/producer/studio" : returnTo);
         return;
       }
       if (!is18OrOlder(birthDate)) throw new Error("TMD membership is limited to people who are at least 18 years old.");

@@ -12,6 +12,9 @@ export default async function ProducerStudioPage() {
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/join?mode=login&next=/producer/studio");
 
+  // If this approved producer profile was pre-created before the account was linked,
+  // safely claim it using the authenticated email recorded by Supabase Auth.
+  await db.rpc("claim_tmd_producer_access");
   const { data: producer } = await db.from("producer_profiles")
     .select("id,producer_name,role,title,is_verified,status")
     .eq("user_id", user.id).eq("status","active").maybeSingle();
