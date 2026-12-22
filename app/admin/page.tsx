@@ -6,6 +6,7 @@ const operations = [
   { eyebrow: "MEMBERS", title: "Member Accounts", detail: "Track registrations, membership status and growth.", href: "/admin/members", tag: "00" },
   { eyebrow: "TALENT", title: "Artist Applications", detail: "Review and approve incoming artists.", href: "/admin/applications", tag: "01" },
   { eyebrow: "ROSTER", title: "Artist Roster", detail: "Manage the TMD-approved lineup.", href: "/admin/artists", tag: "02" },
+  { eyebrow: "PRODUCTION", title: "Producer Management", detail: "Oversee executive producers, producer accounts, verification and beat catalogs.", href: "/admin/producers", tag: "03" },
   { eyebrow: "MUSIC", title: "Music & Video", detail: "Review artist submissions and releases.", href: "/admin/submissions", tag: "03" },
   { eyebrow: "ORIGINAL PROGRAMMING", title: "TMD: The Series", detail: "Seasons, episodes, cast, confessionals and clearances.", href: "/admin/series", tag: "04" },
   { eyebrow: "LIVE EXPERIENCES", title: "Events & Pop-ups", detail: "Build and manage District experiences.", href: "/admin/events", tag: "05" },
@@ -33,7 +34,7 @@ export default async function AdminDashboard() {
 
   const [
     pageViews, events, artists, pendingApplications, pendingSubmissions,
-    episodes, publishedEvents, vipMembers, announcements, memberAnalytics,
+    episodes, publishedEvents, vipMembers, announcements, memberAnalytics, producerProfiles, producerBeats,
   ] = await Promise.all([
     db.from("analytics_events").select("id", { count: "exact", head: true }).eq("event_type", "page_view").gte("created_at", since),
     db.from("analytics_events").select("session_id,user_id,path,event_type,created_at").gte("created_at", since).limit(10000),
@@ -45,6 +46,8 @@ export default async function AdminDashboard() {
     db.from("vip_members").select("id", { count: "exact", head: true }).eq("status", "active"),
     db.from("announcements").select("id", { count: "exact", head: true }).eq("published", true),
     db.rpc("tmd_admin_member_analytics"),
+    db.from("producer_profiles").select("id", { count: "exact", head: true }),
+    db.from("producer_beats").select("id", { count: "exact", head: true }).eq("status", "published"),
   ]);
 
   const memberReport = (memberAnalytics.data ?? {}) as { total_accounts?: number; active_accounts?: number; free_members?: number; active_vip_members?: number; joined_today?: number; joined_this_week?: number; joined_this_month?: number; daily_signups?: { day: string; count: number }[] };
@@ -56,7 +59,7 @@ export default async function AdminDashboard() {
     if (row.event_type === "page_view") paths.set(row.path, (paths.get(row.path) ?? 0) + 1);
   }
   const topPages = [...paths.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const dataErrors = [pageViews, events, artists, pendingApplications, pendingSubmissions, episodes, publishedEvents, vipMembers, announcements, memberAnalytics].filter((item) => item.error);
+  const dataErrors = [pageViews, events, artists, pendingApplications, pendingSubmissions, episodes, publishedEvents, vipMembers, announcements, memberAnalytics, producerProfiles, producerBeats].filter((item) => item.error);
   const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString("en-US");
 
   return (
@@ -80,6 +83,8 @@ export default async function AdminDashboard() {
           <Metric label="VISITOR SESSIONS" value={fmt(sessions.size)} note="Distinct analytics sessions" icon="⌁"/>
           <Metric label="SIGNED-IN VISITORS" value={fmt(signedInVisitors.size)} note="Distinct signed-in accounts" icon="✳"/>
           <Metric label="ACTIVE ARTISTS" value={fmt(artists.count)} note="Approved active artist profiles" icon="▶"/>
+          <Metric label="PRODUCER PROFILES" value={fmt(producerProfiles.count)} note="Executive producers and producers" icon="♫"/>
+          <Metric label="PUBLISHED BEATS" value={fmt(producerBeats.count)} note="Live producer catalog listings" icon="♪"/>
         </div></section>
 
         <section className="mb-7">
