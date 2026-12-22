@@ -45,11 +45,6 @@ export default function TMDNavigation() {
             aria-current={active ? "page" : undefined}
             className={"tmd-bottom-nav-item " + (active ? "is-active" : "")}
             onClick={event => {
-              if (item.href === "/" && pathname !== "/") {
-                event.preventDefault();
-                window.location.assign("/");
-                return;
-              }
               if (pathname === item.href) {
                 event.preventDefault();
                 window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
