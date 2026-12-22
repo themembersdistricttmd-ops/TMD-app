@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MusicPage() {
   const db = await createClient();
-  const { data, error } = await db.rpc("tmd_list_music_catalog");
+  const { data, error } = await db.from("tmd_public_music_catalog").select("release_id,title,artist_name,artist_id,created_at").order("created_at", { ascending: false }).limit(250);
   const tracks = (data || []).map((row: { release_id: string; title: string; artist_name: string; artist_id: string; created_at: string }) => ({
     id: row.release_id,
     title: row.title,

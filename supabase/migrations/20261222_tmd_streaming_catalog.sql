@@ -1,33 +1,113 @@
--- TMD Music catalog: expose only approved release metadata to the public app.
--- Audio bytes continue to be delivered through the existing signed-release endpoint.
--- This function deliberately returns no private submission paths or review metadata.
+-- TMD Music catalog: maintain a public, metadata-only catalog of approved audio.
+-- Audio bytes remain private and are delivered through the signed-release endpoint.
+-- The public table never exposes storage paths, review notes, or private submission data.
 
-create or replace function public.tmd_list_music_catalog()
-returns table (
-  release_id uuid,
-  title text,
-  artist_name text,
+create table if not exists public.tmd_public_music_catalog (
+  release_id uuid primary key references public.submissions(id) on delete cascade,
+  title text not null,
+  artist_name text not null,
   artist_id uuid,
-  created_at timestamptz
-)
-language sql
-stable
+  created_at timestamptz not null
+);
+
+create index if not exists tmd_public_music_catalog_created_idx
+  on public.tmd_public_music_catalog (created_at desc);
+
+alter table public.tmd_public_music_catalog enable row level security;
+
+drop policy if exists "Published TMD music catalog is publicly readable"
+  on public.tmd_public_music_catalog;
+create policy "Published TMD music catalog is publicly readable"
+  on public.tmd_public_music_catalog
+  for select to anon, authenticated
+  using (true);
+
+revoke all on public.tmd_public_music_catalog from anon, authenticated;
+grant select on public.tmd_public_music_catalog to anon, authenticated;
+
+create or replace function public.tmd_sync_public_music_catalog()
+returns trigger
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  select
-    s.id,
-    s.title,
-    coalesce(nullif(ap.stage_name, ''), 'TMD Artist'),
-    ap.id,
-    s.created_at
-  from public.submissions as s
-  left join public.artist_profiles as ap on ap.id = s.artist_id
-  where s.status = 'approved'
-    and s.submission_type = 'song'
-  order by s.created_at desc
-  limit 250;
+declare
+  artist_display_name text;
+begin
+  if tg_op = 'DELETE' then
+    delete from public.tmd_public_music_catalog where release_id = old.id;
+    return old;
+  end if;
+
+  if new.status = 'approved' and new.submission_type = 'song' then
+    select coalesce(nullif(ap.stage_name, ''), 'TMD Artist')
+      into artist_display_name
+      from public.artist_profiles as ap
+      where ap.id = new.artist_id;
+
+    insert into public.tmd_public_music_catalog (
+      release_id, title, artist_name, artist_id, created_at
+    ) values (
+      new.id, new.title, coalesce(artist_display_name, 'TMD Artist'), new.artist_id, new.created_at
+    )
+    on conflict (release_id) do update set
+      title = excluded.title,
+      artist_name = excluded.artist_name,
+      artist_id = excluded.artist_id,
+      created_at = excluded.created_at;
+  else
+    delete from public.tmd_public_music_catalog where release_id = new.id;
+  end if;
+
+  return new;
+end;
 $$;
 
-revoke all on function public.tmd_list_music_catalog() from public;
-grant execute on function public.tmd_list_music_catalog() to anon, authenticated;
+revoke all on function public.tmd_sync_public_music_catalog() from public, anon, authenticated;
+
+drop trigger if exists tmd_sync_public_music_catalog_after_submission_change
+  on public.submissions;
+create trigger tmd_sync_public_music_catalog_after_submission_change
+  after insert or update or delete on public.submissions
+  for each row execute function public.tmd_sync_public_music_catalog();
+
+create or replace function public.tmd_sync_public_music_artist_name()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.tmd_public_music_catalog
+  set artist_name = coalesce(nullif(new.stage_name, ''), 'TMD Artist')
+  where artist_id = new.id;
+  return new;
+end;
+$$;
+
+revoke all on function public.tmd_sync_public_music_artist_name() from public, anon, authenticated;
+
+drop trigger if exists tmd_sync_public_music_artist_name_after_profile_change
+  on public.artist_profiles;
+create trigger tmd_sync_public_music_artist_name_after_profile_change
+  after update of stage_name on public.artist_profiles
+  for each row execute function public.tmd_sync_public_music_artist_name();
+
+insert into public.tmd_public_music_catalog (
+  release_id, title, artist_name, artist_id, created_at
+)
+select
+  s.id,
+  s.title,
+  coalesce(nullif(ap.stage_name, ''), 'TMD Artist'),
+  s.artist_id,
+  s.created_at
+from public.submissions as s
+left join public.artist_profiles as ap on ap.id = s.artist_id
+where s.status = 'approved'
+  and s.submission_type = 'song'
+on conflict (release_id) do update set
+  title = excluded.title,
+  artist_name = excluded.artist_name,
+  artist_id = excluded.artist_id,
+  created_at = excluded.created_at;
