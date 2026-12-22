@@ -77,24 +77,7 @@ drop policy if exists "DM participants read conversations" on public.tmd_dm_conv
 create policy "DM participants read conversations" on public.tmd_dm_conversations
   for select to authenticated using (user_one = (select auth.uid()) or user_two = (select auth.uid()));
 
-drop policy if exists "DM participants read member state" on public.tmd_dm_members;
-create policy "DM participants read member state" on public.tmd_dm_members
-  for select to authenticated using (
-    exists (select 1 from public.tmd_dm_conversations c
-      where c.id = public.tmd_dm_messages.conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
-  );
-drop policy if exists "Members update their own DM state" on public.tmd_dm_members;
-create policy "Members update their own DM state" on public.tmd_dm_members
-  for update to authenticated using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
-
-drop policy if exists "DM participants read messages" on public.tmd_dm_messages;
-create policy "DM participants read messages" on public.tmd_dm_messages
-  for select to authenticated using (
-    exists (select 1 from public.tmd_dm_conversations c
-      where c.id = public.tmd_dm_members.conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
-  );
-create or replace function public.tmd_dm_pair_is_blocked(p_other_user uuid)
+create or replace function public.tmd_dm_is_participant(p_conversation_id uuid)
 returns boolean
 language sql
 stable
@@ -102,44 +85,67 @@ security definer
 set search_path = ''
 as $function$
   select exists (
-    select 1 from public.tmd_dm_blocks b
-    where (b.blocker_id = auth.uid() and b.blocked_id = p_other_user)
-       or (b.blocker_id = p_other_user and b.blocked_id = auth.uid())
+    select 1 from public.tmd_dm_conversations c
+    where c.id = p_conversation_id
+      and (c.user_one = auth.uid() or c.user_two = auth.uid())
   );
 $function$;
-revoke all on function public.tmd_dm_pair_is_blocked(uuid) from public;
-grant execute on function public.tmd_dm_pair_is_blocked(uuid) to authenticated;
 
+create or replace function public.tmd_dm_can_send(p_conversation_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.tmd_dm_conversations c
+    join public.tmd_dm_members mine on mine.conversation_id = c.id and mine.user_id = auth.uid()
+    join public.tmd_dm_members other on other.conversation_id = c.id and other.user_id <> auth.uid()
+    where c.id = p_conversation_id
+      and mine.accepted_at is not null
+      and (other.accepted_at is not null or not exists (
+        select 1 from public.tmd_dm_messages prior where prior.conversation_id = c.id
+      ))
+      and not public.tmd_dm_pair_is_blocked(other.user_id)
+  );
+$function$;
+
+revoke all on function public.tmd_dm_is_participant(uuid) from public;
+revoke all on function public.tmd_dm_can_send(uuid) from public;
+grant execute on function public.tmd_dm_is_participant(uuid) to authenticated;
+grant execute on function public.tmd_dm_can_send(uuid) to authenticated;
+
+drop policy if exists "DM participants read member state" on public.tmd_dm_members;
+create policy "DM participants read member state" on public.tmd_dm_members
+  for select to authenticated using (public.tmd_dm_is_participant(conversation_id));
+drop policy if exists "Members update their own DM state" on public.tmd_dm_members;
+create policy "Members update their own DM state" on public.tmd_dm_members
+  for update to authenticated using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "DM participants read messages" on public.tmd_dm_messages;
+create policy "DM participants read messages" on public.tmd_dm_messages
+  for select to authenticated using (public.tmd_dm_is_participant(conversation_id));
 drop policy if exists "Accepted DM members send messages" on public.tmd_dm_messages;
 create policy "Accepted DM members send messages" on public.tmd_dm_messages
   for insert to authenticated with check (
-    sender_id = (select auth.uid())
-    and exists (
-      select 1
-      from public.tmd_dm_conversations c
-      join public.tmd_dm_members mine on mine.conversation_id = c.id and mine.user_id = (select auth.uid())
-      join public.tmd_dm_members other on other.conversation_id = c.id and other.user_id <> (select auth.uid())
-      where c.id = public.tmd_dm_messages.conversation_id
-        and mine.accepted_at is not null
-        and (other.accepted_at is not null or not exists (
-          select 1 from public.tmd_dm_messages prior where prior.conversation_id = c.id
-        ))
-        and not public.tmd_dm_pair_is_blocked(other.user_id)
-    )
+    sender_id = (select auth.uid()) and public.tmd_dm_can_send(conversation_id)
   );
 
 drop policy if exists "DM participants read reactions" on public.tmd_dm_reactions;
 create policy "DM participants read reactions" on public.tmd_dm_reactions
   for select to authenticated using (
-    exists (select 1 from public.tmd_dm_messages m join public.tmd_dm_conversations c on c.id = m.conversation_id
-      where m.id = message_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
+    exists (select 1 from public.tmd_dm_messages m
+      where m.id = message_id and public.tmd_dm_is_participant(m.conversation_id))
   );
 drop policy if exists "Members react to DM messages" on public.tmd_dm_reactions;
 create policy "Members react to DM messages" on public.tmd_dm_reactions
   for insert to authenticated with check (
     user_id = (select auth.uid()) and exists (
-      select 1 from public.tmd_dm_messages m join public.tmd_dm_conversations c on c.id = m.conversation_id
-      where m.id = message_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid()))
+      select 1 from public.tmd_dm_messages m
+      where m.id = message_id and public.tmd_dm_is_participant(m.conversation_id)
     )
   );
 drop policy if exists "Members remove their DM reactions" on public.tmd_dm_reactions;
@@ -293,8 +299,7 @@ create policy "DM participants read their media" on storage.objects
   for select to authenticated using (
     bucket_id = 'tmd-dm-media'
     and split_part(name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    and exists (select 1 from public.tmd_dm_conversations c
-      where c.id::text = split_part(name, '/', 1) and (c.user_one = auth.uid() or c.user_two = auth.uid()))
+    and public.tmd_dm_is_participant(split_part(name, '/', 1)::uuid)
   );
 drop policy if exists "DM participants upload their media" on storage.objects;
 create policy "DM participants upload their media" on storage.objects
