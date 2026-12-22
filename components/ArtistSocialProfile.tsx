@@ -12,7 +12,7 @@ type Highlight = { id:string; title:string; cover_url:string|null; sort_order:nu
 type LiveStory = { id:string; media_url:string; media_type:"image"|"video"; created_at:string; expires_at:string; storage_path:string };
 type Props = { artistId:string; artistUserId:string|null; artistName:string; artistUsername:string; artistBio:string; avatarUrl:string|null; coverUrl?:string|null; posts:Post[]; currentUserId:string|null; isOwnerArtist:boolean; followerCount:number; followingCount:number; postCount:number; initiallyFollowing:boolean; highlights:Highlight[]; onEditProfile?:()=>void };
 
-export default function ArtistSocialProfile({artistId,artistUserId,artistName,artistUsername,artistBio,avatarUrl,posts:initialPosts,currentUserId,isOwnerArtist,followerCount:initialFollowers,followingCount,postCount:initialPostCount,initiallyFollowing,highlights:initialHighlights,onEditProfile}:Props) {
+export default function ArtistSocialProfile({artistId,artistUserId,artistName,artistUsername,artistBio,avatarUrl,coverUrl,posts:initialPosts,currentUserId,isOwnerArtist,followerCount:initialFollowers,followingCount,postCount:initialPostCount,initiallyFollowing,highlights:initialHighlights,onEditProfile}:Props) {
   const db=useMemo(()=>createClient(),[]);
   const [posts,setPosts]=useState(initialPosts);
   const [highlights,setHighlights]=useState(initialHighlights);
