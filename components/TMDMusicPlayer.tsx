@@ -116,6 +116,39 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     };
   }, [next]);
 
+  useEffect(() => {
+    if (!track || typeof navigator === "undefined" || !("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+    const session = navigator.mediaSession;
+    session.metadata = new MediaMetadata({
+      title: track.title,
+      artist: track.artist,
+      album: "TMD Music",
+      artwork: track.artworkUrl ? [{ src: track.artworkUrl, sizes: "512x512", type: "image/jpeg" }] : [],
+    });
+    session.playbackState = playing ? "playing" : "paused";
+    session.setActionHandler("play", () => toggle());
+    session.setActionHandler("pause", () => toggle());
+    session.setActionHandler("previoustrack", () => previous());
+    session.setActionHandler("nexttrack", () => next());
+    session.setActionHandler("seekto", details => {
+      if (typeof details.seekTime === "number") seek(details.seekTime);
+    });
+    return () => {
+      session.setActionHandler("play", null);
+      session.setActionHandler("pause", null);
+      session.setActionHandler("previoustrack", null);
+      session.setActionHandler("nexttrack", null);
+      session.setActionHandler("seekto", null);
+    };
+  }, [track, playing, toggle, previous, next, seek]);
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator) || !duration || !Number.isFinite(duration)) return;
+    try {
+      navigator.mediaSession.setPositionState({ duration, playbackRate: 1, position: Math.min(currentTime, duration) });
+    } catch { /* Position state is optional across browsers. */ }
+  }, [currentTime, duration]);
+
   const value = useMemo(() => ({ track, queue, playing, currentTime, duration, playTrack, toggle, next, previous, seek }), [track, queue, playing, currentTime, duration, playTrack, toggle, next, previous, seek]);
 
   return (
