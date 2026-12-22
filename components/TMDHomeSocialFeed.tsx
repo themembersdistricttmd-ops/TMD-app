@@ -25,6 +25,13 @@ export default function TMDHomeSocialFeed() {
   const [publishing,setPublishing] = useState(false);
   const [loading,setLoading] = useState(true);
   const [notice,setNotice] = useState("");
+  const [openPostMenu,setOpenPostMenu] = useState<string|null>(null);
+  const [editingPost,setEditingPost] = useState<string|null>(null);
+  const [editBody,setEditBody] = useState("");
+  const [destination,setDestination] = useState<"feed"|"story">("feed");
+  const [locationLabel,setLocationLabel] = useState("");
+  const [locationOptions,setLocationOptions] = useState<Array<{name:string;lat:number;lon:number}>>([]);
+  const [locationLoading,setLocationLoading] = useState(false);
 
   const loadFeed = useCallback(async () => {
     if (!db) { setLoading(false); return; }
@@ -47,7 +54,7 @@ export default function TMDHomeSocialFeed() {
       } else {
         setMyName("District Member");setMyAvatar(null);setArtistId(null);setCanPublish(false);setStoryItems([]);
       }
-      const {data:rows,error} = await db.from("posts").select("id,author_id,body,media_url,media_type,created_at").eq("status","published").order("created_at",{ascending:false}).limit(30);
+      const {data:rows,error} = await db.from("posts").select("id,author_id,body,media_url,media_type,created_at").in("status",user?.id?["published","hidden"]:["published"]).order("created_at",{ascending:false}).limit(60);
       if (error) throw error;
       const ids=[...new Set((rows||[]).map(row=>row.author_id))];
       const [{data:profiles},{data:artists}] = await Promise.all([
@@ -58,7 +65,7 @@ export default function TMDHomeSocialFeed() {
       const storyAuthors=new Set((activeStoryRows||[]).map((story:any)=>story.user_id));
       const profileMap=new Map((profiles||[]).map((p:any)=>[p.user_id,p]));
       const artistMap=new Map((artists||[]).map((a:any)=>[a.user_id,a]));
-      setPosts((rows||[]).map((row:any)=>{
+      setPosts((rows||[]).filter((row:any)=>row.status==="published"||row.author_id===user?.id).map((row:any)=>{
         const profile=profileMap.get(row.author_id);
         const artist=artistMap.get(row.author_id);
         return {...row,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),has_story:storyAuthors.has(row.author_id)};
@@ -106,8 +113,8 @@ export default function TMDHomeSocialFeed() {
 
   return <>
     <div className="mb-5 flex items-center justify-between gap-3">
-      <button type="button" onClick={()=>{if(!userId){window.location.href="/join?mode=login&next=/";return;}if(!canPublish){setNotice("Posting is available to approved TMD artists.");return;}setFile(null);setCaption("");setComposerOpen(true);}} aria-label="Create a post" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/[.10] px-4 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.22),0_8px_28px_rgba(0,0,0,.25)] backdrop-blur-2xl backdrop-saturate-150 transition hover:bg-white/[.17]">
-        <span className="text-2xl font-light leading-none text-red-400">＋</span><span className="text-xs">Create</span>
+      <button type="button" onClick={()=>{if(!userId){window.location.href="/join?mode=login&next=/";return;}if(!canPublish){setNotice("Posting is available to approved TMD artists.");return;}setFile(null);setCaption("");setDestination("feed");setLocationLabel("");setComposerOpen(true);}} aria-label="Create a post" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/[.10] px-4 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.22),0_8px_28px_rgba(0,0,0,.25)] backdrop-blur-2xl backdrop-saturate-150 transition hover:bg-white/[.17]">
+        <span className="text-2xl font-light leading-none text-red-400">＋</span>
       </button>
       <div className="flex items-center gap-3"><span className="text-[10px] font-black tracking-[.24em] text-zinc-500">THE DISTRICT FEED</span><NotificationSignal /></div>
     </div>
@@ -128,21 +135,29 @@ export default function TMDHomeSocialFeed() {
           <span className={"h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 "+(post.has_story?"ring-2 ring-red-500 ring-offset-2 ring-offset-[#0b0b0b]":"")}>{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{post.display_name.slice(0,1)}</span>}</span>
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-black">{post.display_name}</p><p className="truncate text-[10px] text-zinc-500">@{post.username} · {new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</p></div>
           {post.verified&&<span className="text-[10px] font-black text-red-300">✓</span>}
+          {post.author_id===userId&&<div className="relative"><button type="button" aria-label="Post options" onClick={()=>setOpenPostMenu(openPostMenu===post.id?null:post.id)} className="grid h-9 w-9 place-items-center rounded-full text-xl text-zinc-300 hover:bg-white/10">•••</button>
+            {openPostMenu===post.id&&<div className="absolute right-0 top-10 z-30 min-w-40 overflow-hidden rounded-xl border border-white/15 bg-[#171717] py-1 shadow-2xl">
+              <button type="button" onClick={()=>{setEditingPost(post.id);setEditBody(post.body||"");setOpenPostMenu(null);}} className="block w-full px-4 py-3 text-left text-xs text-white hover:bg-white/10">Edit post</button>
+              <button type="button" onClick={async()=>{const {error}=await db.from("posts").update({status:"hidden"}).eq("id",post.id).eq("author_id",userId);if(error)setNotice(error.message);else{setOpenPostMenu(null);setNotice("Post archived.");await loadFeed();}}} className="block w-full px-4 py-3 text-left text-xs text-white hover:bg-white/10">Archive</button>
+              <button type="button" onClick={async()=>{if(!window.confirm("Delete this post permanently?"))return;const {error}=await db.from("posts").delete().eq("id",post.id).eq("author_id",userId);if(error)setNotice(error.message);else{setPosts(items=>items.filter(item=>item.id!==post.id));setOpenPostMenu(null);setNotice("Post deleted.");}}} className="block w-full px-4 py-3 text-left text-xs text-red-300 hover:bg-white/10">Delete</button>
+            </div>}
+          </div>}
         </div>
         {post.media_url && (post.media_type==="video" ? <video src={post.media_url} controls playsInline preload="metadata" className="max-h-[70vh] w-full bg-black object-contain"/> : <img src={post.media_url} alt="District post" className="max-h-[70vh] w-full bg-black object-contain"/>)}
-        {post.body&&<p className="whitespace-pre-wrap px-4 py-3 text-sm leading-6 text-zinc-200">{post.body}</p>}
+        {editingPost===post.id?<div className="p-4"><textarea value={editBody} onChange={event=>setEditBody(event.target.value)} maxLength={2000} className="min-h-24 w-full rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none"/><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={()=>setEditingPost(null)} className="rounded-lg px-3 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={async()=>{const {error}=await db.from("posts").update({body:editBody.trim()||null}).eq("id",post.id).eq("author_id",userId);if(error)setNotice(error.message);else{setEditingPost(null);setNotice("Changes saved.");await loadFeed();}}} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-black">Save changes</button></div></div>:post.body&&<p className="whitespace-pre-wrap px-4 py-3 text-sm leading-6 text-zinc-200">{post.body}</p>}
        </article>)}</div> : <div className="px-5 py-8 text-center"><p className="text-sm font-bold">The feed is ready.</p><p className="mt-1 text-xs text-zinc-500">The first District posts will show up here.</p></div>}
     </section>
 
     {composerOpen && <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black px-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <section role="dialog" aria-modal="true" aria-label="Create a District post" className="flex h-full max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-[#080808]">
-        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4"><button type="button" onClick={()=>{setComposerOpen(false);setFile(null);}} className="text-sm text-zinc-300">Cancel</button><h2 className="text-sm font-bold tracking-wide">NEW POST</h2><button type="button" onClick={publish} disabled={publishing||(!caption.trim()&&!file)} className="rounded-full border border-white/25 bg-white/[.10] px-4 py-2 text-xs font-black text-white disabled:opacity-40">{publishing?"Posting…":"Share"}</button></div>
+        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4"><button type="button" onClick={()=>{setComposerOpen(false);setFile(null);}} className="text-sm text-zinc-300">Cancel</button><h2 className="text-sm font-bold tracking-wide">{destination==="story"?"YOUR STORY":"NEW POST"}</h2><button type="button" onClick={publish} disabled={publishing||(!caption.trim()&&!file)} className="rounded-full border border-white/25 bg-white/[.10] px-4 py-2 text-xs font-black text-white disabled:opacity-40">{publishing?"Posting…":destination==="story"?"Share story":"Share"}</button></div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {!file && <TMDInstagramCamera file={file} onFileChange={setFile} disabled={publishing}/>}
           {file && <div className="relative flex max-h-[55vh] min-h-[300px] flex-col items-stretch justify-center overflow-hidden bg-black">{file.type.startsWith("video/")?<video src={filePreview||""} controls playsInline className="max-h-[55vh] w-full object-contain"/>:<img src={filePreview||""} alt="Selected post" className="max-h-[55vh] w-full object-contain"/>}<TMDInstagramCamera file={file} onFileChange={setFile} disabled={publishing}/></div>}
+          <div className="px-4 pt-4"><div className="mb-3 grid grid-cols-2 gap-2"><button type="button" onClick={()=>setDestination("story")} className={"rounded-xl border px-3 py-3 text-xs font-bold "+(destination==="story"?"border-red-400 bg-red-500/15 text-white":"border-white/10 bg-white/[.04] text-zinc-400")}>Your Story</button><button type="button" onClick={()=>setDestination("feed")} className={"rounded-xl border px-3 py-3 text-xs font-bold "+(destination==="feed"?"border-red-400 bg-red-500/15 text-white":"border-white/10 bg-white/[.04] text-zinc-400")}>Feed Post</button></div></div>
           <div className="p-4"><div className="mb-3 flex items-center gap-3"><span className={"h-10 w-10 overflow-hidden rounded-full bg-zinc-800 "+(ownStoryLive?"ring-2 ring-red-500 ring-offset-2 ring-offset-black":"")}>{myAvatar?<img src={myAvatar} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center font-black">{myName.slice(0,1)}</span>}</span><div><p className="text-sm font-bold">{myName}</p><p className="text-[11px] text-zinc-500">Sharing with The Members District</p></div></div><textarea value={caption} onChange={event=>setCaption(event.target.value)} maxLength={2000} placeholder="Write a caption…" className="min-h-24 w-full resize-y rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-red-300/50"/></div>
         </div>
-        <div className="shrink-0 border-t border-white/10 bg-[#080808] p-4"><button type="button" onClick={publish} disabled={publishing||(!caption.trim()&&!file)} className="min-h-12 w-full rounded-xl border border-white/25 bg-white/[.10] px-5 py-3 text-sm font-black text-white disabled:opacity-40">{publishing?"Publishing…":"Share post"}</button></div>
+        <div className="shrink-0 border-t border-white/10 bg-[#080808] p-4"><button type="button" onClick={publish} disabled={publishing||(!caption.trim()&&!file)} className="min-h-12 w-full rounded-xl border border-white/25 bg-white/[.10] px-5 py-3 text-sm font-black text-white disabled:opacity-40">{publishing?"Publishing…":destination==="story"?"Share story":"Share post"}</button></div>
       </section>
     </div>}
 
