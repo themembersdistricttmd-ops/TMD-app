@@ -94,6 +94,22 @@ create policy "DM participants read messages" on public.tmd_dm_messages
     exists (select 1 from public.tmd_dm_conversations c
       where c.id = conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
   );
+create or replace function public.tmd_dm_pair_is_blocked(p_other_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1 from public.tmd_dm_blocks b
+    where (b.blocker_id = auth.uid() and b.blocked_id = p_other_user)
+       or (b.blocker_id = p_other_user and b.blocked_id = auth.uid())
+  );
+$function$;
+revoke all on function public.tmd_dm_pair_is_blocked(uuid) from public;
+grant execute on function public.tmd_dm_pair_is_blocked(uuid) to authenticated;
+
 drop policy if exists "Accepted DM members send messages" on public.tmd_dm_messages;
 create policy "Accepted DM members send messages" on public.tmd_dm_messages
   for insert to authenticated with check (
@@ -108,11 +124,7 @@ create policy "Accepted DM members send messages" on public.tmd_dm_messages
         and (other.accepted_at is not null or not exists (
           select 1 from public.tmd_dm_messages prior where prior.conversation_id = c.id
         ))
-        and not exists (
-          select 1 from public.tmd_dm_blocks b
-          where (b.blocker_id = other.user_id and b.blocked_id = (select auth.uid()))
-             or (b.blocker_id = (select auth.uid()) and b.blocked_id = other.user_id)
-        )
+        and not public.tmd_dm_pair_is_blocked(other.user_id)
     )
   );
 
