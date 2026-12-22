@@ -22,7 +22,6 @@ export default function MusicCatalog({ tracks }: { tracks: CatalogTrack[] }) {
   const [artistFilter, setArtistFilter] = useState("all");
   const [showSearch, setShowSearch] = useState(false);
 
-  const queue = useMemo(() => tracks.map(({ id, title, artist, src, artworkUrl }) => ({ id, title, artist, src, artworkUrl })), [tracks]);
   const artists = useMemo<ArtistGroup[]>(() => {
     const grouped = new Map<string, ArtistGroup>();
     tracks.forEach(track => {
