@@ -187,7 +187,7 @@ export default function TMDHomeSocialFeed() {
     <section className="mb-9 overflow-hidden rounded-[24px] border border-white/10 bg-[#0b0b0b]">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><h2 className="text-sm font-black">Latest posts</h2><button type="button" onClick={()=>{setLoading(true);void loadFeed();}} className="text-[10px] font-bold text-zinc-400">Refresh</button></div>
       {loading ? <div className="space-y-3 p-4"><div className="h-10 animate-pulse rounded-xl bg-white/[.05]"/><div className="aspect-square animate-pulse rounded-xl bg-white/[.05]"/></div> :
-       posts.length ? <div className="divide-y divide-white/10">{posts.map(post=><article key={post.id} className="min-w-0">
+       posts.length ? <div className="divide-y divide-white/10">{posts.map(post=><article key={post.id} id={"post-"+post.id} className="min-w-0 scroll-mt-24">
         <div className="flex items-center gap-3 px-4 py-3">
           <span className={"h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 "+(post.has_story?"ring-2 ring-red-500 ring-offset-2 ring-offset-[#0b0b0b]":"")}>{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{post.display_name.slice(0,1)}</span>}</span>
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-black">{post.display_name}</p><p className="truncate text-[10px] text-zinc-500">@{post.username} · {new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}{post.location_name?" · "+post.location_name:""}</p></div>

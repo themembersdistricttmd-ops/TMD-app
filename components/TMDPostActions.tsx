@@ -100,7 +100,7 @@ export default function TMDPostActions({ postId, initialLikeCount, initiallyLike
   }
 
   async function sharePost() {
-    const url = window.location.origin + "/?post=" + encodeURIComponent(postId);
+    const url = window.location.origin + "/#post-" + encodeURIComponent(postId);
     const shareData = { title: post.display_name + " on The Members District", text: post.body || "Check out this post on TMD.", url };
     try {
       if (navigator.share) await navigator.share(shareData);
