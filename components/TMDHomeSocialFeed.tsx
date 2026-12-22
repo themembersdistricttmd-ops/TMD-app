@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
 
-type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean };
+type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean };
 type StoryItem = { id:string; media_url:string; media_type:"image"|"video" };
 
 export default function TMDHomeSocialFeed() {
@@ -25,6 +25,7 @@ export default function TMDHomeSocialFeed() {
   const [publishing,setPublishing] = useState(false);
   const [loading,setLoading] = useState(true);
   const [notice,setNotice] = useState("");
+  const [likeBusy,setLikeBusy] = useState<Record<string,boolean>>({});
   const [openPostMenu,setOpenPostMenu] = useState<string|null>(null);
   const [editingPost,setEditingPost] = useState<string|null>(null);
   const [editBody,setEditBody] = useState("");
@@ -62,14 +63,21 @@ export default function TMDHomeSocialFeed() {
         ids.length ? db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id",ids) : Promise.resolve({data:[] as any[]}),
         ids.length ? db.from("artist_profiles").select("user_id,stage_name,status").in("user_id",ids).eq("status","active") : Promise.resolve({data:[] as any[]}),
       ]);
-      const {data:activeStoryRows}=ids.length?await db.from("artist_stories").select("user_id").in("user_id",ids).gt("expires_at",new Date().toISOString()):{data:[] as any[]};
+      const [{data:activeStoryRows},{data:likeRows,error:likesError}]=await Promise.all([
+        ids.length?db.from("artist_stories").select("user_id").in("user_id",ids).gt("expires_at",new Date().toISOString()):Promise.resolve({data:[] as any[]}),
+        (rows||[]).length?db.from("post_likes").select("post_id,user_id").in("post_id",(rows||[]).map((row:any)=>row.id)):Promise.resolve({data:[] as any[],error:null}),
+      ]);
+      if(likesError)throw likesError;
       const storyAuthors=new Set((activeStoryRows||[]).map((story:any)=>story.user_id));
+      const likeCounts=new Map<string,number>();
+      const likedPostIds=new Set<string>();
+      (likeRows||[]).forEach((like:any)=>{likeCounts.set(like.post_id,(likeCounts.get(like.post_id)||0)+1);if(like.user_id===user?.id)likedPostIds.add(like.post_id);});
       const profileMap=new Map((profiles||[]).map((p:any)=>[p.user_id,p]));
       const artistMap=new Map((artists||[]).map((a:any)=>[a.user_id,a]));
       setPosts((rows||[]).filter((row:any)=>row.status==="published"||row.author_id===user?.id).map((row:any)=>{
         const profile=profileMap.get(row.author_id);
         const artist=artistMap.get(row.author_id);
-        return {...row,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),has_story:storyAuthors.has(row.author_id)};
+        return {...row,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),has_story:storyAuthors.has(row.author_id),like_count:likeCounts.get(row.id)||0,liked:likedPostIds.has(row.id)};
       }));
     } catch {
       setNotice("The District feed couldn't load right now. Pull to refresh or try again.");
@@ -118,6 +126,23 @@ export default function TMDHomeSocialFeed() {
       if(path) await db.storage.from("tmd-artist-posts").remove([path]);
       setNotice(error instanceof Error?error.message:"Your post couldn't be published. Try again.");
     } finally { setPublishing(false); }
+  }
+
+  async function toggleLike(post:FeedPost) {
+    if(!db||likeBusy[post.id])return;
+    if(!userId){window.location.href="/join?mode=login&next="+encodeURIComponent("/");return;}
+    const next=!post.liked;
+    setLikeBusy(current=>({...current,[post.id]:true}));
+    setPosts(current=>current.map(item=>item.id===post.id?{...item,liked:next,like_count:Math.max(0,item.like_count+(next?1:-1))}:item));
+    try {
+      const result=next
+        ? await db.from("post_likes").insert({post_id:post.id,user_id:userId})
+        : await db.from("post_likes").delete().eq("post_id",post.id).eq("user_id",userId);
+      if(result.error && !(next&&result.error.code==="23505"))throw result.error;
+    } catch(error) {
+      setPosts(current=>current.map(item=>item.id===post.id?{...item,liked:!next,like_count:Math.max(0,item.like_count+(next?-1:1))}:item));
+      setNotice(error instanceof Error?error.message:"Couldn't update that like. Please try again.");
+    } finally {setLikeBusy(current=>({...current,[post.id]:false}));}
   }
 
   async function locateMe() {
@@ -176,6 +201,7 @@ export default function TMDHomeSocialFeed() {
         </div>
         {post.status==="hidden"&&<p className="mx-4 mt-2 text-[10px] font-bold text-amber-300">ARCHIVED · ONLY YOU CAN SEE THIS</p>}{post.media_url && (post.media_type==="video" ? <video src={post.media_url} controls playsInline preload="metadata" className="max-h-[70vh] w-full bg-black object-contain"/> : <img src={post.media_url} alt="District post" className="max-h-[70vh] w-full bg-black object-contain"/>)}
         {editingPost===post.id?<div className="p-4"><textarea value={editBody} onChange={event=>setEditBody(event.target.value)} maxLength={2000} className="min-h-24 w-full rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none"/><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={()=>setEditingPost(null)} className="rounded-lg px-3 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={async()=>{const {error}=await db.from("posts").update({body:editBody.trim()||null}).eq("id",post.id).eq("author_id",userId);if(error)setNotice(error.message);else{setEditingPost(null);setNotice("Changes saved.");await loadFeed();}}} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-black">Save changes</button></div></div>:post.body&&<p className="whitespace-pre-wrap px-4 py-3 text-sm leading-6 text-zinc-200">{post.body}</p>}
+        <div className="flex items-center gap-4 border-t border-white/10 px-4 py-3"><button type="button" onClick={()=>void toggleLike(post)} disabled={Boolean(likeBusy[post.id])} aria-label={post.liked?"Unlike post":"Like post"} aria-pressed={post.liked} className={"inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-sm font-bold transition disabled:opacity-60 "+(post.liked?"text-red-300":"text-zinc-300 hover:text-white")}><span className="text-xl leading-none">{post.liked?"♥":"♡"}</span><span>{post.like_count.toLocaleString()} {post.like_count===1?"like":"likes"}</span></button></div>
        </article>)}</div> : <div className="px-5 py-8 text-center"><p className="text-sm font-bold">The feed is ready.</p><p className="mt-1 text-xs text-zinc-500">The first District posts will show up here.</p></div>}
     </section>
 
