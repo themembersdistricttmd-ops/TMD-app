@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type HighlightItem = { id:string; media_url:string; media_type:"image"|"video"; sort_order:number };
@@ -15,6 +15,13 @@ export default function ArtistStoryHighlights({artistId,currentUserId,isOwnerArt
   const [file,setFile]=useState<File|null>(null);
   const [busy,setBusy]=useState(false);
   const [active,setActive]=useState<{highlight:number;item:number}|null>(null);
+  const [storyMuted,setStoryMuted]=useState(true);
+  const [storyPaused,setStoryPaused]=useState(false);
+  const [storyProgress,setStoryProgress]=useState(0);
+  const videoRef=useRef<HTMLVideoElement|null>(null);
+  const touchStart=useRef<{x:number;y:number}|null>(null);
+  const holdTimer=useRef<number|null>(null);
+  const longPress=useRef(false);
   const [addingTo,setAddingTo]=useState<string|null>(null);
 
   async function load(){
@@ -119,9 +126,18 @@ export default function ArtistStoryHighlights({artistId,currentUserId,isOwnerArt
   function move(delta:number){
     if(!active||!selected)return;
     const next=active.item+delta;
-    if(next<0||next>=selected.items.length)return;
+    if(next<0)return;
+    if(next>=selected.items.length){setActive(null);return;}
     setActive({...active,item:next});
   }
+
+  useEffect(()=>{setStoryProgress(0);setStoryPaused(false);setStoryMuted(true);},[active?.highlight,active?.item]);
+  useEffect(()=>{
+    if(!active||!selectedItem||selectedItem.media_type==="video"||storyPaused)return;
+    const timer=window.setTimeout(()=>move(1),5000);
+    return()=>window.clearTimeout(timer);
+  },[active,selectedItem?.id,storyPaused]);
+  useEffect(()=>{const video=videoRef.current;if(!video)return;if(storyPaused)video.pause();else void video.play().catch(()=>{});},[storyPaused,active]);
 
   return <section className="mb-8 rounded-2xl border border-white/10 bg-[#0d0d0d] p-4 sm:p-5">
     <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-black tracking-[.28em] text-red-300">THE ARTIST'S DISTRICT</p><h2 className="mt-1 text-lg font-black">Story Highlights</h2></div>{isOwnerArtist&&<span className="rounded-full border border-red-300/25 px-3 py-1 text-[9px] font-bold tracking-wider text-red-200">ARTIST PERK</span>}</div>
@@ -130,6 +146,28 @@ export default function ArtistStoryHighlights({artistId,currentUserId,isOwnerArt
     {!highlights.length&&!isOwnerArtist&&<p className="py-4 text-xs text-zinc-500">This artist hasn't added highlights yet.</p>}</div>}
     {isOwnerArtist&&addingTo&&<div className="mt-4 rounded-xl border border-red-300/20 bg-black p-4"><p className="text-sm font-bold">{addingTo==="new"?"Create a highlight":"Add to highlight"}</p>{addingTo==="new"&&<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={32} placeholder="Highlight title (e.g. Studio, Shows)" className="mt-3 w-full rounded-lg border border-white/10 bg-[#111] px-3 py-2.5 text-sm outline-none focus:border-red-300/50"/>}<label className="mt-3 block cursor-pointer rounded-lg border border-dashed border-white/20 px-3 py-4 text-center text-xs text-zinc-300">{file?file.name:"Choose photo or video"}<input type="file" accept="image/*,video/*" className="hidden" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><div className="mt-3 flex justify-end gap-3"><button onClick={()=>setAddingTo(null)} className="text-xs text-zinc-400">Cancel</button><button disabled={!file||busy} onClick={()=>saveHighlight(addingTo==="new"?undefined:addingTo)} className="rounded-full bg-red-300 px-4 py-2 text-xs font-black text-black disabled:opacity-40">{busy?"Saving…":"Save highlight"}</button></div></div>}
     {notice&&<p className="mt-3 text-xs text-zinc-400" role="status">{notice}</p>}
-    {active&&selected&&selectedItem&&<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4" role="dialog" aria-modal="true" aria-label={selected.title}><div className="relative flex h-[min(82vh,760px)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#101010]"><div className="flex items-center gap-2 p-3"><div className="flex flex-1 gap-1">{selected.items.map((it,i)=><span key={it.id} className="h-1 flex-1 rounded-full bg-white/20"><span className={"block h-full rounded-full "+(i===active.item?"bg-red-300":"bg-white/40")}/></span>)}</div><button onClick={()=>setActive(null)} className="ml-2 text-xl text-white" aria-label="Close highlights">×</button></div><div className="flex flex-1 items-center justify-center overflow-hidden bg-black">{selectedItem.media_type==="video"?<video key={selectedItem.id} src={selectedItem.media_url} controls autoPlay playsInline className="max-h-full max-w-full"/>:<img src={selectedItem.media_url} alt={selected.title} className="max-h-full max-w-full object-contain"/>}</div><div className="flex items-center justify-between p-4"><button onClick={()=>move(-1)} disabled={active.item===0} className="text-sm text-zinc-300 disabled:opacity-25">← Previous</button><span className="text-sm font-bold">{selected.title}</span><button onClick={()=>move(1)} disabled={active.item===selected.items.length-1} className="text-sm text-zinc-300 disabled:opacity-25">Next →</button></div></div></div>}
+    {active&&selected&&selectedItem&&<div className="fixed inset-0 z-[100000] bg-black text-white" role="dialog" aria-modal="true" aria-label={selected.title}
+      onTouchStart={event=>{touchStart.current={x:event.touches[0].clientX,y:event.touches[0].clientY};}}
+      onTouchEnd={event=>{const start=touchStart.current;if(!start)return;const dx=event.changedTouches[0].clientX-start.x,dy=event.changedTouches[0].clientY-start.y;touchStart.current=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1);else if(dy>85)setActive(null);}}
+      onPointerDown={()=>{longPress.current=false;if(holdTimer.current!==null)window.clearTimeout(holdTimer.current);holdTimer.current=window.setTimeout(()=>{longPress.current=true;setStoryPaused(true);},220);}}
+      onPointerUp={()=>{if(holdTimer.current!==null)window.clearTimeout(holdTimer.current);holdTimer.current=null;if(longPress.current)setStoryPaused(false);}}
+      onPointerCancel={()=>{if(holdTimer.current!==null)window.clearTimeout(holdTimer.current);holdTimer.current=null;setStoryPaused(false);}}>
+      <div className="absolute inset-0 flex items-center justify-center bg-black">
+        {selectedItem.media_type==="video"
+          ? <video key={selectedItem.id} ref={videoRef} src={selectedItem.media_url} autoPlay playsInline muted={storyMuted} controls={false} onTimeUpdate={event=>{const v=event.currentTarget;setStoryProgress(v.duration?v.currentTime/v.duration*100:0);}} onEnded={()=>move(1)} className="h-full w-full object-contain"/>
+          : <img key={selectedItem.id} src={selectedItem.media_url} alt={selected.title} className="h-full w-full object-contain"/>}
+      </div>
+      <style>{`@keyframes tmdHighlightProgress{from{width:0%}to{width:100%}}`}</style>
+      <div className="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/75 to-transparent px-3 pb-8 pt-[max(env(safe-area-inset-top),14px)]">
+        <div className="mb-3 flex gap-1">{selected.items.map((item,index)=><span key={item.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"><span className="block h-full rounded-full bg-white" style={{width:index<active.item?"100%":index===active.item?(selectedItem.media_type==="video"?storyProgress+"%":"0%"):"0%",animation:index===active.item&&selectedItem.media_type==="image"?"tmdHighlightProgress 5s linear forwards":undefined,animationPlayState:storyPaused?"paused":"running",transition:selectedItem.media_type==="video"?"width 100ms linear":undefined}}/></span>)}</div>
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{selected.title}</p><p className="text-[10px] text-white/65">The Members District · {active.item+1} of {selected.items.length}</p></div>
+          {selectedItem.media_type==="video"&&<button type="button" onClick={()=>setStoryMuted(value=>!value)} aria-label={storyMuted?"Unmute highlight":"Mute highlight"} className="grid h-9 w-9 place-items-center rounded-full bg-black/25 text-lg">{storyMuted?"◖":"◗"}</button>}
+          <button type="button" onClick={()=>setActive(null)} aria-label="Close highlights" className="grid h-9 w-9 place-items-center rounded-full bg-black/25 text-3xl font-light">×</button>
+        </div>
+      </div>
+      <button type="button" aria-label="Previous story" onClick={()=>{if(longPress.current){longPress.current=false;return;}move(-1);}} className="absolute inset-y-20 left-0 z-10 w-[35%] bg-transparent"/>
+      <button type="button" aria-label="Next story" onClick={()=>{if(longPress.current){longPress.current=false;return;}move(1);}} className="absolute inset-y-20 right-0 z-10 w-[65%] bg-transparent"/>
+    </div>}
   </section>;
 }
