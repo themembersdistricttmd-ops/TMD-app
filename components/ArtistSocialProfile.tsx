@@ -24,7 +24,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
   const [storyVideoProgress,setStoryVideoProgress]=useState(0);
   const storyVideoRef=useRef<HTMLVideoElement|null>(null);
   const storyTouchStart=useRef<{x:number;y:number}|null>(null);
-  const storyHoldTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const storyHoldTimer=useRef<number|null>(null);
   const storyLongPress=useRef(false);
   const [showHighlightCreator,setShowHighlightCreator]=useState(false);
   const [highlightMode,setHighlightMode]=useState<"highlight"|"story">("highlight");
