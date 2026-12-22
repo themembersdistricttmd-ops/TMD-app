@@ -81,7 +81,7 @@ drop policy if exists "DM participants read member state" on public.tmd_dm_membe
 create policy "DM participants read member state" on public.tmd_dm_members
   for select to authenticated using (
     exists (select 1 from public.tmd_dm_conversations c
-      where c.id = public.tmd_dm_members.conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
+      where c.id = public.tmd_dm_messages.conversation_id and (c.user_one = (select auth.uid()) or c.user_two = (select auth.uid())))
   );
 drop policy if exists "Members update their own DM state" on public.tmd_dm_members;
 create policy "Members update their own DM state" on public.tmd_dm_members
