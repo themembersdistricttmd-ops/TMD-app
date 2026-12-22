@@ -29,15 +29,16 @@ export default async function MusicPage() {
           <Link href="/explore" className="rounded-full border border-white/10 px-4 py-2 text-[10px] font-bold text-zinc-300 transition hover:border-red-300/40 hover:text-white">Explore artists</Link>
         </header>
 
-        <section className="relative mt-6 overflow-hidden rounded-[30px] border border-red-300/20 bg-[radial-gradient(ellipse_at_82%_12%,rgba(220,38,38,.30),transparent_40%),linear-gradient(125deg,#241010,#090909_68%)] px-6 py-8 sm:px-10 sm:py-11">
-          <div className="pointer-events-none absolute -right-14 -top-20 h-72 w-72 rounded-full border border-red-200/10" />
-          <div className="relative max-w-2xl">
-            <p className="text-[9px] font-black tracking-[.34em] text-red-200">THE MEMBERS DISTRICT · STREAMING</p>
-            <h1 className="mt-4 text-5xl font-black leading-[.95] tracking-[-.06em] sm:text-7xl">THE SOUND<br/><span className="text-red-300">LIVES HERE.</span></h1>
-            <p className="mt-4 max-w-lg text-sm leading-6 text-zinc-300">A home for the records, voices and producers shaping the District. Find a release, press play, and let the music run.</p>
-            <div className="mt-6 flex flex-wrap gap-2 text-[9px] font-black tracking-[.16em] text-zinc-300"><span className="rounded-full border border-white/15 bg-black/20 px-3 py-2">FULL-TRACK PLAYBACK</span><span className="rounded-full border border-white/15 bg-black/20 px-3 py-2">ARTIST CATALOG</span><span className="rounded-full border border-white/15 bg-black/20 px-3 py-2">CONTINUOUS QUEUE</span></div>
+        <section className="mt-6 flex flex-col gap-3 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[9px] font-black tracking-[.34em] text-red-300">THE MEMBERS DISTRICT · STREAMING</p>
+            <h1 className="mt-2 text-4xl font-black tracking-[-.05em] sm:text-5xl">TMD <span className="text-red-300">Music.</span></h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-400">The District’s listening room. Discover approved releases, explore artists, and keep the music playing as you move through TMD.</p>
           </div>
-          <div className="pointer-events-none absolute bottom-0 right-8 hidden h-44 w-44 items-center justify-center rounded-full border border-red-200/15 bg-black/20 text-5xl font-black tracking-[-.1em] text-white/10 md:flex">TMD<span className="text-red-500/40">.</span></div>
+          <div className="flex shrink-0 flex-wrap gap-2 text-[9px] font-black tracking-[.14em] text-zinc-400">
+            <span className="rounded-full border border-white/10 bg-white/[.03] px-3 py-2">FULL TRACKS</span>
+            <span className="rounded-full border border-white/10 bg-white/[.03] px-3 py-2">CONTINUOUS PLAY</span>
+          </div>
         </section>
 
         {error ? (
