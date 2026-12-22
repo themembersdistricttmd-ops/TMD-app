@@ -105,7 +105,7 @@ export default function TMDHomeSocialFeed() {
         const {error:storyUploadError}=await db.storage.from("tmd-stories").upload(storyPath,file,{upsert:false,contentType:file.type,cacheControl:"3600"});
         if(storyUploadError) throw storyUploadError;
         const storyUrl=db.storage.from("tmd-stories").getPublicUrl(storyPath).data.publicUrl;
-        const {error:storyError}=await db.from("artist_stories").insert({artist_id:artistId,user_id:userId,media_url:storyUrl,media_type:mediaType,storage_path:storyPath,expires_at:new Date(Date.now()+86400000).toISOString()});
+        const {error:storyError}=await db.from("artist_stories").insert({artist_id:artistId,user_id:userId,media_url:storyUrl,media_type:(file.type.startsWith("video/")?"video":"image"),storage_path:storyPath,expires_at:new Date(Date.now()+86400000).toISOString()});
         if(storyError){await db.storage.from("tmd-stories").remove([storyPath]);throw storyError;}
       } else {
         const {error}=await db.from("posts").insert({author_id:userId,body:text||null,media_url:mediaUrl,media_type:mediaType,status:"published",location_name:locationLabel||null,location_latitude:locationCoords?.lat??null,location_longitude:locationCoords?.lon??null});
