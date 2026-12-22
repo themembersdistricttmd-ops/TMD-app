@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const operations = [
   { eyebrow: "EXECUTIVE OPERATIONS", title: "Command Center", detail: "One live work queue across every TMD division.", href: "/admin/operations", tag: "OPS" },
+  { eyebrow: "BUSINESS OPERATIONS", title: "Revenue & Creator Finance", detail: "Review recorded creator earnings, sponsorships, statements and payouts.", href: "/admin/finance", tag: "FIN" },
   { eyebrow: "MEMBERS", title: "Member Accounts", detail: "Track registrations, membership status and growth.", href: "/admin/members", tag: "00" },
   { eyebrow: "TALENT", title: "Artist Applications", detail: "Review and approve incoming artists.", href: "/admin/applications", tag: "01" },
   { eyebrow: "ROSTER", title: "Artist Roster", detail: "Manage the TMD-approved lineup.", href: "/admin/artists", tag: "02" },
