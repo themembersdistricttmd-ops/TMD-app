@@ -77,6 +77,22 @@ drop policy if exists "DM participants read conversations" on public.tmd_dm_conv
 create policy "DM participants read conversations" on public.tmd_dm_conversations
   for select to authenticated using (user_one = (select auth.uid()) or user_two = (select auth.uid()));
 
+create or replace function public.tmd_dm_pair_is_blocked(p_other_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1 from public.tmd_dm_blocks b
+    where (b.blocker_id = auth.uid() and b.blocked_id = p_other_user)
+       or (b.blocker_id = p_other_user and b.blocked_id = auth.uid())
+  );
+$function$;
+revoke all on function public.tmd_dm_pair_is_blocked(uuid) from public;
+grant execute on function public.tmd_dm_pair_is_blocked(uuid) to authenticated;
+
 create or replace function public.tmd_dm_is_participant(p_conversation_id uuid)
 returns boolean
 language sql
