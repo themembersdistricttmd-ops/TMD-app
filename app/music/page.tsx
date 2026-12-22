@@ -34,7 +34,7 @@ export default async function MusicPage() {
           <div className="relative max-w-2xl">
             <p className="text-[9px] font-black tracking-[.34em] text-red-200">THE MEMBERS DISTRICT · STREAMING</p>
             <h1 className="mt-4 text-5xl font-black leading-[.95] tracking-[-.06em] sm:text-7xl">THE SOUND<br/><span className="text-red-300">LIVES HERE.</span></h1>
-            <p className="mt-4 max-w-lg text-sm leading-6 text-zinc-300">A home for the records, voices and producers shaping the District. Find a release, press play, and let the music run.</p>
+            <p className="mt-4 max-w-lg text-sm leading-6 text-zinc-300">A real listening destination inside The Members District. Discover approved releases, explore the roster, and keep the music playing while you move through the app.</p>
             <div className="mt-6 flex flex-wrap gap-2 text-[9px] font-black tracking-[.16em] text-zinc-300"><span className="rounded-full border border-white/15 bg-black/20 px-3 py-2">FULL-TRACK PLAYBACK</span><span className="rounded-full border border-white/15 bg-black/20 px-3 py-2">ARTIST CATALOG</span><span className="rounded-full border border-white/15 bg-black/20 px-3 py-2">CONTINUOUS QUEUE</span></div>
           </div>
           <div className="pointer-events-none absolute bottom-0 right-8 hidden h-44 w-44 items-center justify-center rounded-full border border-red-200/15 bg-black/20 text-5xl font-black tracking-[-.1em] text-white/10 md:flex">TMD<span className="text-red-500/40">.</span></div>
