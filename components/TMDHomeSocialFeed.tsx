@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
+import TMDPostActions from "@/components/TMDPostActions";
 
 type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean };
 type StoryItem = { id:string; media_url:string; media_type:"image"|"video" };
@@ -201,7 +202,7 @@ export default function TMDHomeSocialFeed() {
         </div>
         {post.status==="hidden"&&<p className="mx-4 mt-2 text-[10px] font-bold text-amber-300">ARCHIVED · ONLY YOU CAN SEE THIS</p>}{post.media_url && (post.media_type==="video" ? <video src={post.media_url} controls playsInline preload="metadata" className="max-h-[70vh] w-full bg-black object-contain"/> : <img src={post.media_url} alt="District post" className="max-h-[70vh] w-full bg-black object-contain"/>)}
         {editingPost===post.id?<div className="p-4"><textarea value={editBody} onChange={event=>setEditBody(event.target.value)} maxLength={2000} className="min-h-24 w-full rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none"/><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={()=>setEditingPost(null)} className="rounded-lg px-3 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={async()=>{const {error}=await db.from("posts").update({body:editBody.trim()||null}).eq("id",post.id).eq("author_id",userId);if(error)setNotice(error.message);else{setEditingPost(null);setNotice("Changes saved.");await loadFeed();}}} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-black">Save changes</button></div></div>:post.body&&<p className="whitespace-pre-wrap px-4 py-3 text-sm leading-6 text-zinc-200">{post.body}</p>}
-        <div className="flex items-center gap-4 border-t border-white/10 px-4 py-3"><button type="button" onClick={()=>void toggleLike(post)} disabled={Boolean(likeBusy[post.id])} aria-label={post.liked?"Unlike post":"Like post"} aria-pressed={post.liked} className={"inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-sm font-bold transition disabled:opacity-60 "+(post.liked?"text-red-300":"text-zinc-300 hover:text-white")}><span className="text-xl leading-none">{post.liked?"♥":"♡"}</span><span>{post.like_count.toLocaleString()} {post.like_count===1?"like":"likes"}</span></button></div>
+        <TMDPostActions postId={post.id} initialLikeCount={post.like_count} initiallyLiked={post.liked} currentUserId={userId} onLike={toggleLike} post={post} />
        </article>)}</div> : <div className="px-5 py-8 text-center"><p className="text-sm font-bold">The feed is ready.</p><p className="mt-1 text-xs text-zinc-500">The first District posts will show up here.</p></div>}
     </section>
 
