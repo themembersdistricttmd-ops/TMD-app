@@ -188,7 +188,7 @@ export default function TMDMessenger({ currentUserId }: { currentUserId: string 
 
   async function react(messageId:string,reaction:string) {
     if(!db||!currentUserId)return;
-    const {error}=await db.from("tmd_dm_reactions").upsert({message_id:messageId,user_id:currentUserId,reaction});
+    const {error}=await db.from("tmd_dm_reactions").insert({message_id:messageId,user_id:currentUserId,reaction});
     if(error)setNotice(error.message);else if(activeId)await loadMessages(activeId);
   }
 

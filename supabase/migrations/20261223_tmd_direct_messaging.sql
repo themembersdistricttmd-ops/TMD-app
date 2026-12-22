@@ -151,6 +151,12 @@ drop policy if exists "Members manage their DM settings" on public.tmd_dm_settin
 create policy "Members manage their DM settings" on public.tmd_dm_settings
   for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
+drop policy if exists "DM participants update conversation activity" on public.tmd_dm_conversations;
+create policy "DM participants update conversation activity" on public.tmd_dm_conversations
+  for update to authenticated using (user_one = (select auth.uid()) or user_two = (select auth.uid()))
+  with check (user_one = (select auth.uid()) or user_two = (select auth.uid()));
+
+grant select, update (last_message_at) on public.tmd_dm_conversations to authenticated;
 grant select on public.tmd_dm_conversations, public.tmd_dm_members, public.tmd_dm_messages, public.tmd_dm_reactions to authenticated;
 grant update (accepted_at, last_read_at, archived_at, muted_until, pinned_at) on public.tmd_dm_members to authenticated;
 grant insert, select, delete on public.tmd_dm_reactions to authenticated;
