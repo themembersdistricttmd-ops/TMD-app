@@ -22,6 +22,7 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
   const [cameraError, setCameraError] = useState("");
   const [recording, setRecording] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
+  const [recentThumb, setRecentThumb] = useState<string|null>(null);
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -159,22 +160,22 @@ export default function TMDInstagramCamera({ file, onFileChange, disabled = fals
           <button type="button" disabled={disabled} onClick={() => onFileChange(null)} className="rounded-full border border-white/20 px-3 py-2 text-[11px] font-semibold text-white">Retake</button>
           <button type="button" disabled={disabled} onClick={() => galleryRef.current?.click()} className="rounded-full border border-white/20 px-3 py-2 text-[11px] font-semibold text-white">Gallery</button>
         </div>
-        <input ref={galleryRef} type="file" accept="image/*,video/*" className="hidden" onChange={(event) => { onFileChange(event.target.files?.[0] || null); event.currentTarget.value = ""; }} />
+        <input ref={galleryRef} type="file" accept="image/*,video/*" className="hidden" onChange={(event) => { const picked=event.target.files?.[0]||null; if(picked){const reader=new FileReader();reader.onload=()=>setRecentThumb(typeof reader.result==="string"?reader.result:null);reader.readAsDataURL(picked);} onFileChange(picked); event.currentTarget.value = ""; }} />
       </div>
     );
   }
 
   return (
-    <div className="relative flex min-h-[340px] flex-col overflow-hidden bg-black">
-      <div className="relative flex min-h-[340px] flex-1 items-center justify-center bg-black">
+    <div className="fixed inset-0 z-[100010] h-[100dvh] w-screen overflow-hidden bg-black">
+      <div className="relative h-full w-full items-center justify-center bg-black">
         <video ref={videoRef} autoPlay muted playsInline className={"absolute inset-0 h-full w-full object-cover " + (facing === "user" ? "scale-x-[-1]" : "")} />
         {!cameraReady && <div className="relative z-10 max-w-xs px-6 text-center"><div className="mx-auto mb-3 h-10 w-10 animate-pulse rounded-full border border-white/20 bg-white/10" /><p className="text-sm font-semibold text-white">{cameraError || "Opening camera…"}</p>{cameraError && <button type="button" onClick={() => fallbackRef.current?.click()} className="mt-4 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white">Open phone camera</button>}</div>}
         <div className="absolute left-4 right-4 top-4 z-20 flex items-center justify-between">
           <span className="rounded-full bg-black/45 px-3 py-1.5 text-[9px] font-black tracking-[.2em] text-white/80 backdrop-blur-xl">TMD CAMERA</span>
           <button type="button" aria-label="Switch camera" onClick={() => setFacing(value => value === "environment" ? "user" : "environment")} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-xl">↻</button>
         </div>
-        <div className="absolute bottom-5 left-0 right-0 z-20 flex items-center justify-center gap-10">
-          <button type="button" aria-label="Open gallery" onClick={() => galleryRef.current?.click()} className="grid h-11 w-11 place-items-center rounded-xl border border-white/25 bg-black/45 text-xl text-white backdrop-blur-xl">▧</button>
+        <div className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] left-0 right-0 z-20 flex items-center justify-center gap-10">
+          <button type="button" aria-label="Open gallery" onClick={() => galleryRef.current?.click()} className="h-12 w-12 overflow-hidden rounded-xl border border-white/30 bg-black/50 text-xl text-white backdrop-blur-xl">{recentThumb?<img src={recentThumb} alt="Most recently selected" className="h-full w-full object-cover"/>:"▧"}</button>
           <button type="button" disabled={!cameraReady || disabled} aria-label="Take photo; hold to record video" onPointerDown={shutterDown} onPointerUp={shutterUp} onPointerCancel={()=>{if(shutterTimerRef.current){clearTimeout(shutterTimerRef.current);shutterTimerRef.current=null;}if(didRecordRef.current)stopRecording();}} onClick={shutterClick} onContextMenu={(event)=>event.preventDefault()} className={"grid h-[76px] w-[76px] place-items-center rounded-full border-[4px] bg-white/10 p-1.5 shadow-[0_0_0_1px_rgba(255,255,255,.25)] " + (recording ? "border-red-500" : "border-white")}>
             <span className={"block h-full w-full rounded-full " + (recording ? "scale-75 rounded-xl bg-red-500" : "bg-white")} />
           </button>
