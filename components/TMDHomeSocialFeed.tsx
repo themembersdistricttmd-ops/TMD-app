@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
 
-type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean };
+type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean };
 type StoryItem = { id:string; media_url:string; media_type:"image"|"video" };
 
 export default function TMDHomeSocialFeed() {
@@ -32,6 +32,7 @@ export default function TMDHomeSocialFeed() {
   const [locationLabel,setLocationLabel] = useState("");
   const [locationOptions,setLocationOptions] = useState<Array<{name:string;lat:number;lon:number}>>([]);
   const [locationLoading,setLocationLoading] = useState(false);
+  const [locationCoords,setLocationCoords] = useState<{lat:number;lon:number}|null>(null);
 
   const loadFeed = useCallback(async () => {
     if (!db) { setLoading(false); return; }
@@ -54,7 +55,7 @@ export default function TMDHomeSocialFeed() {
       } else {
         setMyName("District Member");setMyAvatar(null);setArtistId(null);setCanPublish(false);setStoryItems([]);
       }
-      const {data:rows,error} = await db.from("posts").select("id,author_id,body,media_url,media_type,created_at").in("status",user?.id?["published","hidden"]:["published"]).order("created_at",{ascending:false}).limit(60);
+      const {data:rows,error} = await db.from("posts").select("id,author_id,body,media_url,media_type,location_name,created_at").in("status",user?.id?["published","hidden"]:["published"]).order("created_at",{ascending:false}).limit(60);
       if (error) throw error;
       const ids=[...new Set((rows||[]).map(row=>row.author_id))];
       const [{data:profiles},{data:artists}] = await Promise.all([
