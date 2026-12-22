@@ -1,8 +1,9 @@
 -- TMD post controls and post location metadata.
 alter table public.posts
   add column if not exists location_name text,
-  add column if not exists location_lat double precision,
-  add column if not exists location_lon double precision;
+  add column if not exists location_address text,
+  add column if not exists location_latitude double precision,
+  add column if not exists location_longitude double precision;
 
 -- Owners can read their own archived posts, while everyone else sees published posts only.
 drop policy if exists "Artists view their own archived posts" on public.posts;
