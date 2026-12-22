@@ -24,7 +24,7 @@ async function manageGear(formData: FormData) {
     const price = priceText ? Number(priceText) : null;
     const stock = Number(formData.get("stock_quantity") || 0);
     if (!title || (price !== null && (!Number.isFinite(price) || price < 0)) || !Number.isSafeInteger(stock) || stock < 0) redirect("/admin/gear?error=invalid");
-    const { error } = await db.from("merch_items").insert({
+    const { data: created, error } = await db.from("merch_items").insert({
       title, description: String(formData.get("description") || "").trim(),
       price, image_url: String(formData.get("image_url") || "").trim() || null,
       product_url: String(formData.get("product_url") || "").trim() || null,
@@ -35,8 +35,12 @@ async function manageGear(formData: FormData) {
       color_options: String(formData.get("colors") || "").split(",").map(x => x.trim()).filter(Boolean),
       is_featured: formData.get("is_featured") === "on",
       status: "draft",
-    });
-    if (error) redirect("/admin/gear?error=save");
+    }).select("id").single();
+    if (error || !created) redirect("/admin/gear?error=save");
+    if (stock > 0) {
+      const { error: historyError } = await db.from("merch_inventory_events").insert({ merch_item_id: created.id, change_quantity: stock, reason: "Initial stock intake", changed_by: user.id });
+      if (historyError) redirect("/admin/gear?error=inventory");
+    }
   } else if (action === "update") {
     const id = String(formData.get("id") || "");
     const status = String(formData.get("status") || "");
