@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const items = [
   { label: "Home", href: "/", icon: "home" },
@@ -24,8 +24,27 @@ function NavIcon({ name }: { name: string }) {
 
 export default function TMDNavigation() {
   const pathname = usePathname() || "/";
+  const previousPath = useRef(pathname);
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    const from = previousPath.current;
+    if (pathname === "/admin" && from === "/admin/operations") {
+      const saved = Number(window.sessionStorage.getItem("tmd-admin-dashboard-scroll") || 0);
+      window.scrollTo({ top: saved, left: 0, behavior: "auto" });
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }
+    previousPath.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
+    if (pathname !== "/admin") return;
+    const saveScroll = () => window.sessionStorage.setItem("tmd-admin-dashboard-scroll", String(window.scrollY));
+    saveScroll();
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    return () => {
+      saveScroll();
+      window.removeEventListener("scroll", saveScroll);
+    };
   }, [pathname]);
 
   return (
