@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
 
-type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean };
-type StoryItem = { id:string; media_url:string; media_type:"image"|"video" };
+type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean; comment_count:number };
+type StoryItem = { id:string; media_url:string; media_type:"image"|"video"; created_at:string };
+type StoryGroup = { user_id:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; items:StoryItem[] };
+type PostComment = { id:string; author_id:string; body:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean };
 
 export default function TMDHomeSocialFeed() {
   const db = useMemo(() => createClient(), []);
@@ -16,8 +18,18 @@ export default function TMDHomeSocialFeed() {
   const [myName,setMyName] = useState("District Member");
   const [myAvatar,setMyAvatar] = useState<string|null>(null);
   const [posts,setPosts] = useState<FeedPost[]>([]);
-  const [storyItems,setStoryItems] = useState<StoryItem[]>([]);
-  const [activeStory,setActiveStory] = useState<number|null>(null);
+  const [storyGroups,setStoryGroups] = useState<StoryGroup[]>([]);
+  const [activeStory,setActiveStory] = useState<{group:number;item:number}|null>(null);
+  const [storyMuted,setStoryMuted] = useState(true);
+  const [storyVideoProgress,setStoryVideoProgress] = useState(0);
+  const [selectedPostId,setSelectedPostId] = useState<string|null>(null);
+  const [postComments,setPostComments] = useState<PostComment[]>([]);
+  const [commentDraft,setCommentDraft] = useState("");
+  const [commentsLoading,setCommentsLoading] = useState(false);
+  const [commentSending,setCommentSending] = useState(false);
+  const [commentCounts,setCommentCounts] = useState<Record<string,number>>({});
+  const storyVideoRef = useRef<HTMLVideoElement|null>(null);
+  const storyTouchStart = useRef<{x:number;y:number}|null>(null);
   const [composerOpen,setComposerOpen] = useState(false);
   const [file,setFile] = useState<File|null>(null);
   const [filePreview,setFilePreview] = useState<string|null>(null);
@@ -49,12 +61,9 @@ export default function TMDHomeSocialFeed() {
         setMyAvatar(profile?.avatar_url || null);
         setArtistId(artist?.id || null);
         setCanPublish(Boolean(artist));
-        if (artist?.id) {
-          const {data:items} = await db.from("artist_stories").select("id,media_url,media_type").eq("artist_id",artist.id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true});
-          setStoryItems((items||[]) as StoryItem[]);
-        } else setStoryItems([]);
+
       } else {
-        setMyName("District Member");setMyAvatar(null);setArtistId(null);setCanPublish(false);setStoryItems([]);
+        setMyName("District Member");setMyAvatar(null);setArtistId(null);setCanPublish(false);
       }
       const {data:rows,error} = await db.from("posts").select("id,author_id,body,media_url,media_type,location_name,status,created_at").in("status",user?.id?["published","hidden"]:["published"]).order("created_at",{ascending:false}).limit(60);
       if (error) throw error;
@@ -63,21 +72,42 @@ export default function TMDHomeSocialFeed() {
         ids.length ? db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id",ids) : Promise.resolve({data:[] as any[]}),
         ids.length ? db.from("artist_profiles").select("user_id,stage_name,status").in("user_id",ids).eq("status","active") : Promise.resolve({data:[] as any[]}),
       ]);
-      const [{data:activeStoryRows},{data:likeRows,error:likesError}]=await Promise.all([
-        ids.length?db.from("artist_stories").select("user_id").in("user_id",ids).gt("expires_at",new Date().toISOString()):Promise.resolve({data:[] as any[]}),
+      const [{data:storyRows},{data:likeRows,error:likesError},{data:commentRows,error:commentsError}]=await Promise.all([
+        db.from("artist_stories").select("id,user_id,artist_id,media_url,media_type,created_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}),
         (rows||[]).length?db.from("post_likes").select("post_id,user_id").in("post_id",(rows||[]).map((row:any)=>row.id)):Promise.resolve({data:[] as any[],error:null}),
+        (rows||[]).length?db.from("post_comments").select("post_id").in("post_id",(rows||[]).map((row:any)=>row.id)):Promise.resolve({data:[] as any[],error:null}),
       ]);
       if(likesError)throw likesError;
-      const storyAuthors=new Set((activeStoryRows||[]).map((story:any)=>story.user_id));
+      if(commentsError)throw commentsError;
+      const storyUserIds=[...new Set((storyRows||[]).map((story:any)=>story.user_id))];
+      const [{data:storyProfiles},{data:storyArtists}]=await Promise.all([
+        storyUserIds.length?db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id",storyUserIds):Promise.resolve({data:[] as any[]}),
+        storyUserIds.length?db.from("artist_profiles").select("user_id,stage_name,status").in("user_id",storyUserIds).eq("status","active"):Promise.resolve({data:[] as any[]}),
+      ]);
+      const storyProfileMap=new Map((storyProfiles||[]).map((p:any)=>[p.user_id,p]));
+      const storyArtistMap=new Map((storyArtists||[]).map((a:any)=>[a.user_id,a]));
+      const groupedStories=new Map<string,StoryGroup>();
+      (storyRows||[]).forEach((story:any)=>{
+        const profile=storyProfileMap.get(story.user_id);
+        const artist=storyArtistMap.get(story.user_id);
+        if(!groupedStories.has(story.user_id))groupedStories.set(story.user_id,{user_id:story.user_id,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),items:[]});
+        groupedStories.get(story.user_id)!.items.push({id:story.id,media_url:story.media_url,media_type:story.media_type,created_at:story.created_at});
+      });
+      const nextStoryGroups=[...groupedStories.values()].sort((a,b)=>a.user_id===user?.id?-1:b.user_id===user?.id?1:new Date(b.items[b.items.length-1].created_at).getTime()-new Date(a.items[a.items.length-1].created_at).getTime());
+      setStoryGroups(nextStoryGroups);
+      const storyAuthors=new Set(storyUserIds);
       const likeCounts=new Map<string,number>();
       const likedPostIds=new Set<string>();
+      const nextCommentCounts:Record<string,number>={};
       (likeRows||[]).forEach((like:any)=>{likeCounts.set(like.post_id,(likeCounts.get(like.post_id)||0)+1);if(like.user_id===user?.id)likedPostIds.add(like.post_id);});
+      (commentRows||[]).forEach((comment:any)=>{nextCommentCounts[comment.post_id]=(nextCommentCounts[comment.post_id]||0)+1;});
+      setCommentCounts(nextCommentCounts);
       const profileMap=new Map((profiles||[]).map((p:any)=>[p.user_id,p]));
       const artistMap=new Map((artists||[]).map((a:any)=>[a.user_id,a]));
       setPosts((rows||[]).filter((row:any)=>row.status==="published"||row.author_id===user?.id).map((row:any)=>{
         const profile=profileMap.get(row.author_id);
         const artist=artistMap.get(row.author_id);
-        return {...row,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),has_story:storyAuthors.has(row.author_id),like_count:likeCounts.get(row.id)||0,liked:likedPostIds.has(row.id)};
+        return {...row,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),has_story:storyAuthors.has(row.author_id),like_count:likeCounts.get(row.id)||0,liked:likedPostIds.has(row.id),comment_count:nextCommentCounts[row.id]||0};
       }));
     } catch {
       setNotice("The District feed couldn't load right now. Pull to refresh or try again.");
@@ -86,6 +116,8 @@ export default function TMDHomeSocialFeed() {
 
   useEffect(()=>{void loadFeed();},[loadFeed]);
   useEffect(()=>{if(!file){setFilePreview(null);return;}const url=URL.createObjectURL(file);setFilePreview(url);return()=>URL.revokeObjectURL(url);},[file]);
+  useEffect(()=>{setStoryVideoProgress(0);if(!activeStory)return;const group=storyGroups[activeStory.group];const item=group?.items[activeStory.item];if(!item||item.media_type==="video")return;const timer=window.setTimeout(()=>advanceStory(1),5000);return()=>window.clearTimeout(timer);},[activeStory,storyGroups]);
+  useEffect(()=>{if(!activeStory)return;const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setActiveStory(null);if(event.key==="ArrowRight")advanceStory(1);if(event.key==="ArrowLeft")advanceStory(-1);};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey);},[activeStory,storyGroups]);
 
   async function publish() {
     if (!db || !userId || !canPublish || publishing) return;
@@ -145,6 +177,62 @@ export default function TMDHomeSocialFeed() {
     } finally {setLikeBusy(current=>({...current,[post.id]:false}));}
   }
 
+  async function loadPostComments(postId:string) {
+    if(!db)return;
+    setCommentsLoading(true);
+    const {data,error}=await db.from("post_comments").select("id,author_id,body,created_at").eq("post_id",postId).order("created_at",{ascending:true});
+    if(error){setNotice("Comments couldn't load. Please try again.");setCommentsLoading(false);return;}
+    const authorIds=[...new Set((data||[]).map((item:any)=>item.author_id))];
+    const [{data:profiles},{data:artists}]=await Promise.all([
+      authorIds.length?db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id",authorIds):Promise.resolve({data:[] as any[]}),
+      authorIds.length?db.from("artist_profiles").select("user_id,stage_name,status").in("user_id",authorIds).eq("status","active"):Promise.resolve({data:[] as any[]}),
+    ]);
+    const profileMap=new Map((profiles||[]).map((p:any)=>[p.user_id,p]));
+    const artistMap=new Map((artists||[]).map((a:any)=>[a.user_id,a]));
+    const mapped=(data||[]).map((item:any)=>{
+      const profile=profileMap.get(item.author_id),artist=artistMap.get(item.author_id);
+      return {...item,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist)};
+    });
+    setPostComments(mapped);
+    setCommentCounts(current=>({...current,[postId]:mapped.length}));
+    setPosts(current=>current.map(post=>post.id===postId?{...post,comment_count:mapped.length}:post));
+    setCommentsLoading(false);
+  }
+
+  async function openPost(postId:string) {
+    setSelectedPostId(postId);
+    setCommentDraft("");
+    await loadPostComments(postId);
+  }
+
+  async function submitComment() {
+    const body=commentDraft.trim();
+    if(!db||!userId||!selectedPostId||!body||commentSending)return;
+    if(body.length>1000){setNotice("Comments must be 1,000 characters or fewer.");return;}
+    setCommentSending(true);
+    const {error}=await db.from("post_comments").insert({post_id:selectedPostId,author_id:userId,body});
+    if(error){setNotice("Your comment couldn't be posted. Please try again.");setCommentSending(false);return;}
+    setCommentDraft("");
+    await loadPostComments(selectedPostId);
+    setCommentSending(false);
+  }
+
+  function advanceStory(direction:1|-1) {
+    if(!activeStory)return;
+    const group=storyGroups[activeStory.group];
+    if(!group)return;
+    const nextItem=activeStory.item+direction;
+    if(nextItem>=0&&nextItem<group.items.length){setActiveStory({...activeStory,item:nextItem});return;}
+    const nextGroup=activeStory.group+direction;
+    if(nextGroup>=0&&nextGroup<storyGroups.length){
+      const next=storyGroups[nextGroup];
+      setActiveStory({group:nextGroup,item:direction>0?0:next.items.length-1});
+      return;
+    }
+    if(direction>0)setActiveStory(null);
+    else setActiveStory({group:0,item:0});
+  }
+
   async function locateMe() {
     if(!navigator.geolocation){setNotice("Location services are not available in this browser.");return;}
     setLocationLoading(true);
@@ -165,7 +253,11 @@ export default function TMDHomeSocialFeed() {
     },()=>{setLocationLoading(false);setNotice("Enable location access to see nearby places.");},{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
   }
 
-  const ownStoryLive=storyItems.length>0;
+  const ownStoryIndex=storyGroups.findIndex(group=>group.user_id===userId);
+  const ownStoryLive=ownStoryIndex>=0;
+  const selectedPost=posts.find(post=>post.id===selectedPostId)||null;
+  const activeStoryGroup=activeStory?storyGroups[activeStory.group]:null;
+  const activeStoryItem=activeStoryGroup?.items[activeStory?.item||0]||null;
 
   return <>
     <div className="mb-5 flex items-center justify-between gap-3">
@@ -175,11 +267,11 @@ export default function TMDHomeSocialFeed() {
       <div className="flex items-center gap-3"><span className="text-[10px] font-black tracking-[.24em] text-zinc-500">THE DISTRICT FEED</span><NotificationSignal /></div>
     </div>
 
-    {ownStoryLive && <div className="mb-5 flex items-center gap-3">
-      <button type="button" onClick={()=>setActiveStory(0)} aria-label="View your story" className="flex shrink-0 flex-col items-center gap-1.5">
-        <span className="rounded-full bg-gradient-to-tr from-red-500 via-red-400 to-red-700 p-[3px] shadow-[0_0_0_1px_rgba(229,57,69,.22)]"><span className="block h-[62px] w-[62px] overflow-hidden rounded-full border-[3px] border-black bg-zinc-900">{myAvatar?<img src={myAvatar} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center font-black">{myName.slice(0,1)}</span>}</span></span>
-        <span className="text-[10px] text-zinc-300">Your story</span>
-      </button>
+    {storyGroups.length>0 && <div className="mb-5 -mx-1 flex gap-4 overflow-x-auto px-1 pb-2 scrollbar-none">
+      {storyGroups.map((group,index)=><button key={group.user_id} type="button" onClick={()=>{setStoryMuted(true);setActiveStory({group:index,item:0});}} aria-label={"View "+(group.user_id===userId?"your story":group.display_name)} className="flex w-[76px] shrink-0 flex-col items-center gap-1.5">
+        <span className="rounded-full bg-[conic-gradient(from_20deg,#ffb347,#ff3040,#c13584,#833ab4,#ffb347)] p-[3px] shadow-[0_0_0_1px_rgba(229,57,69,.2)]"><span className="block h-[66px] w-[66px] overflow-hidden rounded-full border-[3px] border-[#0b0b0b] bg-zinc-900">{group.avatar_url?<img src={group.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-lg font-black">{group.display_name.slice(0,1)}</span>}</span></span>
+        <span className="max-w-full truncate text-[10px] text-zinc-300">{group.user_id===userId?"Your story":group.display_name}</span>
+      </button>)}
     </div>}
 
     {notice && <p role="status" className="mb-4 rounded-xl border border-white/10 bg-white/[.05] px-4 py-3 text-xs text-zinc-300">{notice}</p>}
@@ -188,7 +280,9 @@ export default function TMDHomeSocialFeed() {
       {loading ? <div className="space-y-3 p-4"><div className="h-10 animate-pulse rounded-xl bg-white/[.05]"/><div className="aspect-square animate-pulse rounded-xl bg-white/[.05]"/></div> :
        posts.length ? <div className="divide-y divide-white/10">{posts.map(post=><article key={post.id} className="min-w-0">
         <div className="flex items-center gap-3 px-4 py-3">
-          <span className={"h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-800 "+(post.has_story?"ring-2 ring-red-500 ring-offset-2 ring-offset-[#0b0b0b]":"")}>{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{post.display_name.slice(0,1)}</span>}</span>
+          <button type="button" disabled={!post.has_story} onClick={()=>{const index=storyGroups.findIndex(group=>group.user_id===post.author_id);if(index>=0){setStoryMuted(true);setActiveStory({group:index,item:0});}}} aria-label={post.has_story?"View "+post.display_name+"'s story":post.display_name} className={"h-10 w-10 shrink-0 rounded-full p-[2px] "+(post.has_story?"bg-[conic-gradient(from_20deg,#ffb347,#ff3040,#c13584,#833ab4,#ffb347)]":"bg-zinc-800")}>
+            <span className="block h-full w-full overflow-hidden rounded-full border-2 border-[#0b0b0b] bg-zinc-900">{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{post.display_name.slice(0,1)}</span>}</span>
+          </button>
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-black">{post.display_name}</p><p className="truncate text-[10px] text-zinc-500">@{post.username} · {new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}{post.location_name?" · "+post.location_name:""}</p></div>
           {post.verified&&<span className="text-[10px] font-black text-red-300">✓</span>}
           {post.author_id===userId&&<div className="relative"><button type="button" aria-label="Post options" onClick={()=>setOpenPostMenu(openPostMenu===post.id?null:post.id)} className="grid h-9 w-9 place-items-center rounded-full text-xl text-zinc-300 hover:bg-white/10">•••</button>
@@ -199,12 +293,33 @@ export default function TMDHomeSocialFeed() {
             </div>}
           </div>}
         </div>
-        {post.status==="hidden"&&<p className="mx-4 mt-2 text-[10px] font-bold text-amber-300">ARCHIVED · ONLY YOU CAN SEE THIS</p>}{post.media_url && (post.media_type==="video" ? <video src={post.media_url} controls playsInline preload="metadata" className="max-h-[70vh] w-full bg-black object-contain"/> : <img src={post.media_url} alt="District post" className="max-h-[70vh] w-full bg-black object-contain"/>)}
-        {editingPost===post.id?<div className="p-4"><textarea value={editBody} onChange={event=>setEditBody(event.target.value)} maxLength={2000} className="min-h-24 w-full rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none"/><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={()=>setEditingPost(null)} className="rounded-lg px-3 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={async()=>{const {error}=await db.from("posts").update({body:editBody.trim()||null}).eq("id",post.id).eq("author_id",userId);if(error)setNotice(error.message);else{setEditingPost(null);setNotice("Changes saved.");await loadFeed();}}} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-black">Save changes</button></div></div>:post.body&&<p className="whitespace-pre-wrap px-4 py-3 text-sm leading-6 text-zinc-200">{post.body}</p>}
-        <div className="flex items-center gap-4 border-t border-white/10 px-4 py-3"><button type="button" onClick={()=>void toggleLike(post)} disabled={Boolean(likeBusy[post.id])} aria-label={post.liked?"Unlike post":"Like post"} aria-pressed={post.liked} className={"inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-sm font-bold transition disabled:opacity-60 "+(post.liked?"text-red-300":"text-zinc-300 hover:text-white")}><span className="text-xl leading-none">{post.liked?"♥":"♡"}</span><span>{post.like_count.toLocaleString()} {post.like_count===1?"like":"likes"}</span></button></div>
+        {post.status==="hidden"&&<p className="mx-4 mt-2 text-[10px] font-bold text-amber-300">ARCHIVED · ONLY YOU CAN SEE THIS</p>}
+        {post.media_url && <button type="button" onClick={()=>void openPost(post.id)} aria-label="Open post" className="block w-full bg-black text-left">{post.media_type==="video" ? <video src={post.media_url} playsInline muted preload="metadata" className="max-h-[70vh] w-full object-contain"/> : <img src={post.media_url} alt="District post" loading="lazy" className="max-h-[70vh] w-full object-contain"/>}</button>}
+        {editingPost===post.id?<div className="p-4"><textarea value={editBody} onChange={event=>setEditBody(event.target.value)} maxLength={2000} className="min-h-24 w-full rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none"/><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={()=>setEditingPost(null)} className="rounded-lg px-3 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={async()=>{const {error}=await db.from("posts").update({body:editBody.trim()||null}).eq("id",post.id).eq("author_id",userId);if(error)setNotice(error.message);else{setEditingPost(null);setNotice("Changes saved.");await loadFeed();}}} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-black">Save changes</button></div></div>:post.body&&<button type="button" onClick={()=>void openPost(post.id)} className="block w-full px-4 py-3 text-left whitespace-pre-wrap text-sm leading-6 text-zinc-200">{post.body}</button>}
+        <div className="flex items-center gap-4 border-t border-white/10 px-4 py-3"><button type="button" onClick={()=>void toggleLike(post)} disabled={Boolean(likeBusy[post.id])} aria-label={post.liked?"Unlike post":"Like post"} aria-pressed={post.liked} className={"inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-sm font-bold transition disabled:opacity-60 "+(post.liked?"text-red-300":"text-zinc-300 hover:text-white")}><span className="text-xl leading-none">{post.liked?"♥":"♡"}</span><span>{post.like_count.toLocaleString()} {post.like_count===1?"like":"likes"}</span></button><button type="button" onClick={()=>void openPost(post.id)} className="inline-flex min-h-9 items-center gap-2 rounded-full px-2 text-sm font-bold text-zinc-300 hover:text-white"><span className="text-lg">◯</span><span>{post.comment_count} {post.comment_count===1?"comment":"comments"}</span></button><button type="button" onClick={()=>void openPost(post.id)} className="ml-auto text-xs font-bold text-zinc-400 hover:text-white">View post</button></div>
        </article>)}</div> : <div className="px-5 py-8 text-center"><p className="text-sm font-bold">The feed is ready.</p><p className="mt-1 text-xs text-zinc-500">The first District posts will show up here.</p></div>}
     </section>
 
+    {selectedPost&&<div className="fixed inset-0 z-[100002] flex items-center justify-center bg-black/90 p-0 sm:p-5" role="dialog" aria-modal="true" aria-label="Post details" onClick={()=>setSelectedPostId(null)}>
+      <section className="flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-[#090909] sm:h-[min(88dvh,850px)] sm:flex-row sm:rounded-2xl sm:border sm:border-white/10" onClick={event=>event.stopPropagation()}>
+        <div className="relative flex min-h-[35vh] flex-1 items-center justify-center overflow-hidden bg-black sm:min-h-0">
+          {selectedPost.media_url?(selectedPost.media_type==="video"?<video src={selectedPost.media_url} controls playsInline className="max-h-full max-w-full object-contain"/>:<img src={selectedPost.media_url} alt="Post media" className="h-full w-full object-contain"/>):<div className="max-h-full overflow-y-auto p-8 text-lg leading-8 text-white">{selectedPost.body}</div>}
+          <button type="button" onClick={()=>setSelectedPostId(null)} aria-label="Close post" className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-black/60 text-2xl text-white sm:hidden">×</button>
+        </div>
+        <div className="flex min-h-0 w-full flex-1 flex-col border-t border-white/10 sm:max-w-[390px] sm:border-l sm:border-t-0">
+          <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3"><span className="h-9 w-9 overflow-hidden rounded-full bg-zinc-800">{selectedPost.avatar_url?<img src={selectedPost.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center font-black">{selectedPost.display_name.slice(0,1)}</span>}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{selectedPost.display_name}{selectedPost.verified?<span className="ml-1 text-red-300">✓</span>:null}</p><p className="text-[10px] text-zinc-500">@{selectedPost.username}</p></div><button type="button" onClick={()=>setSelectedPostId(null)} aria-label="Close post" className="hidden text-2xl text-zinc-400 sm:block">×</button></div>
+          {selectedPost.body&&selectedPost.media_url&&<p className="border-b border-white/10 px-4 py-3 text-sm leading-6 text-zinc-200">{selectedPost.body}</p>}
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+            <h3 className="mb-3 text-[10px] font-black tracking-[.2em] text-zinc-500">COMMENTS</h3>
+            {commentsLoading?<p className="py-6 text-center text-xs text-zinc-500">Loading comments…</p>:postComments.length?postComments.map(comment=><div key={comment.id} className="mb-4 flex gap-3"><span className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-zinc-800">{comment.avatar_url?<img src={comment.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-xs font-bold">{comment.display_name.slice(0,1)}</span>}</span><div className="min-w-0 flex-1"><p className="text-xs font-bold text-white">{comment.display_name}{comment.verified?<span className="ml-1 text-red-300">✓</span>:null}<span className="ml-2 font-normal text-zinc-600">@{comment.username}</span></p><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-5 text-zinc-300">{comment.body}</p><p className="mt-1 text-[10px] text-zinc-600">{new Date(comment.created_at).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</p></div></div>):<p className="py-8 text-center text-xs text-zinc-500">No comments yet. Start the conversation.</p>}
+          </div>
+          <div className="border-t border-white/10 px-4 py-3">
+            <div className="mb-3 flex items-center gap-4"><button type="button" onClick={()=>void toggleLike(selectedPost)} disabled={Boolean(likeBusy[selectedPost.id])} className={"text-sm font-bold "+(selectedPost.liked?"text-red-300":"text-zinc-300")}>{selectedPost.liked?"♥":"♡"} {selectedPost.like_count} likes</button><span className="text-xs text-zinc-500">{postComments.length} comments</span></div>
+            {userId?<form onSubmit={event=>{event.preventDefault();void submitComment();}} className="flex items-center gap-2"><input value={commentDraft} onChange={event=>setCommentDraft(event.target.value)} maxLength={1000} placeholder="Add a comment…" className="min-w-0 flex-1 rounded-full border border-white/10 bg-[#151515] px-4 py-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-white/30"/><button type="submit" disabled={!commentDraft.trim()||commentSending} className="rounded-full bg-white px-4 py-3 text-xs font-black text-black disabled:opacity-40">{commentSending?"Posting…":"Post"}</button></form>:<button type="button" onClick={()=>{window.location.href="/join?mode=login&next="+encodeURIComponent("/");}} className="w-full rounded-full border border-white/15 px-4 py-3 text-xs font-bold text-white">Log in to comment</button>}
+          </div>
+        </div>
+      </section>
+    </div>}
     {composerOpen && <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-black px-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <section role="dialog" aria-modal="true" aria-label="Create a District post" className="flex h-full max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-[#080808]">
         <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-4"><button type="button" onClick={()=>{setComposerOpen(false);setFile(null);}} className="text-sm text-zinc-300">Cancel</button><h2 className="text-sm font-bold tracking-wide">{destination==="story"?"YOUR STORY":"NEW POST"}</h2><button type="button" onClick={publish} disabled={publishing||(!caption.trim()&&!file)} className="rounded-full border border-white/25 bg-white/[.10] px-4 py-2 text-xs font-black text-white disabled:opacity-40">{publishing?"Posting…":destination==="story"?"Share story":"Share"}</button></div>
@@ -222,13 +337,22 @@ export default function TMDHomeSocialFeed() {
       </section>
     </div>}
 
-    {activeStory!==null && storyItems[activeStory] && <div className="fixed inset-0 z-[100001] flex items-center justify-center bg-black/95 p-3" role="dialog" aria-modal="true" aria-label="Your story">
-      <div className="relative flex h-[88dvh] w-full max-w-md items-center justify-center overflow-hidden rounded-2xl bg-[#101010]">
-        <div className="absolute left-0 right-0 top-0 z-10 flex gap-1 p-3">{storyItems.map((item,index)=><span key={item.id} className="h-1 flex-1 rounded-full bg-white/25"><span className={"block h-full rounded-full "+(index<=activeStory?"bg-red-400":"bg-transparent")}/></span>)}</div>
-        <button type="button" onClick={()=>setActiveStory(null)} aria-label="Close story" className="absolute right-4 top-5 z-20 text-2xl text-white">×</button>
-        {storyItems[activeStory].media_type==="video"?<video src={storyItems[activeStory].media_url} controls autoPlay playsInline className="max-h-full max-w-full"/>:<img src={storyItems[activeStory].media_url} alt="Your story" className="max-h-full max-w-full object-contain"/>}
-        <button type="button" aria-label="Next story" onClick={()=>setActiveStory(index=>index===null||index>=storyItems.length-1?null:index+1)} className="absolute inset-y-16 right-0 w-1/3"/>
+    {activeStory&&activeStoryGroup&&activeStoryItem&&<div className="fixed inset-0 z-[100001] bg-black text-white" role="dialog" aria-modal="true" aria-label={activeStoryGroup.display_name+"'s story"} onTouchStart={event=>{storyTouchStart.current={x:event.touches[0].clientX,y:event.touches[0].clientY};}} onTouchEnd={event=>{const start=storyTouchStart.current;if(!start)return;const dx=event.changedTouches[0].clientX-start.x,dy=event.changedTouches[0].clientY-start.y;storyTouchStart.current=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy))advanceStory(dx<0?1:-1);else if(dy>90)setActiveStory(null);}}>
+      <div className="absolute inset-0 flex items-center justify-center bg-black">
+        {activeStoryItem.media_type==="video"?<video key={activeStoryItem.id} ref={storyVideoRef} src={activeStoryItem.media_url} autoPlay playsInline muted={storyMuted} onTimeUpdate={event=>{const video=event.currentTarget;setStoryVideoProgress(video.duration?video.currentTime/video.duration*100:0);}} onEnded={()=>advanceStory(1)} className="h-full w-full object-cover"/>:<img key={activeStoryItem.id} src={activeStoryItem.media_url} alt="" fetchPriority="high" className="h-full w-full object-cover"/>}
       </div>
+      <style>{`@keyframes tmdStoryProgress{from{width:0%}to{width:100%}}`}</style>
+      <div className="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/70 to-transparent px-3 pb-7 pt-[max(env(safe-area-inset-top),12px)]">
+        <div className="mb-3 flex gap-1">{activeStoryGroup.items.map((item,index)=><span key={item.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"><span className="block h-full rounded-full bg-white" style={{width:index<activeStory.item?"100%":index===activeStory.item?(activeStoryItem.media_type==="video"?storyVideoProgress+"%":"0%"):"0%",animation:index===activeStory.item&&activeStoryItem.media_type==="image"?"tmdStoryProgress 5s linear forwards":undefined,transition:activeStoryItem.media_type==="video"?"width 100ms linear":undefined}}/></span>)}</div>
+        <div className="flex items-center gap-3">
+          <span className="h-9 w-9 overflow-hidden rounded-full border border-white/70 bg-zinc-800">{activeStoryGroup.avatar_url?<img src={activeStoryGroup.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{activeStoryGroup.display_name.slice(0,1)}</span>}</span>
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{activeStoryGroup.display_name}{activeStoryGroup.verified?<span className="ml-1 text-red-300">✓</span>:null}</p><p className="text-[10px] text-white/65">@{activeStoryGroup.username} · {new Date(activeStoryItem.created_at).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}</p></div>
+          {activeStoryItem.media_type==="video"&&<button type="button" onClick={()=>setStoryMuted(value=>!value)} aria-label={storyMuted?"Unmute story":"Mute story"} className="grid h-9 w-9 place-items-center rounded-full text-lg">{storyMuted?"◖":"◗"}</button>}
+          <button type="button" onClick={()=>setActiveStory(null)} aria-label="Close story" className="grid h-9 w-9 place-items-center rounded-full text-3xl font-light">×</button>
+        </div>
+      </div>
+      <button type="button" aria-label="Previous story" onClick={()=>advanceStory(-1)} className="absolute inset-y-24 left-0 z-10 w-[35%] cursor-pointer bg-transparent"/>
+      <button type="button" aria-label="Next story" onClick={()=>advanceStory(1)} className="absolute inset-y-24 right-0 z-10 w-[65%] cursor-pointer bg-transparent"/>
     </div>}
   </>;
 }
