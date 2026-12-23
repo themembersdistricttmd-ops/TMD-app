@@ -59,49 +59,74 @@ export default function TMDDiscoveryExperience(){
  const visibleEvents=useMemo(()=>events.filter(x=>!needle||(x.title+" "+(x.description||"")+" "+(x.location||"")).toLowerCase().includes(needle)),[events,needle]);
  const visibleMerch=useMemo(()=>merch.filter(x=>!needle||(x.title+" "+(x.description||"")+" "+(x.drop_name||"")).toLowerCase().includes(needle)),[merch,needle]);
  function toggleSave(id:string){setSaved(current=>{const next=current.includes(id)?current.filter(x=>x!==id):[...current,id];localStorage.setItem("tmd:explore-saved",JSON.stringify(next));return next;});}
+ const featured=visibleArtists[0];
  const showArtists=category==="all"||category==="artists";
  const showMusic=category==="all"||category==="music"||category==="videos";
  const showEvents=category==="all"||category==="events";
  const showGear=category==="all"||category==="gear";
  const hasVisibleContent=(showArtists&&visibleArtists.length>0)||(showMusic&&visibleReleases.length>0)||(showEvents&&visibleEvents.length>0)||(showGear&&visibleMerch.length>0);
- return <main className="min-h-screen bg-black px-0 pb-32 pt-3 text-white">
-  <div className="mx-auto max-w-3xl">
-   <header className="px-4 pb-3">
-    <div className="flex items-center justify-between">
-     <div><p className="text-[9px] font-black tracking-[.28em] text-red-400">THE MEMBERS DISTRICT</p><h1 className="mt-1 text-2xl font-black tracking-tight">Explore<span className="text-red-500">.</span></h1></div>
-     <span className="text-[10px] font-bold tracking-widest text-zinc-500">TMD</span>
-    </div>
-    <label className="mt-4 flex items-center gap-3 rounded-full border border-white/10 bg-[#111] px-4 py-3 focus-within:border-red-500/60">
-     <span className="text-zinc-500">⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search TMD" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-600" aria-label="Search TMD"/>
+ const artistHref=(a:Artist)=>a.id==="wayne35-featured"?"/wayne35":"/artists/"+a.id;
+ return <main className="min-h-screen bg-[#070707] pb-32 pt-3 text-white">
+  <div className="mx-auto max-w-6xl">
+   <header className="flex items-end justify-between gap-4 px-4 pb-4 sm:px-6">
+    <div><p className="text-[9px] font-black tracking-[.3em] text-red-400">THE MEMBERS DISTRICT</p><h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Explore<span className="text-red-500">.</span></h1><p className="mt-1 text-xs text-zinc-500">Find your next favorite thing in the District.</p></div>
+    <span className="hidden text-[10px] font-black tracking-[.25em] text-zinc-600 sm:block">A KILLA KEN FOLK EXPERIENCE</span>
+   </header>
+   <div className="px-4 sm:px-6">
+    <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#111] px-4 py-3 focus-within:border-red-500/60">
+     <span className="text-lg text-red-400">⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search artists, music, videos, events and drops" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-600" aria-label="Search TMD"/>
      {query&&<button type="button" onClick={()=>setQuery("")} className="text-xs font-bold text-zinc-400">Clear</button>}
     </label>
-   </header>
-   <nav aria-label="Explore categories" className="sticky top-0 z-20 flex overflow-x-auto border-y border-white/10 bg-black/95 px-2 backdrop-blur scrollbar-none">
+   </div>
+   <nav aria-label="Explore categories" className="sticky top-0 z-20 mt-4 flex overflow-x-auto border-y border-white/10 bg-[#070707]/95 px-2 backdrop-blur scrollbar-none">
     {categories.map(item=><button key={item.id} type="button" onClick={()=>setCategory(item.id)} aria-pressed={category===item.id} className={"relative shrink-0 px-4 py-4 text-xs font-bold transition "+(category===item.id?"text-white":"text-zinc-500 hover:text-zinc-200")}>{item.label}{category===item.id&&<span className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-red-500"/>}</button>)}
    </nav>
    {notice&&<p role="status" className="border-b border-white/10 px-4 py-3 text-xs text-zinc-400">{notice}</p>}
-   {loading&&<div className="space-y-4 p-4"><div className="h-16 animate-pulse rounded-xl bg-white/[.04]"/><div className="h-44 animate-pulse rounded-xl bg-white/[.04]"/><div className="h-24 animate-pulse rounded-xl bg-white/[.04]"/></div>}
-   {!loading&&<div className="divide-y divide-white/10">
-    {showArtists&&visibleArtists.map(a=><article key={a.id} className="flex gap-3 px-4 py-4 transition hover:bg-white/[.025]">
-     <Link href={a.id==="wayne35-featured"?"/wayne35":"/artists/"+a.id} className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-zinc-900">{a.avatar_url?<img src={a.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center font-black">{a.stage_name.slice(0,1)}</span>}</Link>
-     <div className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-1"><Link href={a.id==="wayne35-featured"?"/wayne35":"/artists/"+a.id} className="text-sm font-black hover:underline">{a.stage_name}</Link><VerifiedBadge className="h-3.5 w-3.5" label="TMD verified artist"/><span className="text-[10px] text-zinc-600">· Artist</span></div>
-      <p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-400">{a.bio||"Artist in The Members District."}</p>
-      {a.cover_url&&<Link href={a.id==="wayne35-featured"?"/wayne35":"/artists/"+a.id} className="mt-3 block max-h-44 overflow-hidden rounded-xl border border-white/10"><img src={a.cover_url} alt="" className="max-h-44 w-full object-cover"/></Link>}
-      <div className="mt-3 flex items-center gap-4"><Link href={a.id==="wayne35-featured"?"/wayne35":"/artists/"+a.id} className="text-[10px] font-bold text-red-400">View profile</Link><button type="button" onClick={()=>toggleSave(a.id)} className="text-[10px] font-bold text-zinc-500">{saved.includes(a.id)?"Saved ✓":"Save artist"}</button></div>
+   {loading&&<div className="space-y-5 p-4"><div className="h-64 animate-pulse rounded-3xl bg-white/[.05]"/><div className="flex gap-3 overflow-hidden">{[1,2,3].map(x=><div key={x} className="h-40 w-36 shrink-0 animate-pulse rounded-2xl bg-white/[.05]"/>)}</div></div>}
+   {!loading&&<div className="space-y-9 pt-5">
+    {category==="all"&&featured&&<section className="px-4 sm:px-6">
+     <div className="relative isolate min-h-[300px] overflow-hidden rounded-[28px] border border-white/10 bg-[#151515] sm:min-h-[390px]">
+      {featured.cover_url&&<img src={featured.cover_url} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover"/>}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/75 to-black/10"/>
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-transparent to-black/10"/>
+      <div className="flex min-h-[300px] max-w-xl flex-col justify-end p-6 sm:min-h-[390px] sm:p-9">
+       <p className="text-[9px] font-black tracking-[.35em] text-red-300">IN THE SPOTLIGHT</p>
+       <div className="mt-3 flex items-center gap-2"><h2 className="text-3xl font-black sm:text-5xl">{featured.stage_name}</h2><VerifiedBadge className="h-4 w-4" label="TMD verified artist"/></div>
+       <p className="mt-3 line-clamp-3 max-w-md text-sm leading-6 text-zinc-300">{featured.bio||"Meet the artists shaping The Members District."}</p>
+       <div className="mt-6 flex flex-wrap gap-3"><Link href={artistHref(featured)} className="rounded-full bg-red-600 px-6 py-3 text-xs font-black text-white transition hover:bg-red-500">View artist <span aria-hidden="true">↗</span></Link><button type="button" onClick={()=>toggleSave(featured.id)} className="rounded-full border border-white/25 bg-black/35 px-5 py-3 text-xs font-bold text-white">{saved.includes(featured.id)?"Saved ✓":"＋ Save artist"}</button></div>
+      </div>
+      {featured.avatar_url&&<img src={featured.avatar_url} alt="" className="absolute bottom-5 right-5 hidden h-28 w-28 rounded-2xl border border-white/20 object-cover shadow-2xl sm:block"/>}
      </div>
-    </article>)}
-    {showMusic&&visibleReleases.map(x=><article key={x.id} className="flex gap-3 px-4 py-4 hover:bg-white/[.025]">
-     <div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-red-500/20 bg-[#170b0b] text-xl text-red-300">{x.submission_type==="song"?"♫":"▶"}</div>
-     <div className="min-w-0 flex-1"><p className="text-[9px] font-black tracking-widest text-red-400">{x.submission_type==="song"?"NEW MUSIC":"NEW VIDEO"}</p><h2 className="mt-1 truncate text-sm font-black">{x.title}</h2><p className="mt-1 text-[10px] text-zinc-500">{artistName(x.artist_id)} · {new Date(x.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</p>
-      {x.submission_type==="song"?<audio controls preload="none" className="mt-3 h-8 w-full" src={"/api/releases/"+encodeURIComponent(x.id)}>Audio playback isn't supported.</audio>:<Link href="/series" className="mt-3 inline-flex text-[10px] font-bold text-red-400">Watch video ↗</Link>}
+    </section>}
+    {showArtists&&visibleArtists.length>0&&<section>
+     <div className="mb-4 flex items-end justify-between px-4 sm:px-6"><div><p className="text-[9px] font-black tracking-[.3em] text-red-400">THE PEOPLE</p><h2 className="mt-1 text-xl font-black sm:text-2xl">Artists to know</h2></div><span className="text-[10px] text-zinc-500">{visibleArtists.length} in the District</span></div>
+     <div className="flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:px-6">
+      {visibleArtists.map(a=><article key={a.id} className="w-[190px] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#111]">
+       <Link href={artistHref(a)} className="relative block h-28 bg-[#191919]">{a.cover_url&&<img src={a.cover_url} alt="" className="h-full w-full object-cover opacity-80"/>}<div className="absolute -bottom-7 left-3 h-14 w-14 overflow-hidden rounded-full border-2 border-[#111] bg-zinc-800">{a.avatar_url?<img src={a.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="grid h-full place-items-center font-black">{a.stage_name.slice(0,1)}</span>}</div></Link>
+       <div className="px-3 pb-3 pt-9"><div className="flex items-center gap-1"><Link href={artistHref(a)} className="truncate text-sm font-black">{a.stage_name}</Link><VerifiedBadge className="h-3.5 w-3.5 shrink-0" label="TMD verified artist"/></div><p className="mt-1 line-clamp-2 min-h-8 text-[10px] leading-4 text-zinc-500">{a.bio||"Artist in The Members District."}</p><div className="mt-3 flex items-center justify-between"><Link href={artistHref(a)} className="text-[10px] font-bold text-red-400">Profile ↗</Link><button type="button" onClick={()=>toggleSave(a.id)} className="text-[10px] font-bold text-zinc-500">{saved.includes(a.id)?"Saved ✓":"＋ Save"}</button></div></div>
+      </article>)}
      </div>
-    </article>)}
-    {showEvents&&visibleEvents.map(x=><article key={x.id} className="flex gap-3 px-4 py-4 hover:bg-white/[.025]"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-white/10 bg-[#111] text-xs font-black text-red-400">{x.event_date?new Date(x.event_date).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"TMD"}</div><div className="min-w-0 flex-1"><p className="text-[9px] font-black tracking-widest text-red-400">DISTRICT EVENT</p><h2 className="mt-1 text-sm font-black">{x.title}</h2>{x.description&&<p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-400">{x.description}</p>}<p className="mt-2 text-[10px] text-zinc-500">{x.event_date?new Date(x.event_date).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Date to be announced"}{x.location?" · "+x.location:""}</p></div></article>)}
-    {showGear&&visibleMerch.map(x=><article key={x.id} className="flex gap-3 px-4 py-4 hover:bg-white/[.025]">{x.image_url?<img src={x.image_url} alt={x.title} className="h-20 w-20 shrink-0 rounded-lg object-cover"/>:<div className="grid h-20 w-20 shrink-0 place-items-center rounded-lg bg-[#151515] text-xl font-black text-zinc-600">TMD</div>}<div className="min-w-0 flex-1"><p className="text-[9px] font-black tracking-widest text-red-400">{x.drop_name||"TMD DROP"}</p><h2 className="mt-1 text-sm font-black">{x.title}</h2>{x.description&&<p className="mt-1 line-clamp-2 text-xs text-zinc-400">{x.description}</p>}<div className="mt-3 flex items-center justify-between"><span className="text-xs font-black">{x.price==null?"Coming soon":"$"+Number(x.price).toFixed(2)}</span>{x.product_url&&x.stock_quantity>0&&<a href={x.product_url} target="_blank" rel="noreferrer" className="text-[10px] font-bold text-red-400">View drop ↗</a>}</div></div></article>)}
-    {!hasVisibleContent&&<div className="px-5 py-14 text-center"><p className="text-sm font-bold">Nothing here yet.</p><p className="mt-2 text-xs text-zinc-500">New artists, sounds and District activity will show up here.</p></div>}
+    </section>}
+    {showMusic&&visibleReleases.length>0&&<section>
+     <div className="mb-4 flex items-end justify-between px-4 sm:px-6"><div><p className="text-[9px] font-black tracking-[.3em] text-red-400">FRESH FROM THE DISTRICT</p><h2 className="mt-1 text-xl font-black sm:text-2xl">{category==="videos"?"Watch something":"New music & videos"}</h2></div><Link href="/music" className="text-[10px] font-bold text-red-400">Open music ↗</Link></div>
+     <div className="grid gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+      {visibleReleases.slice(0,6).map(x=><article key={x.id} className="group flex min-h-32 gap-3 overflow-hidden rounded-2xl border border-white/10 bg-[#111] p-3 transition hover:border-red-500/30 hover:bg-[#151010]">
+       <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl border border-red-500/20 bg-[radial-gradient(circle_at_50%_20%,#4b1717,#130909_70%)] text-3xl text-red-300">{x.submission_type==="song"?"♫":"▶"}</div>
+       <div className="flex min-w-0 flex-1 flex-col justify-center"><p className="text-[9px] font-black tracking-[.2em] text-red-400">{x.submission_type==="song"?"NEW MUSIC":"NEW VIDEO"}</p><h3 className="mt-1 line-clamp-2 text-sm font-black">{x.title}</h3><p className="mt-1 text-[10px] text-zinc-500">{artistName(x.artist_id)} · {new Date(x.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</p><Link href={x.submission_type==="song"?"/music":"/series"} className="mt-3 text-[10px] font-bold text-zinc-300 group-hover:text-red-300">{x.submission_type==="song"?"Listen in TMD Music":"Watch on TMD Series"} ↗</Link></div>
+      </article>)}
+     </div>
+    </section>}
+    {showEvents&&visibleEvents.length>0&&<section>
+     <div className="mb-4 flex items-end justify-between px-4 sm:px-6"><div><p className="text-[9px] font-black tracking-[.3em] text-red-400">OUT IN THE WORLD</p><h2 className="mt-1 text-xl font-black sm:text-2xl">District events</h2></div></div>
+     <div className="flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:px-6">{visibleEvents.map(x=><article key={x.id} className="w-[260px] shrink-0 snap-start rounded-2xl border border-white/10 bg-[#111] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-[9px] font-black tracking-[.2em] text-red-400">DISTRICT EVENT</p><h3 className="mt-2 text-lg font-black">{x.title}</h3></div><div className="rounded-xl bg-red-600/15 px-3 py-2 text-center text-xs font-black text-red-300">{x.event_date?new Date(x.event_date).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"TBA"}</div></div>{x.description&&<p className="mt-3 line-clamp-2 text-xs leading-5 text-zinc-400">{x.description}</p>}<p className="mt-4 text-[10px] text-zinc-500">{x.location||"Location to be announced"}</p></article>)}</div>
+    </section>}
+    {showGear&&visibleMerch.length>0&&<section>
+     <div className="mb-4 flex items-end justify-between px-4 sm:px-6"><div><p className="text-[9px] font-black tracking-[.3em] text-red-400">DISTRICT EXCLUSIVES</p><h2 className="mt-1 text-xl font-black sm:text-2xl">Latest drops</h2></div><Link href="/store" className="text-[10px] font-bold text-red-400">Visit store ↗</Link></div>
+     <div className="grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:px-6 lg:grid-cols-4">{visibleMerch.slice(0,8).map(x=><article key={x.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#111]">{x.image_url?<img src={x.image_url} alt={x.title} className="aspect-[4/5] w-full object-cover"/>:<div className="grid aspect-[4/5] place-items-center bg-[#171717] text-3xl font-black text-zinc-600">TMD</div>}<div className="p-3"><p className="text-[9px] font-black tracking-[.18em] text-red-400">{x.drop_name||"TMD DROP"}</p><h3 className="mt-1 line-clamp-1 text-sm font-black">{x.title}</h3><div className="mt-3 flex items-center justify-between gap-2"><span className="text-xs font-black">{x.price==null?"Coming soon":"$"+Number(x.price).toFixed(2)}</span>{x.product_url&&x.stock_quantity>0&&<a href={x.product_url} target="_blank" rel="noreferrer" className="text-[10px] font-bold text-red-400">Shop ↗</a>}</div></div></article>)}</div>
+    </section>}
+    {!hasVisibleContent&&<div className="mx-4 rounded-3xl border border-white/10 bg-[#101010] px-5 py-16 text-center sm:mx-6"><p className="text-2xl font-black">The next discovery is coming.</p><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-500">New artists, sounds, events and District drops will show up here as they are published.</p></div>}
    </div>}
-   <footer className="border-t border-white/10 px-4 py-5"><p className="text-[9px] font-black tracking-[.25em] text-zinc-600">A KILLA KEN FOLK EXPERIENCE</p></footer>
+   <footer className="mt-12 border-t border-white/10 px-4 py-6 sm:px-6"><p className="text-[9px] font-black tracking-[.25em] text-zinc-600">A KILLA KEN FOLK EXPERIENCE</p></footer>
   </div>
  </main>;
 }
