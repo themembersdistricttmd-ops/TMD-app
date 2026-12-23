@@ -104,7 +104,7 @@ export default function TMDDiscoveryExperience(){
     </label>
    </div>
    <nav aria-label="Explore categories" className="sticky top-0 z-20 mt-4 flex overflow-x-auto border-y border-white/10 bg-[#070707]/95 px-2 backdrop-blur scrollbar-none">
-    {categories.map(item=><button key={item.id} type="button" onClick={()=>setCategory(item.id)} aria-pressed={category===item.id} className={"relative shrink-0 px-4 py-4 text-xs font-bold transition "+(category===item.id?"text-white":"text-zinc-500 hover:text-zinc-200")}>{item.label}{category===item.id&&<span className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-red-500"/>}</button>)}
+    {categories.map(item=>item.id==="merch"?<Link key={item.id} href="/closet" aria-label="Open the TMD Merch Store" className="relative shrink-0 px-4 py-4 text-xs font-bold text-zinc-500 transition hover:text-white">Merch</Link>:<button key={item.id} type="button" onClick={()=>setCategory(item.id)} aria-pressed={category===item.id} className={"relative shrink-0 px-4 py-4 text-xs font-bold transition "+(category===item.id?"text-white":"text-zinc-500 hover:text-zinc-200")}>{item.label}{category===item.id&&<span className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-red-500"/>}</button>)}
    </nav>
    {!loading&&artists.length>0&&<section className="mt-5 px-4 sm:px-6">
     <div className="mb-4 flex items-end justify-between"><div><p className="text-[9px] font-black tracking-[.3em] text-red-400">THE PEOPLE MOVING THE DISTRICT</p><h2 className="mt-1 text-2xl font-black">Meet the artists</h2><p className="mt-1 text-xs text-zinc-500">Discover the voices and faces behind TMD.</p></div><span className="text-[10px] text-zinc-500">{artists.length} artists</span></div>
