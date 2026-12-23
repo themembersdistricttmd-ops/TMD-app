@@ -120,6 +120,7 @@ export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}=
   },[db]);
 
   useEffect(()=>{void loadFeed();},[loadFeed]);
+  useEffect(()=>{const refreshStories=()=>{void loadFeed();};window.addEventListener("tmd:stories-updated",refreshStories);return()=>window.removeEventListener("tmd:stories-updated",refreshStories);},[loadFeed]);
   useEffect(()=>{if(!file){setFilePreview(null);return;}const url=URL.createObjectURL(file);setFilePreview(url);return()=>URL.revokeObjectURL(url);},[file]);
   useEffect(()=>{setStoryVideoProgress(0);setStoryPaused(false);},[activeStory?.group,activeStory?.item]);
   useEffect(()=>{if(!activeStory||storyPaused)return;const group=storyGroups[activeStory.group];const item=group?.items[activeStory.item];if(!item||item.media_type==="video")return;const timer=window.setTimeout(()=>advanceStory(1),5000);return()=>window.clearTimeout(timer);},[activeStory,storyGroups,storyPaused]);
