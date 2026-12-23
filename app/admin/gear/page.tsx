@@ -14,6 +14,7 @@ async function manageGear(formData: FormData) {
   const db = await createClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/admin/login");
+  const adminUserId = user.id;
   const { data: admin } = await db.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
   if (!admin) redirect("/admin/login?error=unauthorized");
 
@@ -21,7 +22,7 @@ async function manageGear(formData: FormData) {
     if (!value || typeof value === "string" || value.size === 0) return null;
     if (!["image/jpeg", "image/png", "image/webp"].includes(value.type) || value.size > 10 * 1024 * 1024) redirect("/admin/gear?error=image");
     const extension = value.type === "image/png" ? "png" : value.type === "image/webp" ? "webp" : "jpg";
-    const path = user.id + "/" + crypto.randomUUID() + "-" + label + "." + extension;
+    const path = adminUserId + "/" + crypto.randomUUID() + "-" + label + "." + extension;
     const { error } = await db.storage.from("tmd-merch").upload(path, value, { contentType: value.type, upsert: false });
     if (error) redirect("/admin/gear?error=image");
     return db.storage.from("tmd-merch").getPublicUrl(path).data.publicUrl;
