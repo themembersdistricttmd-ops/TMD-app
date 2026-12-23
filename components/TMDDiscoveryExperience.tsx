@@ -7,7 +7,8 @@ import TMDPostActions from "@/components/TMDPostActions";
 
 type Artist = { id:string; user_id:string|null; stage_name:string; bio:string|null; photo_url:string|null; cover_url:string|null; avatar_url:string|null };
 type Release = { id:string; artist_id:string|null; title:string; submission_type:"song"|"video"; created_at:string };
-type EventItem = { id:string; title:string; description:string|null; location:string|null; event_date:string|null };\ntype Announcement = {id:string;title:string;body:string;created_at:string};
+type EventItem = { id:string; title:string; description:string|null; location:string|null; event_date:string|null };
+type Announcement = {id:string;title:string;body:string;created_at:string};
 type Merch = { id:string; title:string; description:string|null; price:number|null; image_url:string|null; product_url:string|null; stock_quantity:number; drop_name:string|null };
 type FeedPost = {id:string;author_id:string;body:string|null;media_url:string|null;media_type:string|null;category:string;created_at:string;author_name:string;avatar_url:string|null;likes:number;comments:number;liked:boolean};
 type Category = "all"|"music"|"videos"|"events"|"gear";
@@ -22,7 +23,8 @@ export default function TMDDiscoveryExperience(){
  const [artists,setArtists]=useState<Artist[]>([]);
  const [posts,setPosts]=useState<FeedPost[]>([]);
  const [releases,setReleases]=useState<Release[]>([]);
- const [events,setEvents]=useState<EventItem[]>([]);\n const [announcements,setAnnouncements]=useState<Announcement[]>([]);
+ const [events,setEvents]=useState<EventItem[]>([]);
+ const [announcements,setAnnouncements]=useState<Announcement[]>([]);
  const [merch,setMerch]=useState<Merch[]>([]);
  const [saved,setSaved]=useState<string[]>([]);
  const [loading,setLoading]=useState(true);
@@ -73,7 +75,8 @@ export default function TMDDiscoveryExperience(){
  const needle=query.trim().toLowerCase();
 
  const visibleReleases=useMemo(()=>releases.filter(x=>(category==="all"||(category==="music"&&x.submission_type==="song")||(category==="videos"&&x.submission_type==="video"))&&(!needle||(x.title+" "+artistName(x.artist_id)).toLowerCase().includes(needle))),[releases,category,needle,artists]);
- const visibleAnnouncements=announcements.filter(x=>!needle||(x.title+" "+x.body).toLowerCase().includes(needle));\n const visibleEvents=useMemo(()=>events.filter(x=>!needle||(x.title+" "+(x.description||"")+" "+(x.location||"")).toLowerCase().includes(needle)),[events,needle]);
+ const visibleAnnouncements=announcements.filter(x=>!needle||(x.title+" "+x.body).toLowerCase().includes(needle));
+ const visibleEvents=useMemo(()=>events.filter(x=>!needle||(x.title+" "+(x.description||"")+" "+(x.location||"")).toLowerCase().includes(needle)),[events,needle]);
  const visibleMerch=useMemo(()=>merch.filter(x=>!needle||(x.title+" "+(x.description||"")+" "+(x.drop_name||"")).toLowerCase().includes(needle)),[merch,needle]);
  function toggleSave(id:string){setSaved(current=>{const next=current.includes(id)?current.filter(x=>x!==id):[...current,id];localStorage.setItem("tmd:explore-saved",JSON.stringify(next));return next;});}
  const visiblePosts=posts.filter(x=>!needle||((x.body||"")+" "+x.author_name+" "+x.category).toLowerCase().includes(needle));
