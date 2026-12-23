@@ -63,6 +63,7 @@ export default function TMDDiscoveryExperience(){
  const showMusic=category==="all"||category==="music"||category==="videos";
  const showEvents=category==="all"||category==="events";
  const showGear=category==="all"||category==="gear";
+ const hasVisibleContent=(showArtists&&visibleArtists.length>0)||(showMusic&&visibleReleases.length>0)||(showEvents&&visibleEvents.length>0)||(showGear&&visibleMerch.length>0);
  return <main className="min-h-screen bg-black px-0 pb-32 pt-3 text-white">
   <div className="mx-auto max-w-3xl">
    <header className="px-4 pb-3">
@@ -98,7 +99,7 @@ export default function TMDDiscoveryExperience(){
     </article>)}
     {showEvents&&visibleEvents.map(x=><article key={x.id} className="flex gap-3 px-4 py-4 hover:bg-white/[.025]"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-white/10 bg-[#111] text-xs font-black text-red-400">{x.event_date?new Date(x.event_date).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"TMD"}</div><div className="min-w-0 flex-1"><p className="text-[9px] font-black tracking-widest text-red-400">DISTRICT EVENT</p><h2 className="mt-1 text-sm font-black">{x.title}</h2>{x.description&&<p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-400">{x.description}</p>}<p className="mt-2 text-[10px] text-zinc-500">{x.event_date?new Date(x.event_date).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Date to be announced"}{x.location?" · "+x.location:""}</p></div></article>)}
     {showGear&&visibleMerch.map(x=><article key={x.id} className="flex gap-3 px-4 py-4 hover:bg-white/[.025]">{x.image_url?<img src={x.image_url} alt={x.title} className="h-20 w-20 shrink-0 rounded-lg object-cover"/>:<div className="grid h-20 w-20 shrink-0 place-items-center rounded-lg bg-[#151515] text-xl font-black text-zinc-600">TMD</div>}<div className="min-w-0 flex-1"><p className="text-[9px] font-black tracking-widest text-red-400">{x.drop_name||"TMD DROP"}</p><h2 className="mt-1 text-sm font-black">{x.title}</h2>{x.description&&<p className="mt-1 line-clamp-2 text-xs text-zinc-400">{x.description}</p>}<div className="mt-3 flex items-center justify-between"><span className="text-xs font-black">{x.price==null?"Coming soon":"$"+Number(x.price).toFixed(2)}</span>{x.product_url&&x.stock_quantity>0&&<a href={x.product_url} target="_blank" rel="noreferrer" className="text-[10px] font-bold text-red-400">View drop ↗</a>}</div></div></article>)}
-    {((showArtists&&visibleArtists.length===0)&&(showMusic&&visibleReleases.length===0)&&(showEvents&&visibleEvents.length===0)&&(showGear&&visibleMerch.length===0))&&<div className="px-5 py-14 text-center"><p className="text-sm font-bold">Nothing here yet.</p><p className="mt-2 text-xs text-zinc-500">New artists, sounds and District activity will show up here.</p></div>}
+    {!hasVisibleContent&&<div className="px-5 py-14 text-center"><p className="text-sm font-bold">Nothing here yet.</p><p className="mt-2 text-xs text-zinc-500">New artists, sounds and District activity will show up here.</p></div>}
    </div>}
    <footer className="border-t border-white/10 px-4 py-5"><p className="text-[9px] font-black tracking-[.25em] text-zinc-600">A KILLA KEN FOLK EXPERIENCE</p></footer>
   </div>
