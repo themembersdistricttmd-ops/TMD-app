@@ -7,7 +7,7 @@ import TMDPostActions from "@/components/TMDPostActions";
 
 type Artist = { id:string; user_id:string|null; stage_name:string; bio:string|null; photo_url:string|null; cover_url:string|null; avatar_url:string|null };
 type Release = { id:string; artist_id:string|null; title:string; submission_type:"song"|"video"; created_at:string };
-type EventItem = { id:string; title:string; description:string|null; location:string|null; event_date:string|null };
+type EventItem = { id:string; title:string; description:string|null; location:string|null; event_date:string|null };\ntype Announcement = {id:string;title:string;body:string;created_at:string};
 type Merch = { id:string; title:string; description:string|null; price:number|null; image_url:string|null; product_url:string|null; stock_quantity:number; drop_name:string|null };
 type FeedPost = {id:string;author_id:string;body:string|null;media_url:string|null;media_type:string|null;category:string;created_at:string;author_name:string;avatar_url:string|null;likes:number;comments:number;liked:boolean};
 type Category = "all"|"music"|"videos"|"events"|"gear";
@@ -22,7 +22,7 @@ export default function TMDDiscoveryExperience(){
  const [artists,setArtists]=useState<Artist[]>([]);
  const [posts,setPosts]=useState<FeedPost[]>([]);
  const [releases,setReleases]=useState<Release[]>([]);
- const [events,setEvents]=useState<EventItem[]>([]);
+ const [events,setEvents]=useState<EventItem[]>([]);\n const [announcements,setAnnouncements]=useState<Announcement[]>([]);
  const [merch,setMerch]=useState<Merch[]>([]);
  const [saved,setSaved]=useState<string[]>([]);
  const [loading,setLoading]=useState(true);
@@ -34,7 +34,7 @@ export default function TMDDiscoveryExperience(){
   async function load(){
    if(!db){setLoading(false);setNotice("Explore is waiting for District content.");return;}
    try{
-    const [a,r,e,m,p]=await Promise.all([
+    const [a,r,e,m,p,n]=await Promise.all([
      db.from("artist_profiles").select("id,user_id,stage_name,bio,photo_url,cover_url").eq("status","active").order("created_at",{ascending:false}),
      db.from("submissions").select("id,artist_id,title,submission_type,created_at").eq("status","approved").in("submission_type",["song","video"]).order("created_at",{ascending:false}),
      db.from("events").select("id,title,description,location,event_date").eq("status","published").order("event_date",{ascending:true}),
@@ -49,7 +49,7 @@ export default function TMDDiscoveryExperience(){
     if(ids.length){const p=await db.from("member_profiles").select("user_id,avatar_url,cover_url").in("user_id",ids);profiles=p.data||[];}
     const map=new Map(profiles.map(x=>[x.user_id,x]));
     setArtists(rows.map(x=>({...x,avatar_url:map.get(x.user_id||"")?.avatar_url||x.photo_url,cover_url:map.get(x.user_id||"")?.cover_url||x.cover_url})));
-    setReleases((r.data||[]) as Release[]);setEvents(e.data||[]);setMerch(m.data||[]);
+    setReleases((r.data||[]) as Release[]);setEvents(e.data||[]);setAnnouncements((n.data||[]) as Announcement[]);setMerch(m.data||[]);
     const postRows=p.data||[];
     if(postRows.length){
      const authorIds=[...new Set(postRows.map((x:any)=>x.author_id))];
@@ -62,7 +62,7 @@ export default function TMDDiscoveryExperience(){
      const count=(rows: {post_id:string}[] | null | undefined, id:string): number => (rows||[]).filter((x: {post_id:string})=>x.post_id===id).length;
      setPosts(postRows.map((x:any)=>{const profile:any=profileMap.get(x.author_id);return {...x,author_name:profile?.display_name||profile?.username||"District Artist",avatar_url:profile?.avatar_url||null,likes:count(likes.data,x.id),comments:count(comments.data,x.id),liked:(likesMine.data||[]).some((l:any)=>l.post_id===x.id)}}));
     }
-    if(r.error||e.error||m.error||p.error)setNotice("Some District content is still being added.");
+    if(r.error||e.error||m.error||p.error||n.error)setNotice("Some District content is still being added.");
    }catch{if(active)setNotice("Explore couldn't load everything. Try again in a moment.");}
    finally{if(active)setLoading(false);}
   }
@@ -73,14 +73,14 @@ export default function TMDDiscoveryExperience(){
  const needle=query.trim().toLowerCase();
 
  const visibleReleases=useMemo(()=>releases.filter(x=>(category==="all"||(category==="music"&&x.submission_type==="song")||(category==="videos"&&x.submission_type==="video"))&&(!needle||(x.title+" "+artistName(x.artist_id)).toLowerCase().includes(needle))),[releases,category,needle,artists]);
- const visibleEvents=useMemo(()=>events.filter(x=>!needle||(x.title+" "+(x.description||"")+" "+(x.location||"")).toLowerCase().includes(needle)),[events,needle]);
+ const visibleAnnouncements=announcements.filter(x=>!needle||(x.title+" "+x.body).toLowerCase().includes(needle));\n const visibleEvents=useMemo(()=>events.filter(x=>!needle||(x.title+" "+(x.description||"")+" "+(x.location||"")).toLowerCase().includes(needle)),[events,needle]);
  const visibleMerch=useMemo(()=>merch.filter(x=>!needle||(x.title+" "+(x.description||"")+" "+(x.drop_name||"")).toLowerCase().includes(needle)),[merch,needle]);
  function toggleSave(id:string){setSaved(current=>{const next=current.includes(id)?current.filter(x=>x!==id):[...current,id];localStorage.setItem("tmd:explore-saved",JSON.stringify(next));return next;});}
  const visiblePosts=posts.filter(x=>!needle||((x.body||"")+" "+x.author_name+" "+x.category).toLowerCase().includes(needle));
  const showMusic=category==="all"||category==="music"||category==="videos";
  const showEvents=category==="all"||category==="events";
  const showGear=category==="all"||category==="gear";
- const hasVisibleContent=(category==="all"&&visiblePosts.length>0)||(showMusic&&visibleReleases.length>0)||(showEvents&&visibleEvents.length>0)||(showGear&&visibleMerch.length>0);
+ const hasVisibleContent=(category==="all"&&visiblePosts.length>0)||(showMusic&&visibleReleases.length>0)||(showEvents&&(visibleEvents.length>0||visibleAnnouncements.length>0))||(showGear&&visibleMerch.length>0);
  const artistHref=(a:Artist)=>a.id==="wayne35-featured"?"/wayne35":"/artists/"+a.id;
  return <main className="min-h-screen bg-[#070707] pb-32 pt-3 text-white">
   <div className="mx-auto max-w-6xl">
@@ -100,6 +100,7 @@ export default function TMDDiscoveryExperience(){
    {notice&&<p role="status" className="border-b border-white/10 px-4 py-3 text-xs text-zinc-400">{notice}</p>}
    {loading&&<div className="space-y-5 p-4"><div className="h-64 animate-pulse rounded-3xl bg-white/[.05]"/><div className="flex gap-3 overflow-hidden">{[1,2,3].map(x=><div key={x} className="h-40 w-36 shrink-0 animate-pulse rounded-2xl bg-white/[.05]"/>)}</div></div>}
    {!loading&&<div className="space-y-9 pt-5">
+    {visibleAnnouncements.length>0&&<section className="px-4 sm:px-6"><div className="mb-3"><p className="text-[9px] font-black tracking-[.3em] text-red-400">FROM THE TMD OFFICE</p><h2 className="mt-1 text-xl font-black">District announcements</h2></div><div className="grid gap-3 sm:grid-cols-2">{visibleAnnouncements.map(item=><article key={item.id} className="rounded-2xl border border-red-500/20 bg-[linear-gradient(120deg,rgba(110,20,20,.18),#111_60%)] p-4"><p className="text-[8px] font-black tracking-[.2em] text-red-300">OFFICIAL UPDATE</p><h3 className="mt-2 text-base font-black">{item.title}</h3><p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-zinc-300">{item.body}</p><p className="mt-3 text-[9px] text-zinc-600">{new Date(item.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</p></article>)}</div></section>}
     {category==="all"&&visiblePosts.length>0&&<section className="px-4 sm:px-6">
      <div className="mb-4 flex items-end justify-between"><div><p className="text-[9px] font-black tracking-[.3em] text-red-400">HAPPENING IN THE DISTRICT</p><h2 className="mt-1 text-2xl font-black">The latest</h2></div><span className="text-[10px] text-zinc-500">Live from TMD</span></div>
      <div className="divide-y divide-white/10 border-y border-white/10">
