@@ -12,7 +12,7 @@ type StoryItem = { id:string; media_url:string; media_type:"image"|"video"; crea
 type StoryGroup = { user_id:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; items:StoryItem[] };
 type PostComment = { id:string; author_id:string; body:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean };
 
-export default function TMDHomeSocialFeed() {
+export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}={}) {
   const db = useMemo(() => createClient(), []);
   const [userId,setUserId] = useState<string|null>(null);
   const [artistId,setArtistId] = useState<string|null>(null);
@@ -271,7 +271,7 @@ export default function TMDHomeSocialFeed() {
       <button type="button" onClick={()=>{if(!userId){window.location.href="/join?mode=login&next=/";return;}if(!canPublish){setNotice("Posting is available to approved TMD artists.");return;}setFile(null);setCaption("");setDestination("feed");setLocationLabel("");setComposerOpen(true);}} aria-label="Create a post" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/[.10] px-4 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.22),0_8px_28px_rgba(0,0,0,.25)] backdrop-blur-2xl backdrop-saturate-150 transition hover:bg-white/[.17]">
         <span className="text-2xl font-light leading-none text-red-400">＋</span>
       </button>
-      <div className="flex items-center gap-3"><span className="text-[10px] font-black tracking-[.24em] text-zinc-500">THE DISTRICT FEED</span><NotificationSignal /></div>
+      <div className="flex items-center gap-3"><span className="text-[10px] font-black tracking-[.24em] text-zinc-500">{showPosts?"THE DISTRICT FEED":"THE SIGNAL"}</span><NotificationSignal /></div>
     </div>
 
     {storyGroups.length>0 && <div className="mb-5 -mx-1 flex gap-4 overflow-x-auto px-1 pb-2 scrollbar-none">
@@ -282,7 +282,7 @@ export default function TMDHomeSocialFeed() {
     </div>}
 
     {notice && <p role="status" className="mb-4 rounded-xl border border-white/10 bg-white/[.05] px-4 py-3 text-xs text-zinc-300">{notice}</p>}
-    <section className="mb-9 overflow-hidden rounded-[24px] border border-white/10 bg-[#0b0b0b]">
+    {showPosts && <>    <section className="mb-9 overflow-hidden rounded-[24px] border border-white/10 bg-[#0b0b0b]">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><h2 className="text-sm font-black">Latest posts</h2><button type="button" onClick={()=>{setLoading(true);void loadFeed();}} className="text-[10px] font-bold text-zinc-400">Refresh</button></div>
       {loading ? <div className="space-y-3 p-4"><div className="h-10 animate-pulse rounded-xl bg-white/[.05]"/><div className="aspect-square animate-pulse rounded-xl bg-white/[.05]"/></div> :
        posts.length ? <div className="divide-y divide-white/10">{posts.map(post=><article key={post.id} id={"post-"+post.id} className="min-w-0 scroll-mt-24">
@@ -306,7 +306,7 @@ export default function TMDHomeSocialFeed() {
        </article>)}</div> : <div className="px-5 py-8 text-center"><p className="text-sm font-bold">The feed is ready.</p><p className="mt-1 text-xs text-zinc-500">The first District posts will show up here.</p></div>}
     </section>
 
-    {selectedPost&&<div className="fixed inset-0 z-[100002] flex items-center justify-center bg-black/90 p-0 sm:p-5" role="dialog" aria-modal="true" aria-label="Post details" onClick={()=>setSelectedPostId(null)}>
+    </>}\n\n    {selectedPost&&<div className="fixed inset-0 z-[100002] flex items-center justify-center bg-black/90 p-0 sm:p-5" role="dialog" aria-modal="true" aria-label="Post details" onClick={()=>setSelectedPostId(null)}>
       <section className="flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-[#090909] sm:h-[min(88dvh,850px)] sm:flex-row sm:rounded-2xl sm:border sm:border-white/10" onClick={event=>event.stopPropagation()}>
         <div className="relative flex min-h-[35vh] flex-1 items-center justify-center overflow-hidden bg-black sm:min-h-0">
           {selectedPost.media_url?(selectedPost.media_type==="video"?<video src={selectedPost.media_url} controls playsInline className="max-h-full max-w-full object-contain"/>:<img src={selectedPost.media_url} alt="Post media" className="h-full w-full object-contain"/>):<div className="max-h-full overflow-y-auto p-8 text-lg leading-8 text-white">{selectedPost.body}</div>}
