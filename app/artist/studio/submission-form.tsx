@@ -4,12 +4,12 @@ import { createClient } from "@/lib/supabase/client";
 import { uploadTMDMedia } from "@/lib/storage/resumable-upload";
 
 const MAX_BYTES=500*1024*1024;
-const AUDIO_EXT=new Set(["mp3","m4a","mp4","wav","aac","flac","ogg","opus","aiff","aif"]);
+const AUDIO_EXT=new Set(["mp3","m4a","wav","aac","flac","ogg","opus","aiff","aif"]);
 const VIDEO_EXT=new Set(["mp4","mov","webm","m4v"]);
 const AUDIO_MIME=new Set(["audio/mpeg","audio/mp4","audio/x-m4a","audio/wav","audio/x-wav","audio/aac","audio/flac","audio/ogg","audio/opus","audio/aiff","audio/x-aiff"]);
 const VIDEO_MIME=new Set(["video/mp4","video/quicktime","video/webm","video/x-m4v"]);
 const ext=(file:File)=>file.name.split(".").pop()?.toLowerCase()||"";
-const valid=(file:File,kind:"song"|"video")=>kind==="song"?AUDIO_EXT.has(ext(file))||AUDIO_MIME.has(file.type):VIDEO_EXT.has(ext(file))||VIDEO_MIME.has(file.type);
+const valid=(file:File,kind:"song"|"video")=>{if(file.type.startsWith("audio/"))return kind==="song"&&AUDIO_MIME.has(file.type);if(file.type.startsWith("video/"))return kind==="video"&&VIDEO_MIME.has(file.type);return kind==="song"?AUDIO_EXT.has(ext(file)):VIDEO_EXT.has(ext(file));};
 const sizeLabel=(n:number)=>n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB";
 
 export default function ArtistSubmissionForm({artistId}:{artistId:string}){
