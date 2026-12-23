@@ -12,7 +12,7 @@ type Merch = { id:string; title:string; description:string|null; price:number|nu
 
 type Category = "all"|"artists"|"music"|"videos"|"events"|"gear";
 const categories:{id:Category;label:string;mark:string}[]=[
- {id:"all",label:"Everything",mark:"✳"},{id:"artists",label:"Artists",mark:"◉"},{id:"music",label:"Music",mark:"♫"},
+ {id:"all",label:"All",mark:""},{id:"artists",label:"Artists",mark:"◉"},{id:"music",label:"Music",mark:"♫"},
  {id:"videos",label:"Watch",mark:"▶"},{id:"events",label:"Experiences",mark:"⌁"},{id:"gear",label:"Drops",mark:"✦"}
 ];
 
@@ -70,13 +70,13 @@ export default function TMDDiscoveryExperience(){
     <div><p className="text-[9px] font-black tracking-[.34em] text-red-300">THE MEMBERS DISTRICT</p><h1 className="mt-2 text-3xl font-black tracking-tight sm:text-5xl">EXPLORE<span className="text-red-400">.</span></h1><p className="mt-2 max-w-lg text-sm text-zinc-400">Find your next favorite artist, song, story or District experience.</p></div>
     <span className="hidden rounded-full border border-red-300/20 bg-red-400/[.06] px-3 py-2 text-[9px] font-black tracking-widest text-red-200 sm:block">DISCOVERY ENGINE</span>
    </header>
-   <section className="mt-6 rounded-[26px] border border-red-300/20 bg-[radial-gradient(ellipse_at_85%_0%,rgba(220,38,38,.2),transparent_45%),linear-gradient(120deg,#1b0c0c,#090909_70%)] p-5 sm:p-8">
+   <section className="mt-6 rounded-[26px] border border-white/10 bg-[#0b0b0b] p-5 sm:p-7">
     <p className="text-[9px] font-black tracking-[.28em] text-red-300">WHAT ARE YOU IN THE MOOD FOR?</p>
     <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/15 bg-black/60 px-4 py-3 focus-within:border-red-300/60">
      <span className="text-xl text-zinc-500">⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search artists, music, videos, events, drops…" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-600" aria-label="Search TMD discovery"/>
      {query&&<button onClick={()=>setQuery("")} className="text-xs font-bold text-zinc-400">Clear</button>}
     </div>
-    <div className="mt-4 flex gap-2 overflow-x-auto pb-1">{categories.map(item=><button key={item.id} onClick={()=>setCategory(item.id)} aria-pressed={category===item.id} className={"flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold transition "+(category===item.id?"bg-white text-black":"border border-white/10 bg-white/[.04] text-zinc-300 hover:border-red-300/30")}><span>{item.mark}</span>{item.label}</button>)}</div>
+    <div className="mt-4 flex gap-2 overflow-x-auto pb-1">{categories.map(item=><button key={item.id} onClick={()=>setCategory(item.id)} aria-pressed={category===item.id} className={"flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-bold transition "+(category===item.id?"border-red-500 bg-red-600 text-white shadow-[0_0_18px_rgba(220,38,38,.18)]":"border-white/10 bg-[#111] text-zinc-300 hover:border-red-500/50 hover:text-white")}>{item.mark&&<span>{item.mark}</span>}{item.label}</button>)}</div>
    </section>
    {notice&&<p role="status" className="mt-4 rounded-xl border border-white/10 bg-white/[.04] p-3 text-xs text-zinc-300">{notice}</p>}
    {loading&&<div className="mt-7 grid gap-3 sm:grid-cols-3"><div className="h-48 animate-pulse rounded-2xl bg-white/[.04]"/><div className="h-48 animate-pulse rounded-2xl bg-white/[.04]"/><div className="h-48 animate-pulse rounded-2xl bg-white/[.04]"/></div>}
