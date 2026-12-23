@@ -71,7 +71,7 @@ export default async function OperationsDeskPage() {
     </section>
     <section className="mt-10 rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6">
       <p className="text-[9px] font-black tracking-[.2em] text-red-300">OPERATOR SHORTCUTS</p><h2 className="mt-1 text-xl font-black">Move between divisions</h2>
-      <div className="mt-4 flex flex-wrap gap-3">{[["Gear & Drops","/admin/gear"],["Beat Store","/admin/beats"],["Music submissions","/admin/submissions"],["Series production","/admin/series"],["Member accounts","/admin/members"],["Events & Pop-ups","/admin/events"],["Announcements","/admin/announcements"]].map(([label,href])=><Link key={href} href={href} className="rounded-full border border-white/10 px-4 py-2.5 text-xs font-bold text-zinc-300 hover:border-red-300/50 hover:text-white">{label} ↗</Link>)}</div>
+      <div className="mt-4 flex flex-wrap gap-3">{[["Merch","/admin/gear"],["Beat Store","/admin/beats"],["Music submissions","/admin/submissions"],["Series production","/admin/series"],["Member accounts","/admin/members"],["Events & Pop-ups","/admin/events"],["Announcements","/admin/announcements"]].map(([label,href])=><Link key={href} href={href} className="rounded-full border border-white/10 px-4 py-2.5 text-xs font-bold text-zinc-300 hover:border-red-300/50 hover:text-white">{label} ↗</Link>)}</div>
     </section>
     <p className="mt-8 border-t border-white/10 pt-5 text-[10px] leading-5 text-zinc-600">This is an operations queue, not a financial ledger. No sales, subscription revenue, commissions or payouts are displayed until verified payment and transaction records exist.</p>
   </div></main>;
