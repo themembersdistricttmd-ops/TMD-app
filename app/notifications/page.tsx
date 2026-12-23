@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type NotificationRow = { id: string; actor_id: string | null; type: string; read_at: string | null; created_at: string };
+type NotificationRow = { id: string; actor_id: string | null; type: string; post_id: string | null; read_at: string | null; created_at: string };
 type Actor = { user_id: string; username: string | null; display_name: string; avatar_url: string | null };
 
 function timeAgo(value: string) {
@@ -29,7 +29,7 @@ export default function NotificationsPage() {
     if (!user) { setSignedIn(false); setLoading(false); return; }
     setSignedIn(true);
     const { data, error: queryError } = await db.from("member_notifications")
-      .select("id,actor_id,type,read_at,created_at")
+      .select("id,actor_id,type,post_id,read_at,created_at")
       .eq("recipient_id", user.id)
       .order("created_at", { ascending: false }).limit(100);
     if (queryError) { setError("Notifications couldn't load. Please refresh and try again."); setLoading(false); return; }
@@ -77,7 +77,14 @@ export default function NotificationsPage() {
               {rows.map((row) => {
                 const actor = row.actor_id ? actors[row.actor_id] : undefined;
                 const profileHref = actor?.username ? `/member/${encodeURIComponent(actor.username)}` : null;
-                const isFollow = row.type === "new_follower";
+                const activityText = row.type === "new_follower" ? "started following you."
+                  : row.type === "post_like" ? "liked your post."
+                  : row.type === "post_comment" ? "commented on your post."
+                  : row.type === "post_repost" ? "reposted your post."
+                  : row.type === "post_share" ? "shared your post."
+                  : row.type === "content_report" ? "submitted a post report for moderation."
+                  : "has activity for you in the District.";
+                const activityHref = row.type === "content_report" ? "/ceo" : row.post_id ? "/#post-" + encodeURIComponent(row.post_id) : profileHref;
                 return (
                   <div key={row.id} className={`flex items-center gap-3 py-3 ${row.read_at ? "" : "bg-red-400/[.045]"}`}>
                     {profileHref ? (
@@ -92,11 +99,11 @@ export default function NotificationsPage() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm leading-5 text-zinc-200">
                         <strong className="font-bold text-white">{actor?.display_name || "A District member"}</strong>{" "}
-                        {isFollow ? "started following you." : "has activity for you in the District."}
+                        {activityText}
                         <span className="ml-1 whitespace-nowrap text-xs text-zinc-500">{timeAgo(row.created_at)}</span>
                       </p>
                     </div>
-                    {profileHref && <Link href={profileHref} className="shrink-0 rounded-md border border-white/15 px-3 py-2 text-xs font-bold text-white transition hover:border-red-400/60">View</Link>}
+                    {activityHref && <Link href={activityHref} className="shrink-0 rounded-md border border-white/15 px-3 py-2 text-xs font-bold text-white transition hover:border-red-400/60">{row.type === "content_report" ? "Review" : row.post_id ? "View post" : "View"}</Link>}
                     {!row.read_at && <span className="h-2 w-2 shrink-0 rounded-full bg-[#e53945]" aria-label="Unread"/>}
                   </div>
                 );
