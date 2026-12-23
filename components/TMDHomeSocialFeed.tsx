@@ -8,7 +8,7 @@ import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
 
 type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean; comment_count:number };
-type StoryItem = { id:string; media_url:string; media_type:"image"|"video"; created_at:string };
+type StoryItem = { id:string; media_url:string; media_type:"image"|"video"; created_at:string; shared_post_id?:string|null };
 type StoryGroup = { user_id:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; items:StoryItem[] };
 type PostComment = { id:string; author_id:string; body:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean };
 
@@ -78,7 +78,7 @@ export default function TMDHomeSocialFeed() {
         ids.length ? db.from("artist_profiles").select("user_id,stage_name,status").in("user_id",ids).eq("status","active") : Promise.resolve({data:[] as any[]}),
       ]);
       const [{data:storyRows},{data:likeRows,error:likesError},{data:commentRows,error:commentsError}]=await Promise.all([
-        db.from("artist_stories").select("id,user_id,artist_id,media_url,media_type,created_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}),
+        db.from("artist_stories").select("id,user_id,artist_id,media_url,media_type,created_at,shared_post_id").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:true}),
         (rows||[]).length?db.from("post_likes").select("post_id,user_id").in("post_id",(rows||[]).map((row:any)=>row.id)):Promise.resolve({data:[] as any[],error:null}),
         (rows||[]).length?db.from("post_comments").select("post_id").in("post_id",(rows||[]).map((row:any)=>row.id)):Promise.resolve({data:[] as any[],error:null}),
       ]);
@@ -96,7 +96,7 @@ export default function TMDHomeSocialFeed() {
         const profile=storyProfileMap.get(story.user_id);
         const artist=storyArtistMap.get(story.user_id);
         if(!groupedStories.has(story.user_id))groupedStories.set(story.user_id,{user_id:story.user_id,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),items:[]});
-        groupedStories.get(story.user_id)!.items.push({id:story.id,media_url:story.media_url,media_type:story.media_type,created_at:story.created_at});
+        groupedStories.get(story.user_id)!.items.push({id:story.id,media_url:story.media_url,media_type:story.media_type,created_at:story.created_at,shared_post_id:story.shared_post_id||null});
       });
       const nextStoryGroups=[...groupedStories.values()].sort((a,b)=>a.user_id===user?.id?-1:b.user_id===user?.id?1:new Date(b.items[b.items.length-1].created_at).getTime()-new Date(a.items[a.items.length-1].created_at).getTime());
       setStoryGroups(nextStoryGroups);
@@ -357,6 +357,7 @@ export default function TMDHomeSocialFeed() {
           <button type="button" onClick={()=>setActiveStory(null)} aria-label="Close story" className="grid h-9 w-9 place-items-center rounded-full text-3xl font-light">×</button>
         </div>
       </div>
+      {activeStoryItem.shared_post_id&&<button type="button" onClick={()=>{const postId=activeStoryItem.shared_post_id;setActiveStory(null);window.setTimeout(()=>document.getElementById("post-"+postId)?.scrollIntoView({behavior:"smooth",block:"center"}),80);}} className="absolute bottom-10 right-4 z-30 rounded-full border border-white/25 bg-black/70 px-4 py-3 text-xs font-black text-white backdrop-blur">View original post ↗</button>}
       <button type="button" aria-label="Previous story" onClick={()=>{if(storyLongPress.current){storyLongPress.current=false;return;}advanceStory(-1);}} className="absolute inset-y-24 left-0 z-10 w-[35%] cursor-pointer bg-transparent"/>
       <button type="button" aria-label="Next story" onClick={()=>{if(storyLongPress.current){storyLongPress.current=false;return;}advanceStory(1);}} className="absolute inset-y-24 right-0 z-10 w-[65%] cursor-pointer bg-transparent"/>
     </div>}
