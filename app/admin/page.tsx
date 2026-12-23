@@ -13,7 +13,7 @@ const operations = [
   { eyebrow: "LIVE EXPERIENCES", title: "Events & Pop-ups", detail: "Build and manage District experiences.", href: "/admin/events", tag: "05" },
   { eyebrow: "COMMUNITY", title: "Membership & VIP", detail: "Oversee membership access and VIP records.", href: "/admin/vip", tag: "06" },
   { eyebrow: "COMMERCE", title: "Beat Store & Producers", detail: "Approve producers, review beat listings, control license prices and publishing.", href: "/admin/beats", tag: "07" },
-  { eyebrow: "MERCHANDISE", title: "Gear & Drops", detail: "Manage merchandise and product drops.", href: "/admin/gear", tag: "08" },
+  { eyebrow: "MERCHANDISE", title: "Merch", detail: "Manage TMD merchandise, collections, product photography and drops.", href: "/admin/gear", tag: "08" },
   { eyebrow: "COMMUNICATION", title: "Announcements", detail: "Publish official District updates.", href: "/admin/announcements", tag: "09" },
   { eyebrow: "COMMUNITY CARE", title: "Member Support", detail: "Reply to fan questions and manage support requests.", href: "/admin/support", tag: "10" },
 ];

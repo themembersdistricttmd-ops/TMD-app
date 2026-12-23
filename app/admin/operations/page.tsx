@@ -10,7 +10,7 @@ const destinations = [
   { key:"producers", label:"Producer roster", href:"/admin/beats", note:"Activate producer accounts and manage verification." },
   { key:"beats", label:"Beat listings", href:"/admin/beats", note:"Review beat listings, licensing prices and publishing." },
   { key:"episodes", label:"Series episodes", href:"/admin/series", note:"Review episodes, schedule releases and publish shows." },
-  { key:"gear", label:"Gear drafts", href:"/admin/gear", note:"Complete product details and publish upcoming drops." },
+  { key:"gear", label:"Merch drafts", href:"/admin/gear", note:"Complete product details and publish upcoming merch drops." },
   { key:"events", label:"Events", href:"/admin/events", note:"Prepare District experiences and publish event details." },
   { key:"clearances", label:"Production clearances", href:"/admin/series", note:"Resolve cast, appearance and location permissions." },
 ];
@@ -49,14 +49,14 @@ export default async function OperationsDeskPage() {
   const attention = queues.reduce((sum,item)=>sum+(item.count||0),0);
   const metrics = [
     ["APPROVED MUSIC",publishedMusic.count],["PUBLISHED BEATS",publishedBeats.count],
-    ["LIVE EPISODES",publishedEpisodes.count],["LIVE GEAR",publishedGear.count],
+    ["LIVE EPISODES",publishedEpisodes.count],["LIVE MERCH",publishedGear.count],
     ["LOW-STOCK ITEMS",lowStock.count],
   ];
   return <main className="min-h-screen bg-[#080808] px-4 py-7 text-white sm:px-6 md:px-10"><div className="mx-auto max-w-6xl">
     <Link href="/admin" className="text-xs text-zinc-500 hover:text-white">← CEO Desk</Link>
     <p className="mt-7 text-[9px] font-black tracking-[.3em] text-red-300">THE MEMBERS DISTRICT · OPERATIONS</p>
     <h1 className="mt-2 text-4xl font-black tracking-tight sm:text-5xl">Command Center<span className="text-red-400">.</span></h1>
-    <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">One live work queue across talent, music, producers, Series, Gear and District events. Every count comes from the production database; open a department to take action.</p>
+    <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">One live work queue across talent, music, producers, Series, Merch and District events. Every count comes from the production database; open a department to take action.</p>
     <section className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {metrics.map(([label,value])=><div key={label} className="rounded-2xl border border-white/10 bg-[#111] p-4"><p className="text-[9px] font-black tracking-[.16em] text-zinc-500">{label}</p><p className="mt-3 text-3xl font-black">{value ?? "—"}</p></div>)}
     </section>
@@ -71,7 +71,7 @@ export default async function OperationsDeskPage() {
     </section>
     <section className="mt-10 rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-6">
       <p className="text-[9px] font-black tracking-[.2em] text-red-300">OPERATOR SHORTCUTS</p><h2 className="mt-1 text-xl font-black">Move between divisions</h2>
-      <div className="mt-4 flex flex-wrap gap-3">{[["Gear & Drops","/admin/gear"],["Beat Store","/admin/beats"],["Music submissions","/admin/submissions"],["Series production","/admin/series"],["Member accounts","/admin/members"],["Events & Pop-ups","/admin/events"],["Announcements","/admin/announcements"]].map(([label,href])=><Link key={href} href={href} className="rounded-full border border-white/10 px-4 py-2.5 text-xs font-bold text-zinc-300 hover:border-red-300/50 hover:text-white">{label} ↗</Link>)}</div>
+      <div className="mt-4 flex flex-wrap gap-3">{[["Merch","/admin/gear"],["Beat Store","/admin/beats"],["Music submissions","/admin/submissions"],["Series production","/admin/series"],["Member accounts","/admin/members"],["Events & Pop-ups","/admin/events"],["Announcements","/admin/announcements"]].map(([label,href])=><Link key={href} href={href} className="rounded-full border border-white/10 px-4 py-2.5 text-xs font-bold text-zinc-300 hover:border-red-300/50 hover:text-white">{label} ↗</Link>)}</div>
     </section>
     <p className="mt-8 border-t border-white/10 pt-5 text-[10px] leading-5 text-zinc-600">This is an operations queue, not a financial ledger. No sales, subscription revenue, commissions or payouts are displayed until verified payment and transaction records exist.</p>
   </div></main>;
