@@ -42,6 +42,8 @@ export default function TMDDiscoveryExperience(){
      db.from("events").select("id,title,description,location,event_date").eq("status","published").order("event_date",{ascending:true}),
      db.from("merch_items").select("id,title,description,price,image_url,product_url,stock_quantity,drop_name").eq("status","published").order("created_at",{ascending:false}),
      db.from("posts").select("id,author_id,body,media_url,media_type,category,created_at").eq("status","published").order("created_at",{ascending:false}).limit(20)
+,
+     db.from("announcements").select("id,title,body,created_at").eq("published",true).order("created_at",{ascending:false}).limit(8)
     ]);
     if(!active)return;
     if(a.error)throw a.error;
