@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
 import TMDFeedVideo from "@/components/TMDFeedVideo";
+import { uploadTMDMedia } from "@/lib/storage/resumable-upload";
 
 type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean; comment_count:number };
 type StoryItem = { id:string; media_url:string; media_type:"image"|"video"; created_at:string; shared_post_id?:string|null };
@@ -143,8 +144,7 @@ export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}=
         if (file.size>(isVideo?100:15)*1024*1024) throw new Error(isVideo?"Videos must be 100 MB or smaller.":"Photos must be 15 MB or smaller.");
         const ext=file.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
         path=userId+"/"+crypto.randomUUID()+"."+ext;
-        const {error:uploadError}=await db.storage.from("tmd-artist-posts").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"31536000"});
-        if(uploadError) throw uploadError;
+        await uploadTMDMedia(db,"tmd-artist-posts",path,file);
         mediaUrl=db.storage.from("tmd-artist-posts").getPublicUrl(path).data.publicUrl;
         mediaType=isVideo?"video":"image";
       }
