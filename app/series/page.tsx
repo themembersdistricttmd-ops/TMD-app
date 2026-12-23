@@ -25,11 +25,11 @@ export default async function SeriesPage() {
   const featuredSeason = seasons[0];
 
   return (
-    <main className="min-h-screen bg-[#070707] pb-36 pt-4 text-white">
+    <main className="min-h-screen bg-[#050505] pb-36 pt-2 text-white">
       <div className="mx-auto max-w-7xl">
         <header className="flex items-center justify-between px-4 py-3 sm:px-7">
           <Link href="/" className="text-[10px] font-black tracking-[.25em] text-zinc-500">THE MEMBERS DISTRICT</Link>
-          <span className="rounded-full border border-red-500/30 px-3 py-1.5 text-[9px] font-black tracking-[.2em] text-red-300">TMD ORIGINALS</span>
+          <span className="rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-[9px] font-black tracking-[.2em] text-red-300">TMD ORIGINALS · STREAMING</span>
         </header>
 
         <nav className="sticky top-0 z-30 flex gap-6 overflow-x-auto border-y border-white/10 bg-[#080808]/95 px-4 py-3 text-[10px] font-black tracking-[.18em] text-zinc-400 backdrop-blur sm:px-7">
@@ -40,11 +40,11 @@ export default async function SeriesPage() {
           <a href="#extras" className="shrink-0">EXTRAS</a>
         </nav>
 
-        <section id="featured" className="relative isolate mx-3 mt-3 min-h-[440px] overflow-hidden rounded-[26px] border border-white/10 bg-[#151515] sm:mx-6 sm:min-h-[570px]">
+        <section id="featured" className="relative isolate mx-0 mt-2 min-h-[520px] overflow-hidden border-y border-white/10 bg-[#111] sm:mx-6 sm:mt-4 sm:min-h-[620px] sm:rounded-[26px]">
           {featuredEpisode?.thumbnail_url && <img src={featuredEpisode.thumbnail_url} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />}
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/75 to-black/15" />
           <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-transparent to-black/10" />
-          <div className="flex min-h-[440px] max-w-2xl flex-col justify-end p-6 sm:min-h-[570px] sm:p-12">
+          <div className="flex min-h-[520px] max-w-2xl flex-col justify-end p-6 sm:min-h-[620px] sm:p-12">
             <p className="text-[9px] font-black tracking-[.4em] text-red-300">A THE MEMBERS DISTRICT ORIGINAL</p>
             <h1 className="mt-5 text-5xl font-black leading-[.88] tracking-[-.055em] sm:text-7xl">TMD<br /><span className="text-red-500">THE SERIES.</span></h1>
             <p className="mt-5 max-w-xl text-sm leading-7 text-zinc-200 sm:text-base">Real people. Real stories. No polished industry script. Step inside the music, the relationships, the business, and the moments that make The Members District.</p>
@@ -70,7 +70,7 @@ export default async function SeriesPage() {
             const seasonEpisodes = episodeRows.filter((episode: any) => episode.season_id === season.id);
             return <section key={season.id} className="mt-8">
               <div className="mb-4 flex items-end justify-between gap-4 px-4 sm:px-7"><div><p className="text-[9px] font-black tracking-[.25em] text-zinc-500">SEASON {String(season.season_number).padStart(2, "0")}</p><h3 className="mt-1 text-xl font-black">{season.title}</h3>{season.synopsis && <p className="mt-1 max-w-xl text-xs leading-5 text-zinc-500">{season.synopsis}</p>}</div><span className="shrink-0 text-[9px] font-bold tracking-[.15em] text-zinc-600">{seasonEpisodes.length} EPISODES</span></div>
-              {seasonEpisodes.length ? <div className="flex snap-x gap-4 overflow-x-auto px-4 pb-4 sm:px-7">{seasonEpisodes.map((episode: any) => <div key={episode.id} className="w-[290px] shrink-0 snap-start sm:w-[340px]"><SeriesEpisodePlayer episode={episode} /></div>)}</div> : <p className="px-4 text-xs text-zinc-600 sm:px-7">Episodes for this season are being prepared.</p>}
+              {seasonEpisodes.length ? <div className="flex snap-x gap-4 overflow-x-auto px-4 pb-4 sm:px-7">{seasonEpisodes.map((episode: any) => <div key={episode.id} className="min-w-0"><SeriesEpisodePlayer episode={episode} /></div>)}</div> : <p className="px-4 text-xs text-zinc-600 sm:px-7">Episodes for this season are being prepared.</p>}
             </section>;
           })}
         </section> : <section id="episodes" className="mx-4 mt-10 rounded-3xl border border-white/10 bg-[#111] p-7 sm:mx-7 sm:p-10"><p className="text-[9px] font-black tracking-[.35em] text-red-300">FIRST SEASON IN PRODUCTION</p><h2 className="mt-3 text-2xl font-black">The story is being built right now.</h2><p className="mt-3 max-w-2xl text-sm leading-7 text-zinc-400">Episodes appear here once produced, approved, and cleared for release. The production team manages seasons, episode order, cast, and release status from the CEO desk.</p><Link href="/admin/series" className="mt-5 inline-block text-xs font-bold text-red-300">Production workspace →</Link></section>}
