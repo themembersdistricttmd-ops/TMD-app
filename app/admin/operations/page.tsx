@@ -56,7 +56,7 @@ export default async function OperationsDeskPage() {
     <Link href="/admin" className="text-xs text-zinc-500 hover:text-white">← CEO Desk</Link>
     <p className="mt-7 text-[9px] font-black tracking-[.3em] text-red-300">THE MEMBERS DISTRICT · OPERATIONS</p>
     <h1 className="mt-2 text-4xl font-black tracking-tight sm:text-5xl">Command Center<span className="text-red-400">.</span></h1>
-    <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">One live work queue across talent, music, producers, Series, Gear and District events. Every count comes from the production database; open a department to take action.</p>
+    <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">One live work queue across talent, music, producers, Series, Merch and District events. Every count comes from the production database; open a department to take action.</p>
     <section className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {metrics.map(([label,value])=><div key={label} className="rounded-2xl border border-white/10 bg-[#111] p-4"><p className="text-[9px] font-black tracking-[.16em] text-zinc-500">{label}</p><p className="mt-3 text-3xl font-black">{value ?? "—"}</p></div>)}
     </section>
