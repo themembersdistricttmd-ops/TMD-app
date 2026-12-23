@@ -10,7 +10,7 @@ const destinations = [
   { key:"producers", label:"Producer roster", href:"/admin/beats", note:"Activate producer accounts and manage verification." },
   { key:"beats", label:"Beat listings", href:"/admin/beats", note:"Review beat listings, licensing prices and publishing." },
   { key:"episodes", label:"Series episodes", href:"/admin/series", note:"Review episodes, schedule releases and publish shows." },
-  { key:"gear", label:"Gear drafts", href:"/admin/gear", note:"Complete product details and publish upcoming drops." },
+  { key:"gear", label:"Merch drafts", href:"/admin/gear", note:"Complete product details and publish upcoming merch drops." },
   { key:"events", label:"Events", href:"/admin/events", note:"Prepare District experiences and publish event details." },
   { key:"clearances", label:"Production clearances", href:"/admin/series", note:"Resolve cast, appearance and location permissions." },
 ];
@@ -49,7 +49,7 @@ export default async function OperationsDeskPage() {
   const attention = queues.reduce((sum,item)=>sum+(item.count||0),0);
   const metrics = [
     ["APPROVED MUSIC",publishedMusic.count],["PUBLISHED BEATS",publishedBeats.count],
-    ["LIVE EPISODES",publishedEpisodes.count],["LIVE GEAR",publishedGear.count],
+    ["LIVE EPISODES",publishedEpisodes.count],["LIVE MERCH",publishedGear.count],
     ["LOW-STOCK ITEMS",lowStock.count],
   ];
   return <main className="min-h-screen bg-[#080808] px-4 py-7 text-white sm:px-6 md:px-10"><div className="mx-auto max-w-6xl">
