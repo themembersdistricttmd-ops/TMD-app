@@ -115,13 +115,13 @@ export default async function GearAdminPage({ searchParams }: { searchParams: Pr
     <p className="mt-7 text-[9px] font-black tracking-[.3em] text-red-300">TMD MERCHANDISE DIVISION</p>
     <h1 className="mt-2 text-4xl font-black tracking-tight">Merch<span className="text-red-400">.</span></h1>
     <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Build the TMD merchandise catalog, stage collections and drops, control stock, and manage product photography.</p>
-    {params.saved && <p className="mt-5 rounded-xl border border-white/10 bg-white/[.04] p-3 text-sm text-zinc-200">Changes saved to the live TMD Gear catalog.</p>}
+    {params.saved && <p className="mt-5 rounded-xl border border-white/10 bg-white/[.04] p-3 text-sm text-zinc-200">Changes saved to the live TMD Merch catalog.</p>}
     {params.error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">Could not save that change. Check the values and admin permissions.</p>}
     <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
       {[["PRODUCTS",(items || []).length],["PUBLISHED",published],["DRAFTS",(items || []).filter(x=>x.status==="draft").length],["LOW STOCK",lowStock]].map(([label,value])=><div key={label} className="rounded-2xl border border-white/10 bg-[#111] p-4"><p className="text-[9px] font-black tracking-[.18em] text-zinc-500">{label}</p><p className="mt-3 text-3xl font-black">{value}</p></div>)}
     </div>
     <section className="mt-9 rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-7">
-      <p className="text-[9px] font-black tracking-[.2em] text-red-300">PRODUCT DEVELOPMENT</p><h2 className="mt-1 text-xl font-black">Create a gear item</h2>
+      <p className="text-[9px] font-black tracking-[.2em] text-red-300">PRODUCT DEVELOPMENT</p><h2 className="mt-1 text-xl font-black">Create a merch item</h2>
       <form action={manageGear} className="mt-5 grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="action" value="create"/>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Product / drop name<input name="title" required placeholder="TMD Issue #001" className={field}/></label>
