@@ -57,7 +57,7 @@ export default function TMDDiscoveryExperience(){
       db.from("post_comments").select("post_id").in("post_id",postRows.map((x:any)=>x.id))
      ]);
      const profileMap=new Map((profiles.data||[]).map((x:any)=>[x.user_id,x]));
-     const count=(rows,id)=> (rows||[]).filter(x=>x.post_id===id).length;
+     const count=(rows: {post_id:string}[] | null | undefined, id:string): number => (rows||[]).filter((x: {post_id:string})=>x.post_id===id).length;
      setPosts(postRows.map((x:any)=>{const profile:any=profileMap.get(x.author_id);return {...x,author_name:profile?.display_name||profile?.username||"District Artist",avatar_url:profile?.avatar_url||null,likes:count(likes.data,x.id),comments:count(comments.data,x.id)}}));
     }
     if(r.error||e.error||m.error||p.error)setNotice("Some District content is still being added.");
