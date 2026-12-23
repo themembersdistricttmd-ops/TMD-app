@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";\nimport TMDPostActions from "@/components/TMDPostActions";
+import { createClient } from "@/lib/supabase/client";
+import TMDPostActions from "@/components/TMDPostActions";
 
 type Artist = { id:string; user_id:string|null; stage_name:string; bio:string|null; photo_url:string|null; cover_url:string|null; avatar_url:string|null };
 type Release = { id:string; artist_id:string|null; title:string; submission_type:"song"|"video"; created_at:string };
@@ -25,7 +26,8 @@ export default function TMDDiscoveryExperience(){
  const [merch,setMerch]=useState<Merch[]>([]);
  const [saved,setSaved]=useState<string[]>([]);
  const [loading,setLoading]=useState(true);
- const [notice,setNotice]=useState("");\n const [userId,setUserId]=useState<string|null>(null);
+ const [notice,setNotice]=useState("");
+ const [userId,setUserId]=useState<string|null>(null);
  useEffect(()=>{
   try{setSaved(JSON.parse(localStorage.getItem("tmd:explore-saved")||"[]"));}catch{setSaved([]);}
   const db=createClient();let active=true;
