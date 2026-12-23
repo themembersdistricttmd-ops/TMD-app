@@ -19,6 +19,7 @@ export default function TMDMessenger({ currentUserId }: { currentUserId: string 
   const [conversationSearch, setConversationSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [giftOpen, setGiftOpen] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -180,6 +181,24 @@ export default function TMDMessenger({ currentUserId }: { currentUserId: string 
     } finally {setSending(false);}
   }
 
+  async function sendGift(gift:{emoji:string;label:string}) {
+    if(!db||!currentUserId||!activeId||sending)return;
+    setSending(true);setNotice("");
+    try {
+      const {error}=await db.from("tmd_dm_messages").insert({
+        conversation_id:activeId,
+        sender_id:currentUserId,
+        body:"Sent you a "+gift.label+" "+gift.emoji,
+      });
+      if(error)throw error;
+      await db.from("tmd_dm_conversations").update({last_message_at:new Date().toISOString()}).eq("id",activeId);
+      setGiftOpen(false);
+      await loadMessages(activeId);
+    } catch(error) {
+      setNotice(error instanceof Error?error.message:"Gift couldn't be sent.");
+    } finally {setSending(false);}
+  }
+
   async function acceptRequest() {
     if(!db||!activeId)return;
     const {error}=await db.rpc("tmd_accept_direct_message",{p_conversation_id:activeId});
@@ -238,7 +257,8 @@ export default function TMDMessenger({ currentUserId }: { currentUserId: string 
           {replyTo&&<div className="mb-2 flex items-center justify-between rounded-lg bg-white/[.05] px-3 py-2 text-[10px] text-zinc-400">Replying to message<button type="button" onClick={()=>setReplyTo(null)} className="text-lg">×</button></div>}
           {file&&<div className="mb-2 flex items-center justify-between rounded-lg bg-white/[.05] px-3 py-2 text-[10px] text-zinc-400">{file.name}<button type="button" onClick={()=>setFile(null)}>Remove</button></div>}
           {emojiOpen&&<div className="mb-3 grid grid-cols-8 gap-1 rounded-2xl border border-white/10 bg-[#121212] p-2">{["😀","😂","🤣","🥹","😍","😘","😎","🤔","😭","🙏","❤️","🔥","💯","🙌","👏","🤝","🫶","👀","💀","✨","🎉","🎶","🎤","🎧","💸","🖤","🥶","😤","😈","🤦","💪","🏆"].map(emoji=><button key={emoji} type="button" onClick={()=>setDraft(value=>value+emoji)} className="grid aspect-square place-items-center rounded-lg text-xl transition hover:bg-white/10" aria-label={"Insert "+emoji}>{emoji}</button>)}</div>}
-          <div className="flex items-end gap-2"><button type="button" onClick={()=>fileRef.current?.click()} aria-label="Attach photo or video" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 text-lg text-zinc-300">＋</button><input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>setFile(e.target.files?.[0]||null)}/><button type="button" onClick={()=>setEmojiOpen(value=>!value)} aria-label="Open emoji keyboard" aria-expanded={emojiOpen} className={"grid h-11 w-11 shrink-0 place-items-center rounded-full border text-xl "+(emojiOpen?"border-red-400/50 bg-red-500/10":"border-white/10 text-zinc-300")}>☺</button><textarea value={draft} onChange={e=>{setDraft(e.target.value);if(channelRef.current)void channelRef.current.send({type:"broadcast",event:"typing",payload:{user_id:currentUserId}});}} rows={1} maxLength={4000} placeholder="Message…" className="min-h-11 max-h-32 min-w-0 flex-1 resize-none rounded-[22px] border border-white/10 bg-[#151515] px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-red-400/40"/><button type="button" onClick={()=>void sendMessage()} disabled={sending||(!draft.trim()&&!file)} className="h-11 shrink-0 rounded-full border border-red-300/20 bg-red-500 px-5 text-xs font-black text-white shadow-[0_0_24px_rgba(220,38,38,.18)] transition hover:bg-red-400 disabled:opacity-40">{sending?"…":"Send"}</button></div>
+          {giftOpen&&<div className="mb-3 rounded-2xl border border-red-500/20 bg-[#121212] p-3"><div className="mb-2 flex items-center justify-between"><p className="text-[9px] font-black tracking-[.2em] text-red-300">SEND A DISTRICT GIFT</p><button type="button" onClick={()=>setGiftOpen(false)} className="text-xs text-zinc-500">Close</button></div><div className="grid grid-cols-4 gap-2">{[{emoji:"🌹",label:"Rose"},{emoji:"🎁",label:"Gift"},{emoji:"💐",label:"Bouquet"},{emoji:"❤️",label:"Love"},{emoji:"🔥",label:"Fire"},{emoji:"👑",label:"Crown"},{emoji:"💎",label:"Diamond"},{emoji:"🏆",label:"Trophy"}].map(gift=><button key={gift.label} type="button" disabled={sending} onClick={()=>void sendGift(gift)} className="flex flex-col items-center gap-1 rounded-xl border border-white/[.07] bg-white/[.03] px-2 py-3 transition hover:border-red-400/40 hover:bg-red-500/10 disabled:opacity-40"><span className="text-2xl">{gift.emoji}</span><span className="text-[9px] font-bold text-zinc-300">{gift.label}</span></button>)}</div><p className="mt-2 text-[9px] text-zinc-600">Gifts are sent as messages in this conversation.</p></div>}
+          <div className="flex items-end gap-2"><button type="button" onClick={()=>fileRef.current?.click()} aria-label="Attach photo or video" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 text-lg text-zinc-300">＋</button><input ref={fileRef} type="file" accept="image/*,video/*" className="hidden" onChange={e=>setFile(e.target.files?.[0]||null)}/><button type="button" onClick={()=>setEmojiOpen(value=>!value)} aria-label="Open emoji keyboard" aria-expanded={emojiOpen} className={"grid h-11 w-11 shrink-0 place-items-center rounded-full border text-xl "+(emojiOpen?"border-red-400/50 bg-red-500/10":"border-white/10 text-zinc-300")}>☺</button><button type="button" onClick={()=>{setGiftOpen(value=>!value);setEmojiOpen(false);}} aria-label="Send a gift" aria-expanded={giftOpen} className={"grid h-11 w-11 shrink-0 place-items-center rounded-full border text-xl "+(giftOpen?"border-red-400/50 bg-red-500/10":"border-white/10 text-zinc-300")}>🎁</button><textarea value={draft} onChange={e=>{setDraft(e.target.value);if(channelRef.current)void channelRef.current.send({type:"broadcast",event:"typing",payload:{user_id:currentUserId}});}} rows={1} maxLength={4000} placeholder="Message…" className="min-h-11 max-h-32 min-w-0 flex-1 resize-none rounded-[22px] border border-white/10 bg-[#151515] px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-red-400/40"/><button type="button" onClick={()=>void sendMessage()} disabled={sending||(!draft.trim()&&!file)} className="h-11 shrink-0 rounded-full border border-red-300/20 bg-red-500 px-5 text-xs font-black text-white shadow-[0_0_24px_rgba(220,38,38,.18)] transition hover:bg-red-400 disabled:opacity-40">{sending?"…":"Send"}</button></div>
         </div>}
       </div>}
       {notice&&<p role="status" className="fixed bottom-4 left-4 right-4 z-10 mx-auto max-w-xl rounded-xl border border-white/10 bg-[#181818] px-4 py-3 text-xs text-zinc-200 shadow-2xl">{notice}</p>}
