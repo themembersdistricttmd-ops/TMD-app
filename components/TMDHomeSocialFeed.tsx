@@ -288,11 +288,6 @@ export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}=
 
     {notice && <p role="status" className="mb-4 rounded-xl border border-white/10 bg-white/[.05] px-4 py-3 text-xs text-zinc-300">{notice}</p>}
     {showPosts && <>    <section className="mb-9 overflow-hidden rounded-[24px] border border-white/10 bg-[#0b0b0b]">
-      <button type="button" onClick={()=>{if(!userId){window.location.href="/join?mode=login&next=/";return;}if(!canPublish){setNotice("Posting is available to approved TMD artists.");return;}setFile(null);setCaption("");setDestination("feed");setLocationLabel("");setComposerOpen(true);}} className="flex w-full items-center gap-3 border-b border-white/10 bg-[#101010] px-4 py-4 text-left transition hover:bg-[#151010]">
-        <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-red-500/35 bg-red-500/10 text-xl font-light text-red-300">{myAvatar?<img src={myAvatar} alt="" className="h-full w-full object-cover"/>:"＋"}</span>
-        <span className="min-w-0 flex-1"><span className="block text-xs font-bold text-white">What’s happening in your District?</span><span className="mt-1 block text-[10px] text-zinc-500">{canPublish?"Share a photo, video or moment":"Follow artists, react and join the conversation"}</span></span>
-        <span className="rounded-full bg-red-600 px-3 py-2 text-[10px] font-black text-white">CREATE</span>
-      </button>
       <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div className="flex items-center gap-1 rounded-full border border-white/10 bg-black p-1" aria-label="Feed filter">
         <button type="button" onClick={()=>setFeedMode("for-you")} aria-pressed={feedMode==="for-you"} className={"rounded-full px-4 py-2 text-[10px] font-black transition "+(feedMode==="for-you"?"bg-red-600 text-white":"text-zinc-400 hover:text-white")}>For You</button>
         <button type="button" onClick={()=>setFeedMode("following")} aria-pressed={feedMode==="following"} className={"rounded-full px-4 py-2 text-[10px] font-black transition "+(feedMode==="following"?"bg-red-600 text-white":"text-zinc-400 hover:text-white")}>Following</button>
