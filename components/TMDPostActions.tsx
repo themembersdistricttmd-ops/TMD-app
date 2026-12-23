@@ -160,17 +160,26 @@ export default function TMDPostActions({ postId, initialLikeCount, initiallyLike
     } finally { setShareSending(null); }
   }
 
+  async function recordPostShare() {
+    if (!db || !currentUserId) return;
+    const { error } = await db.rpc("tmd_record_post_share", { p_post_id: postId });
+    if (error) setNotice("The post was shared, but its activity notification couldn't be recorded.");
+  }
+
   async function copyPostLink() {
-    try { await navigator.clipboard.writeText(postUrl()); setShareOpen(false); setNotice("Post link copied."); }
-    catch { setNotice("Couldn't copy the link on this device."); }
+    try {
+      await navigator.clipboard.writeText(postUrl());
+      await recordPostShare();
+      setShareOpen(false); setNotice("Post link copied.");
+    } catch { setNotice("Couldn't copy the link on this device."); }
   }
 
   async function shareOutsideTMD() {
     const url = postUrl();
     const shareData = { title: post.display_name + " on The Members District", text: post.body || "Check out this post on TMD.", url };
     try {
-      if (navigator.share) await navigator.share(shareData);
-      else { await navigator.clipboard.writeText(url); setNotice("Post link copied."); }
+      if (navigator.share) { await navigator.share(shareData); await recordPostShare(); }
+      else { await navigator.clipboard.writeText(url); await recordPostShare(); setNotice("Post link copied."); }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
       setNotice("External sharing was cancelled. You can still copy the post link.");
