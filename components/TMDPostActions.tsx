@@ -222,6 +222,9 @@ export default function TMDPostActions({ postId, initialLikeCount, initiallyLike
     setReportOpen(false); setShareOpen(false); setNotice("Thanks. Your report was sent to the TMD moderation team.");
   }
 
+
+  return (
+    <div className="border-t border-white/[.08] bg-[#090909]">
     {storyPreviewOpen && <div className="fixed inset-0 z-[100030] flex items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Preview Story share">
       <section className="w-full max-w-sm overflow-hidden rounded-3xl border border-white/10 bg-[#101010]">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><div><p className="text-[10px] font-black tracking-[.2em] text-red-300">YOUR STORY</p><h3 className="mt-1 text-sm font-bold text-white">Preview before sharing</h3></div><button type="button" onClick={()=>setStoryPreviewOpen(false)} className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-xl text-zinc-300" aria-label="Close preview">×</button></div>
@@ -231,8 +234,6 @@ export default function TMDPostActions({ postId, initialLikeCount, initiallyLike
         <div className="flex gap-2 border-t border-white/10 p-4"><button type="button" onClick={()=>setStoryPreviewOpen(false)} className="flex-1 rounded-xl border border-white/15 py-3 text-xs font-bold text-white">Cancel</button><button type="button" onClick={()=>void shareToStory()} disabled={Boolean(shareSending)} className="flex-1 rounded-xl bg-red-600 py-3 text-xs font-black text-white disabled:opacity-50">{shareSending==="story"?"Sharing…":"Share to Story"}</button></div>
       </section>
     </div>}
-  return (
-    <div className="border-t border-white/[.08] bg-[#090909]">
       <div className="grid grid-cols-4 gap-1 px-3 py-2">
         <button type="button" onClick={() => onLike(post)} aria-label={initiallyLiked ? "Unlike post" : "Like post"} className={"group flex min-h-11 items-center justify-center gap-2 rounded-xl text-xs font-bold transition hover:bg-white/[.06] " + (initiallyLiked ? "text-red-300" : "text-zinc-300 hover:text-white")}>
           <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill={initiallyLiked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.6Z"/></svg>
