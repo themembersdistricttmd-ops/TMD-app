@@ -96,17 +96,11 @@ export default async function SubmissionsPage() {
             {item.beat_license_confirmed ? "Yes" : "No"}
           </p>
 
-          {item.signed_file_url && (
-            <p>
-              <a
-                href={item.signed_file_url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                View submitted file
-              </a>
-            </p>
-          )}
+          {item.signed_file_url && (item.submission_type === "video" ? (
+            <video src={item.signed_file_url} controls playsInline preload="metadata" style={{display:"block",width:"100%",maxHeight:"420px",background:"#000",borderRadius:"12px",marginTop:"14px"}} />
+          ) : (
+            <audio src={item.signed_file_url} controls preload="metadata" style={{display:"block",width:"100%",marginTop:"14px"}} />
+          ))}
 
           <form action={updateSubmission}>
             <input
