@@ -112,9 +112,9 @@ export default async function GearAdminPage({ searchParams }: { searchParams: Pr
   const lowStock = (items || []).filter(x => x.status === "published" && x.stock_quantity <= 5).length;
   return <main className="min-h-screen bg-[#080808] px-4 py-7 text-white sm:px-6 md:px-10"><div className="mx-auto max-w-6xl">
     <Link href="/admin" className="text-xs text-zinc-500 hover:text-white">← CEO Desk</Link>
-    <p className="mt-7 text-[9px] font-black tracking-[.3em] text-red-300">TMD COMMERCE DIVISION</p>
-    <h1 className="mt-2 text-4xl font-black tracking-tight">Gear & Drops<span className="text-red-400">.</span></h1>
-    <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Build the product catalog, stage drops, control stock and keep a traceable record of every inventory adjustment.</p>
+    <p className="mt-7 text-[9px] font-black tracking-[.3em] text-red-300">TMD MERCHANDISE DIVISION</p>
+    <h1 className="mt-2 text-4xl font-black tracking-tight">Merch<span className="text-red-400">.</span></h1>
+    <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Build the TMD merchandise catalog, stage collections and drops, control stock, and manage product photography.</p>
     {params.saved && <p className="mt-5 rounded-xl border border-white/10 bg-white/[.04] p-3 text-sm text-zinc-200">Changes saved to the live TMD Gear catalog.</p>}
     {params.error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">Could not save that change. Check the values and admin permissions.</p>}
     <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
