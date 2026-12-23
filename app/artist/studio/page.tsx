@@ -13,7 +13,7 @@ export default async function ArtistStudioPage() {
 
   const { data: submissions } = await db.from("submissions").select("id,title,submission_type,file_url,status,created_at,beat_license_confirmed").eq("artist_id", artist.id).order("created_at", { ascending: false });
   const playableSubmissions = await Promise.all((submissions || []).map(async (item) => {
-    if (item.submission_type !== "video" || !item.file_url) return { ...item, previewUrl: null };
+    if (!item.file_url) return { ...item, previewUrl: null };
     const { data } = await db.storage.from("tmd-artist-submissions").createSignedUrl(item.file_url, 60 * 60);
     return { ...item, previewUrl: data?.signedUrl || null };
   }));
@@ -29,7 +29,7 @@ export default async function ArtistStudioPage() {
     <section className="mt-10"><div className="flex items-center justify-between"><h2 className="text-xl font-bold">Your submissions</h2><span className="text-xs text-zinc-500">{playableSubmissions.length} total</span></div>
       {!playableSubmissions.length&&<p className="mt-4 text-sm text-zinc-500">Your submitted music and videos will appear here.</p>}
       <div className="mt-4 grid gap-3">{playableSubmissions.map(item=><article key={item.id} className="rounded-xl border border-white/10 bg-white/[.03] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold">{item.title}</h3><p className="mt-1 text-xs uppercase tracking-wider text-zinc-500">{item.submission_type} · {new Date(item.created_at).toLocaleDateString()}</p></div><span className="rounded-full border border-red-300/20 px-3 py-1 text-[10px] uppercase tracking-wider text-red-200">{item.status}</span></div>
-        {item.submission_type==="video"&&<div className="mt-4">{item.previewUrl?<video src={item.previewUrl} controls playsInline preload="metadata" className="max-h-[480px] w-full rounded-xl bg-black"/>:<p className="text-xs text-zinc-500">Video preview is temporarily unavailable. Try refreshing the page.</p>}</div>}
+        {item.previewUrl&&<div className="mt-4">{item.submission_type==="video"?<video src={item.previewUrl} controls playsInline preload="metadata" className="max-h-[480px] w-full rounded-xl bg-black"/>:<audio src={item.previewUrl} controls preload="metadata" className="w-full"/>}</div>}{!item.previewUrl&&<p className="mt-3 text-xs text-zinc-500">Media preview is temporarily unavailable. Try refreshing the page.</p>}
         <p className="mt-3 text-xs text-zinc-500">Beat/license confirmation: {item.beat_license_confirmed?"Confirmed":"Not applicable / not confirmed"}</p></article>)}</div>
     </section>
   </div></main>;
