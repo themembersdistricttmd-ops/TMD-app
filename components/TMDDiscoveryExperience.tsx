@@ -51,7 +51,7 @@ export default function TMDDiscoveryExperience(){
     const postRows=p.data||[];
     if(postRows.length){
      const authorIds=[...new Set(postRows.map((x:any)=>x.author_id))];
-     const [profiles,likes,comments]=await Promise.all([
+     const [profiles,likes,comments,likesMine]=await Promise.all([
       db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id",authorIds),
       db.from("post_likes").select("post_id").in("post_id",postRows.map((x:any)=>x.id)),
       db.from("post_comments").select("post_id").in("post_id",postRows.map((x:any)=>x.id))
@@ -109,7 +109,7 @@ export default function TMDDiscoveryExperience(){
        </div>
        {post.body&&<p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{post.body}</p>}
        {post.media_url&&(post.media_type==="video"?<video src={post.media_url} controls playsInline preload="metadata" className="mt-3 max-h-[520px] w-full rounded-2xl bg-black object-contain"/>:<img src={post.media_url} alt="" className="mt-3 max-h-[520px] w-full rounded-2xl object-cover"/>)}
-       <TMDPostActions postId={post.id} initialLikeCount={post.likes} initiallyLiked={post.liked} currentUserId={userId} onLike={toggleLike} post={post}/>
+       <TMDPostActions postId={post.id} initialLikeCount={post.likes} initiallyLiked={post.liked} currentUserId={userId} onLike={toggleLike} post={{...post,display_name:post.author_name}}/>
       </article>)}
      </div>
     </section>}
