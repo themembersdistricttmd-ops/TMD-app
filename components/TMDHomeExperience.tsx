@@ -159,7 +159,7 @@ export default function TMDHomeExperience() {
   return (
     <main className="tmd-app-shell min-h-screen w-full min-w-0 overflow-x-clip bg-black px-4 pb-32 pt-5 text-white sm:px-6">
       <div className="mx-auto w-full min-w-0 max-w-6xl">
-        <TMDHomeSocialFeed />
+        <TMDHomeSocialFeed showPosts={false} />
 
         <section className="relative isolate min-h-[500px] overflow-hidden rounded-[30px] border border-white/10 bg-[#090909] sm:min-h-[570px]">
           {featuredArtist?.cover_url ? (
