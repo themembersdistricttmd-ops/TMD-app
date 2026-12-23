@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
 import TMDFeedVideo from "@/components/TMDFeedVideo";
+import { uploadTMDMedia } from "@/lib/storage/resumable-upload";
 
 type Post = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name:string|null; location_address:string|null; location_latitude:number|null; location_longitude:number|null; created_at:string; like_count:number; comment_count:number; liked:boolean };
 type PostLocation = { name:string; address:string; latitude:number; longitude:number };
@@ -224,8 +225,7 @@ export default function ArtistSocialProfile({artistId,artistUserId,artistName,ar
         if(submittedFile.size>(isVideo?100:15)*1024*1024)throw new Error(isVideo?"Videos must be 100 MB or smaller.":"Images must be 15 MB or smaller.");
         const ext=submittedFile.name.split(".").pop()?.toLowerCase()||(isVideo?"mp4":"jpg");
         uploadedPath=currentUserId+"/"+crypto.randomUUID()+"."+ext;
-        const {error:uploadError}=await db.storage.from("tmd-artist-posts").upload(uploadedPath,submittedFile,{upsert:false,contentType:submittedFile.type,cacheControl:"31536000"});
-        if(uploadError)throw uploadError;
+        await uploadTMDMedia(db,"tmd-artist-posts",uploadedPath,submittedFile);
         mediaUrl=db.storage.from("tmd-artist-posts").getPublicUrl(uploadedPath).data.publicUrl;
         mediaType=isVideo?"video":"image";
       }
