@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";\nimport TMDPostActions from "@/components/TMDPostActions";
 
 type Artist = { id:string; user_id:string|null; stage_name:string; bio:string|null; photo_url:string|null; cover_url:string|null; avatar_url:string|null };
 type Release = { id:string; artist_id:string|null; title:string; submission_type:"song"|"video"; created_at:string };
 type EventItem = { id:string; title:string; description:string|null; location:string|null; event_date:string|null };
 type Merch = { id:string; title:string; description:string|null; price:number|null; image_url:string|null; product_url:string|null; stock_quantity:number; drop_name:string|null };
-type FeedPost = {id:string;author_id:string;body:string|null;media_url:string|null;media_type:string|null;category:string;created_at:string;author_name:string;avatar_url:string|null;likes:number;comments:number};
+type FeedPost = {id:string;author_id:string;body:string|null;media_url:string|null;media_type:string|null;category:string;created_at:string;author_name:string;avatar_url:string|null;likes:number;comments:number;liked:boolean};
 type Category = "all"|"music"|"videos"|"events"|"gear";
 const categories:{id:Category;label:string}[]=[
  {id:"all",label:"For you"},{id:"music",label:"Music"},
@@ -25,7 +25,7 @@ export default function TMDDiscoveryExperience(){
  const [merch,setMerch]=useState<Merch[]>([]);
  const [saved,setSaved]=useState<string[]>([]);
  const [loading,setLoading]=useState(true);
- const [notice,setNotice]=useState("");
+ const [notice,setNotice]=useState("");\n const [userId,setUserId]=useState<string|null>(null);
  useEffect(()=>{
   try{setSaved(JSON.parse(localStorage.getItem("tmd:explore-saved")||"[]"));}catch{setSaved([]);}
   const db=createClient();let active=true;
@@ -58,7 +58,7 @@ export default function TMDDiscoveryExperience(){
      ]);
      const profileMap=new Map((profiles.data||[]).map((x:any)=>[x.user_id,x]));
      const count=(rows: {post_id:string}[] | null | undefined, id:string): number => (rows||[]).filter((x: {post_id:string})=>x.post_id===id).length;
-     setPosts(postRows.map((x:any)=>{const profile:any=profileMap.get(x.author_id);return {...x,author_name:profile?.display_name||profile?.username||"District Artist",avatar_url:profile?.avatar_url||null,likes:count(likes.data,x.id),comments:count(comments.data,x.id)}}));
+     setPosts(postRows.map((x:any)=>{const profile:any=profileMap.get(x.author_id);return {...x,author_name:profile?.display_name||profile?.username||"District Artist",avatar_url:profile?.avatar_url||null,likes:count(likes.data,x.id),comments:count(comments.data,x.id),liked:(likesMine.data||[]).some((l:any)=>l.post_id===x.id)}}));
     }
     if(r.error||e.error||m.error||p.error)setNotice("Some District content is still being added.");
    }catch{if(active)setNotice("Explore couldn't load everything. Try again in a moment.");}
@@ -66,6 +66,7 @@ export default function TMDDiscoveryExperience(){
   }
   void load();return()=>{active=false;};
  },[]);
+ async function toggleLike(post:FeedPost){if(!db)return;if(!userId){window.location.href="/join?mode=login&next="+encodeURIComponent("/explore");return;}const next=!post.liked;setPosts(current=>current.map(x=>x.id===post.id?{...x,liked:next,likes:Math.max(0,x.likes+(next?1:-1))}:x));const result=next?await db.from("post_likes").insert({post_id:post.id,user_id:userId}):await db.from("post_likes").delete().eq("post_id",post.id).eq("user_id",userId);if(result.error){setPosts(current=>current.map(x=>x.id===post.id?{...x,liked:!next,likes:Math.max(0,x.likes+(next?-1:1))}:x));setNotice("Couldn't update that reaction. Try again.");}}
  const artistName=(id:string|null)=>artists.find(x=>x.id===id)?.stage_name||"TMD Artist";
  const needle=query.trim().toLowerCase();
 
@@ -108,7 +109,7 @@ export default function TMDDiscoveryExperience(){
        </div>
        {post.body&&<p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{post.body}</p>}
        {post.media_url&&(post.media_type==="video"?<video src={post.media_url} controls playsInline preload="metadata" className="mt-3 max-h-[520px] w-full rounded-2xl bg-black object-contain"/>:<img src={post.media_url} alt="" className="mt-3 max-h-[520px] w-full rounded-2xl object-cover"/>)}
-       <div className="mt-3 flex gap-6 text-xs text-zinc-500"><span>♥ {post.likes}</span><span>◯ {post.comments} comments</span><span>↗ Share</span></div>
+       <TMDPostActions postId={post.id} initialLikeCount={post.likes} initiallyLiked={post.liked} currentUserId={userId} onLike={toggleLike} post={post}/>
       </article>)}
      </div>
     </section>}
@@ -126,8 +127,8 @@ export default function TMDDiscoveryExperience(){
      <div className="flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:px-6">{visibleEvents.map(x=><article key={x.id} className="w-[260px] shrink-0 snap-start rounded-2xl border border-white/10 bg-[#111] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-[9px] font-black tracking-[.2em] text-red-400">DISTRICT EVENT</p><h3 className="mt-2 text-lg font-black">{x.title}</h3></div><div className="rounded-xl bg-red-600/15 px-3 py-2 text-center text-xs font-black text-red-300">{x.event_date?new Date(x.event_date).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"TBA"}</div></div>{x.description&&<p className="mt-3 line-clamp-2 text-xs leading-5 text-zinc-400">{x.description}</p>}<p className="mt-4 text-[10px] text-zinc-500">{x.location||"Location to be announced"}</p></article>)}</div>
     </section>}
     {showGear&&visibleMerch.length>0&&<section>
-     <div className="mb-4 flex items-end justify-between px-4 sm:px-6"><div><p className="text-[9px] font-black tracking-[.3em] text-red-400">DISTRICT EXCLUSIVES</p><h2 className="mt-1 text-xl font-black sm:text-2xl">Latest drops</h2></div><Link href="/store" className="text-[10px] font-bold text-red-400">Visit store ↗</Link></div>
-     <div className="grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:px-6 lg:grid-cols-4">{visibleMerch.slice(0,8).map(x=><article key={x.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#111]">{x.image_url?<img src={x.image_url} alt={x.title} className="aspect-[4/5] w-full object-cover"/>:<div className="grid aspect-[4/5] place-items-center bg-[#171717] text-3xl font-black text-zinc-600">TMD</div>}<div className="p-3"><p className="text-[9px] font-black tracking-[.18em] text-red-400">{x.drop_name||"TMD DROP"}</p><h3 className="mt-1 line-clamp-1 text-sm font-black">{x.title}</h3><div className="mt-3 flex items-center justify-between gap-2"><span className="text-xs font-black">{x.price==null?"Coming soon":"$"+Number(x.price).toFixed(2)}</span>{x.product_url&&x.stock_quantity>0&&<a href={x.product_url} target="_blank" rel="noreferrer" className="text-[10px] font-bold text-red-400">Shop ↗</a>}</div></div></article>)}</div>
+     <div className="mb-4 flex items-end justify-between px-4 sm:px-6"><div><p className="text-[9px] font-black tracking-[.3em] text-red-400">DISTRICT EXCLUSIVES</p><h2 className="mt-1 text-xl font-black sm:text-2xl">Latest drops</h2></div><Link href="/closet" className="text-[10px] font-bold text-red-400">Visit TMD Closet ↗</Link></div>
+     <div className="mx-4 rounded-2xl border border-white/10 bg-[#111] p-4 sm:mx-6"><p className="text-xs text-zinc-400">Browse the full collection with product details, front and back views, size and color choices, and your shopping bag.</p><Link href="/closet" className="mt-3 inline-flex rounded-full bg-red-500 px-5 py-3 text-[10px] font-black text-white">SHOP ALL TMD GEAR ↗</Link></div>
     </section>}
     {!hasVisibleContent&&<div className="mx-4 rounded-3xl border border-white/10 bg-[#101010] px-5 py-16 text-center sm:mx-6"><p className="text-2xl font-black">The next discovery is coming.</p><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-zinc-500">Fresh posts, music, videos, events and District drops will show up here as they are published.</p></div>}
    </div>}
