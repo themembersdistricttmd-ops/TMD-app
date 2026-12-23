@@ -6,6 +6,7 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
+import TMDFeedVideo from "@/components/TMDFeedVideo";
 
 type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean; comment_count:number };
 type StoryItem = { id:string; media_url:string; media_type:"image"|"video"; created_at:string; shared_post_id?:string|null };
@@ -302,7 +303,7 @@ export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}=
           </div>}
         </div>
         {post.status==="hidden"&&<p className="mx-4 mt-2 text-[10px] font-bold text-amber-300">ARCHIVED · ONLY YOU CAN SEE THIS</p>}
-        {post.media_url && <button type="button" onClick={()=>void openPost(post.id)} aria-label="Open post" className="block w-full bg-black text-left">{post.media_type==="video" ? <video src={post.media_url} playsInline muted preload="metadata" className="max-h-[70vh] w-full object-contain"/> : <img src={post.media_url} alt="District post" loading="lazy" className="max-h-[70vh] w-full object-contain"/>}</button>}
+        {post.media_url && (post.media_type==="video" ? <TMDFeedVideo src={post.media_url} onClick={()=>void openPost(post.id)} className="max-h-[70vh] w-full object-contain"/> : <button type="button" onClick={()=>void openPost(post.id)} aria-label="Open post" className="block w-full bg-black text-left"><img src={post.media_url} alt="District post" loading="lazy" className="max-h-[70vh] w-full object-contain"/></button>)}
         {editingPost===post.id?<div className="p-4"><textarea value={editBody} onChange={event=>setEditBody(event.target.value)} maxLength={2000} className="min-h-24 w-full rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none"/><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={()=>setEditingPost(null)} className="rounded-lg px-3 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={async()=>{const {error}=await db.from("posts").update({body:editBody.trim()||null}).eq("id",post.id).eq("author_id",userId);if(error)setNotice(error.message);else{setEditingPost(null);setNotice("Changes saved.");await loadFeed();}}} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-black">Save changes</button></div></div>:post.body&&<button type="button" onClick={()=>void openPost(post.id)} className="block w-full px-4 py-3 text-left whitespace-pre-wrap text-sm leading-6 text-zinc-200">{post.body}</button>}
         <TMDPostActions postId={post.id} initialLikeCount={post.like_count} initiallyLiked={post.liked} currentUserId={userId} onLike={toggleLike} post={post} />
        </article>)}</div> : <div className="px-5 py-8 text-center"><p className="text-sm font-bold">The District feed is ready.</p><p className="mt-1 text-xs text-zinc-500">Posts, videos and moments from across the District will show up here.</p></div>}
