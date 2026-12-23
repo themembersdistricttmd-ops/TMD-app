@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import TMDPostActions from "@/components/TMDPostActions";
+import TMDFeedVideo from "@/components/TMDFeedVideo";
 
 type Artist = { id:string; user_id:string|null; stage_name:string; bio:string|null; photo_url:string|null; cover_url:string|null; avatar_url:string|null };
 type Release = { id:string; artist_id:string|null; title:string; submission_type:"song"|"video"; created_at:string };
@@ -126,7 +127,7 @@ export default function TMDDiscoveryExperience(){
         <span className="text-red-400">•••</span>
        </div>
        {post.body&&<p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{post.body}</p>}
-       {post.media_url&&(post.media_type==="video"?<video src={post.media_url} controls playsInline preload="metadata" className="mt-3 max-h-[520px] w-full rounded-2xl bg-black object-contain"/>:<img src={post.media_url} alt="" className="mt-3 max-h-[520px] w-full rounded-2xl object-cover"/>)}
+       {post.media_url&&(post.media_type==="video"?<TMDFeedVideo src={post.media_url} className="mt-3 max-h-[520px] w-full rounded-2xl object-contain"/>:<img src={post.media_url} alt="" className="mt-3 max-h-[520px] w-full rounded-2xl object-cover"/>)}
        <TMDPostActions postId={post.id} initialLikeCount={post.likes} initiallyLiked={post.liked} currentUserId={userId} onLike={toggleLike} post={{...post,display_name:post.author_name}}/>
       </article>)}
      </div>
