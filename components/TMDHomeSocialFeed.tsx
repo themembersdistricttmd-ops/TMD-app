@@ -15,8 +15,6 @@ type PostComment = { id:string; author_id:string; body:string; created_at:string
 export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}={}) {
   const db = useMemo(() => createClient(), []);
   const [userId,setUserId] = useState<string|null>(null);
-  const [followingIds,setFollowingIds] = useState<string[]>([]);
-  const [feedMode,setFeedMode] = useState<"for-you"|"following">("for-you");
   const [artistId,setArtistId] = useState<string|null>(null);
   const [canPublish,setCanPublish] = useState(false);
   const [myName,setMyName] = useState("District Member");
@@ -60,19 +58,17 @@ export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}=
       const {data:{user}} = await db.auth.getUser();
       setUserId(user?.id || null);
       if (user) {
-        const [{data:profile},{data:artist},{data:follows}] = await Promise.all([
+        const [{data:profile},{data:artist}] = await Promise.all([
           db.from("member_profiles").select("display_name,username,avatar_url").eq("user_id",user.id).maybeSingle(),
           db.from("artist_profiles").select("id,stage_name").eq("user_id",user.id).eq("status","active").maybeSingle(),
-          db.from("member_follows").select("followed_id").eq("follower_id",user.id),
         ]);
-        setFollowingIds((follows||[]).map((row:any)=>row.followed_id));
         setMyName(artist?.stage_name || profile?.display_name || "District Member");
         setMyAvatar(profile?.avatar_url || null);
         setArtistId(artist?.id || null);
         setCanPublish(Boolean(artist));
 
       } else {
-        setMyName("District Member");setMyAvatar(null);setArtistId(null);setCanPublish(false);setFollowingIds([]);
+        setMyName("District Member");setMyAvatar(null);setArtistId(null);setCanPublish(false);
       }
       const {data:rows,error} = await db.from("posts").select("id,author_id,body,media_url,media_type,location_name,status,created_at").in("status",user?.id?["published","hidden"]:["published"]).order("created_at",{ascending:false}).limit(60);
       if (error) throw error;
@@ -267,7 +263,7 @@ export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}=
   const ownStoryIndex=storyGroups.findIndex(group=>group.user_id===userId);
   const ownStoryLive=ownStoryIndex>=0;
   const selectedPost=posts.find(post=>post.id===selectedPostId)||null;
-  const visiblePosts=feedMode==="following"?posts.filter(post=>post.author_id===userId||followingIds.includes(post.author_id)):posts;
+  const visiblePosts=posts;
   const activeStoryGroup=activeStory?storyGroups[activeStory.group]:null;
   const activeStoryItem=activeStoryGroup?.items[activeStory?.item||0]||null;
 
@@ -288,10 +284,7 @@ export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}=
 
     {notice && <p role="status" className="mb-4 rounded-xl border border-white/10 bg-white/[.05] px-4 py-3 text-xs text-zinc-300">{notice}</p>}
     {showPosts && <>    <section className="mb-9 overflow-hidden rounded-[24px] border border-white/10 bg-[#0b0b0b]">
-      <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><div className="flex items-center gap-1 rounded-full border border-white/10 bg-black p-1" aria-label="Feed filter">
-        <button type="button" onClick={()=>setFeedMode("for-you")} aria-pressed={feedMode==="for-you"} className={"rounded-full px-4 py-2 text-[10px] font-black transition "+(feedMode==="for-you"?"bg-red-600 text-white":"text-zinc-400 hover:text-white")}>For You</button>
-        <button type="button" onClick={()=>setFeedMode("following")} aria-pressed={feedMode==="following"} className={"rounded-full px-4 py-2 text-[10px] font-black transition "+(feedMode==="following"?"bg-red-600 text-white":"text-zinc-400 hover:text-white")}>Following</button>
-      </div><button type="button" onClick={()=>{setLoading(true);void loadFeed();}} className="text-[10px] font-bold text-zinc-400">Refresh</button></div>
+      <div className="flex items-center justify-end border-b border-white/10 px-4 py-3"><button type="button" onClick={()=>{setLoading(true);void loadFeed();}} className="text-[10px] font-bold text-zinc-400">Refresh feed</button></div>
       {loading ? <div className="space-y-3 p-4"><div className="h-10 animate-pulse rounded-xl bg-white/[.05]"/><div className="aspect-square animate-pulse rounded-xl bg-white/[.05]"/></div> :
        visiblePosts.length ? <div className="divide-y divide-white/10">{visiblePosts.map(post=><article key={post.id} id={"post-"+post.id} className="min-w-0 scroll-mt-24">
         <div className="flex items-center gap-3 px-4 py-3">
@@ -311,7 +304,7 @@ export default function TMDHomeSocialFeed({showPosts=true}:{showPosts?:boolean}=
         {post.media_url && <button type="button" onClick={()=>void openPost(post.id)} aria-label="Open post" className="block w-full bg-black text-left">{post.media_type==="video" ? <video src={post.media_url} playsInline muted preload="metadata" className="max-h-[70vh] w-full object-contain"/> : <img src={post.media_url} alt="District post" loading="lazy" className="max-h-[70vh] w-full object-contain"/>}</button>}
         {editingPost===post.id?<div className="p-4"><textarea value={editBody} onChange={event=>setEditBody(event.target.value)} maxLength={2000} className="min-h-24 w-full rounded-xl border border-white/10 bg-[#111] p-3 text-sm text-white outline-none"/><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={()=>setEditingPost(null)} className="rounded-lg px-3 py-2 text-xs text-zinc-400">Cancel</button><button type="button" onClick={async()=>{const {error}=await db.from("posts").update({body:editBody.trim()||null}).eq("id",post.id).eq("author_id",userId);if(error)setNotice(error.message);else{setEditingPost(null);setNotice("Changes saved.");await loadFeed();}}} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-black">Save changes</button></div></div>:post.body&&<button type="button" onClick={()=>void openPost(post.id)} className="block w-full px-4 py-3 text-left whitespace-pre-wrap text-sm leading-6 text-zinc-200">{post.body}</button>}
         <TMDPostActions postId={post.id} initialLikeCount={post.like_count} initiallyLiked={post.liked} currentUserId={userId} onLike={toggleLike} post={post} />
-       </article>)}</div> : <div className="px-5 py-8 text-center"><p className="text-sm font-bold">{feedMode==="following"?"Your Following feed is warming up.":"The feed is ready."}</p><p className="mt-1 text-xs text-zinc-500">{feedMode==="following"?"Follow artists in Explore to build a feed around your people.":"The first District posts will show up here."}</p></div>}
+       </article>)}</div> : <div className="px-5 py-8 text-center"><p className="text-sm font-bold">The District feed is ready.</p><p className="mt-1 text-xs text-zinc-500">Posts, videos and moments from across the District will show up here.</p></div>}
     </section>
 
     </>}
