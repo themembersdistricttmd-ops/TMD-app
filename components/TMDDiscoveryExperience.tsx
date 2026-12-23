@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import TMDPostActions from "@/components/TMDPostActions";
 import TMDFeedVideo from "@/components/TMDFeedVideo";
+import { useTMDMusicPlayer } from "@/components/TMDMusicPlayer";
 
 type Artist = { id:string; user_id:string|null; stage_name:string; bio:string|null; photo_url:string|null; cover_url:string|null; avatar_url:string|null };
 type Release = { id:string; artist_id:string|null; title:string; submission_type:"song"|"video"; created_at:string };
@@ -32,6 +33,7 @@ export default function TMDDiscoveryExperience(){
  const [notice,setNotice]=useState("");
  const [userId,setUserId]=useState<string|null>(null);
  const db=useMemo(()=>createClient(),[]);
+ const {playTrack,track:activeTrack,playing}=useTMDMusicPlayer();
  useEffect(()=>{
   try{setSaved(JSON.parse(localStorage.getItem("tmd:explore-saved")||"[]"));}catch{setSaved([]);}
   let active=true;
@@ -137,7 +139,7 @@ export default function TMDDiscoveryExperience(){
      <div className="grid gap-3 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
       {visibleReleases.slice(0,6).map(x=><article key={x.id} className="group flex min-h-32 gap-3 overflow-hidden rounded-2xl border border-white/10 bg-[#111] p-3 transition hover:border-red-500/30 hover:bg-[#151010]">
        <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl border border-red-500/20 bg-[radial-gradient(circle_at_50%_20%,#4b1717,#130909_70%)] text-3xl text-red-300">{x.submission_type==="song"?"♫":"▶"}</div>
-       <div className="flex min-w-0 flex-1 flex-col justify-center"><p className="text-[9px] font-black tracking-[.2em] text-red-400">{x.submission_type==="song"?"NEW MUSIC":"NEW VIDEO"}</p><h3 className="mt-1 line-clamp-2 text-sm font-black">{x.title}</h3><p className="mt-1 text-[10px] text-zinc-500">{artistName(x.artist_id)} · {new Date(x.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</p><Link href={x.submission_type==="song"?"/music":"/series"} className="mt-3 text-[10px] font-bold text-zinc-300 group-hover:text-red-300">{x.submission_type==="song"?"Listen in TMD Music":"Watch on TMD Series"} ↗</Link></div>
+       <div className="flex min-w-0 flex-1 flex-col justify-center"><p className="text-[9px] font-black tracking-[.2em] text-red-400">{x.submission_type==="song"?"NEW MUSIC":"NEW VIDEO"}</p><h3 className="mt-1 line-clamp-2 text-sm font-black">{x.title}</h3><p className="mt-1 text-[10px] text-zinc-500">{artistName(x.artist_id)} · {new Date(x.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</p>{x.submission_type==="song"?<button type="button" onClick={()=>{const queue=visibleReleases.filter(item=>item.submission_type==="song").map(item=>({id:item.id,title:item.title,artist:artistName(item.artist_id),src:"/api/releases/"+item.id}));const selected=queue.find(item=>item.id===x.id);if(selected)playTrack(selected,queue);}} className="mt-3 text-left text-[10px] font-bold text-zinc-300 group-hover:text-red-300">{activeTrack?.id===x.id&&playing?"Playing now · TMD Player":"▶  Play in TMD Music"}</button>:<Link href="/series" className="mt-3 text-[10px] font-bold text-zinc-300 group-hover:text-red-300">Watch on TMD Series ↗</Link>}</div>
       </article>)}
      </div>
     </section>}
