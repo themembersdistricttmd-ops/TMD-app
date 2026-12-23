@@ -30,6 +30,7 @@ export default function TMDPostActions({ postId, initialLikeCount, initiallyLike
   const [shareSearch, setShareSearch] = useState("");
   const [shareLoading, setShareLoading] = useState(false);
   const [shareSending, setShareSending] = useState<string | null>(null);
+  const [storyPreviewOpen, setStoryPreviewOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("spam");
 
@@ -139,25 +140,53 @@ export default function TMDPostActions({ postId, initialLikeCount, initiallyLike
 
   async function shareToStory() {
     if (!db || !currentUserId || !post.media_url || shareSending) return;
-    setShareSending("story"); setNotice("");
+    setShareSending("story");
+    setNotice("");
     try {
       const { data: artist, error: artistError } = await db.from("artist_profiles")
         .select("id").eq("user_id", currentUserId).eq("status", "active").maybeSingle();
       if (artistError) throw artistError;
       if (!artist) throw new Error("Sharing posts to Stories is available to approved TMD artists.");
-      const { error } = await db.from("artist_stories").insert({
-        artist_id: artist.id, user_id: currentUserId, media_url: post.media_url,
-        media_type: post.media_type === "video" ? "video" : "image",
-        shared_post_id: postId, expires_at: new Date(Date.now() + 86400000).toISOString(),
+
+      // Stories own their media object so expiry/deletion never points at another post's file.
+      const mediaResponse = await fetch(post.media_url);
+      if (!mediaResponse.ok) throw new Error("The original post media couldn't be loaded for your Story.");
+      const mediaBlob = await mediaResponse.blob();
+      const isVideo = post.media_type === "video";
+      const mime = mediaBlob.type || (isVideo ? "video/mp4" : "image/jpeg");
+      const extension = mime.includes("quicktime") ? "mov" : mime.includes("webm") ? "webm" : mime.includes("png") ? "png" : mime.includes("gif") ? "gif" : isVideo ? "mp4" : "jpg";
+      const storagePath = currentUserId + "/" + crypto.randomUUID() + "." + extension;
+      const { error: uploadError } = await db.storage.from("tmd-stories").upload(storagePath, mediaBlob, {
+        upsert: false, contentType: mime, cacheControl: "3600",
       });
-      if (error) throw error;
+      if (uploadError) throw uploadError;
+      const storyUrl = db.storage.from("tmd-stories").getPublicUrl(storagePath).data.publicUrl;
+      const { error: insertError } = await db.from("artist_stories").insert({
+        artist_id: artist.id,
+        user_id: currentUserId,
+        media_url: storyUrl,
+        media_type: isVideo ? "video" : "image",
+        storage_path: storagePath,
+        shared_post_id: postId,
+        expires_at: new Date(Date.now() + 86400000).toISOString(),
+      });
+      if (insertError) {
+        await db.storage.from("tmd-stories").remove([storagePath]);
+        throw insertError;
+      }
+
       const { error: notifyError } = await db.rpc("tmd_record_post_share", { p_post_id: postId });
-      if (notifyError) throw notifyError;
       setShareOpen(false);
-      setNotice("Post added to your TMD Story for 24 hours.");
+      setStoryPreviewOpen(false);
+      setNotice(notifyError
+        ? "Your post is now on your Story for 24 hours. The share notification couldn't be recorded."
+        : "Post added to your TMD Story for 24 hours.");
+      window.dispatchEvent(new CustomEvent("tmd:stories-updated"));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Couldn't share this post to your Story.");
-    } finally { setShareSending(null); }
+    } finally {
+      setShareSending(null);
+    }
   }
 
   async function recordPostShare() {
@@ -193,6 +222,15 @@ export default function TMDPostActions({ postId, initialLikeCount, initiallyLike
     setReportOpen(false); setShareOpen(false); setNotice("Thanks. Your report was sent to the TMD moderation team.");
   }
 
+    {storyPreviewOpen && <div className="fixed inset-0 z-[100030] flex items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Preview Story share">
+      <section className="w-full max-w-sm overflow-hidden rounded-3xl border border-white/10 bg-[#101010]">
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><div><p className="text-[10px] font-black tracking-[.2em] text-red-300">YOUR STORY</p><h3 className="mt-1 text-sm font-bold text-white">Preview before sharing</h3></div><button type="button" onClick={()=>setStoryPreviewOpen(false)} className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-xl text-zinc-300" aria-label="Close preview">×</button></div>
+        <div className="flex max-h-[58dvh] min-h-64 items-center justify-center bg-black">{post.media_type==="video"?<video src={post.media_url} controls playsInline className="max-h-[58dvh] w-full object-contain"/>:<img src={post.media_url} alt="Original post preview" className="max-h-[58dvh] w-full object-contain"/>}</div>
+        <p className="px-4 py-3 text-xs text-zinc-400">This creates a separate 24-hour Story and keeps a link to the original post.</p>
+        {notice && <p role="status" className="mx-4 mb-3 rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-zinc-100">{notice}</p>}
+        <div className="flex gap-2 border-t border-white/10 p-4"><button type="button" onClick={()=>setStoryPreviewOpen(false)} className="flex-1 rounded-xl border border-white/15 py-3 text-xs font-bold text-white">Cancel</button><button type="button" onClick={()=>void shareToStory()} disabled={Boolean(shareSending)} className="flex-1 rounded-xl bg-red-600 py-3 text-xs font-black text-white disabled:opacity-50">{shareSending==="story"?"Sharing…":"Share to Story"}</button></div>
+      </section>
+    </div>}
   return (
     <div className="border-t border-white/[.08] bg-[#090909]">
       <div className="grid grid-cols-4 gap-1 px-3 py-2">
@@ -218,7 +256,7 @@ export default function TMDPostActions({ postId, initialLikeCount, initiallyLike
         <section className="max-h-[88dvh] w-full max-w-lg overflow-hidden rounded-t-3xl border border-white/10 bg-[#101010] shadow-2xl sm:rounded-3xl" onClick={event => event.stopPropagation()}>
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4"><div><p className="text-[10px] font-black tracking-[.2em] text-red-300">THE MEMBERS DISTRICT</p><h3 className="mt-1 text-lg font-black text-white">Share post</h3></div><button type="button" onClick={() => setShareOpen(false)} aria-label="Close share sheet" className="grid h-9 w-9 place-items-center rounded-full bg-white/5 text-xl text-zinc-300">×</button></div>
           <div className="grid grid-cols-3 gap-2 p-4">
-            <button type="button" onClick={() => void shareToStory()} disabled={!post.media_url || Boolean(shareSending)} className="rounded-2xl border border-white/10 bg-white/[.04] px-2 py-4 text-center text-xs font-bold text-white disabled:opacity-40"><span className="mb-2 block text-xl text-red-300">◉</span>Story</button>
+            <button type="button" onClick={() => { setNotice(""); setStoryPreviewOpen(true); }} disabled={!post.media_url || Boolean(shareSending)} className="rounded-2xl border border-white/10 bg-white/[.04] px-2 py-4 text-center text-xs font-bold text-white disabled:opacity-40"><span className="mb-2 block text-xl text-red-300">◉</span>Story</button>
             <button type="button" onClick={() => void copyPostLink()} className="rounded-2xl border border-white/10 bg-white/[.04] px-2 py-4 text-center text-xs font-bold text-white"><span className="mb-2 block text-xl">↗</span>Copy link</button>
             <button type="button" onClick={() => void shareOutsideTMD()} className="rounded-2xl border border-white/10 bg-white/[.04] px-2 py-4 text-center text-xs font-bold text-white"><span className="mb-2 block text-xl">•••</span>Other apps</button>
           </div>
@@ -227,6 +265,7 @@ export default function TMDPostActions({ postId, initialLikeCount, initiallyLike
             <div className="max-h-[32vh] space-y-1 overflow-y-auto">{shareLoading ? <p className="py-6 text-center text-xs text-zinc-500">Loading members…</p> : shareMembers.filter(member => (member.display_name + " " + (member.username || "")).toLowerCase().includes(shareSearch.toLowerCase())).map(member => <div key={member.user_id} className="flex items-center gap-3 rounded-xl px-2 py-2"><span className="h-10 w-10 overflow-hidden rounded-full bg-zinc-800">{member.avatar_url ? <img src={member.avatar_url} alt="" className="h-full w-full object-cover"/> : <span className="flex h-full items-center justify-center text-sm font-bold">{member.display_name.slice(0,1)}</span>}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-white">{member.display_name}</p><p className="text-[10px] text-zinc-500">@{member.username || "member"}</p></div><button type="button" onClick={() => void shareToMember(member)} disabled={Boolean(shareSending)} className="rounded-full bg-white px-4 py-2 text-[11px] font-black text-black disabled:opacity-40">{shareSending === member.user_id ? "Sending…" : "Send"}</button></div>)}</div>
           </div>
           {shareSending === "story" && <p className="px-5 pb-3 text-xs text-zinc-400">Adding to your Story…</p>}
+          {notice && <p role="status" className="mx-4 mb-3 rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-zinc-100">{notice}</p>}
           <div className="border-t border-white/10 px-5 py-3"><button type="button" onClick={() => {setShareOpen(false);setReportOpen(true);}} className="text-xs font-bold text-red-300">Report this post</button></div>
         </section>
       </div>}
