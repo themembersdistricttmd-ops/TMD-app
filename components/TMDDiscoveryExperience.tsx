@@ -30,12 +30,15 @@ export default function TMDDiscoveryExperience(){
  const [loading,setLoading]=useState(true);
  const [notice,setNotice]=useState("");
  const [userId,setUserId]=useState<string|null>(null);
+ const db=useMemo(()=>createClient(),[]);
  useEffect(()=>{
   try{setSaved(JSON.parse(localStorage.getItem("tmd:explore-saved")||"[]"));}catch{setSaved([]);}
-  const db=createClient();let active=true;
+  let active=true;
   async function load(){
    if(!db){setLoading(false);setNotice("Explore is waiting for District content.");return;}
    try{
+    const {data:{user}}=await db.auth.getUser();
+    if(user)setUserId(user.id);
     const [a,r,e,m,p,n]=await Promise.all([
      db.from("artist_profiles").select("id,user_id,stage_name,bio,photo_url,cover_url").eq("status","active").order("created_at",{ascending:false}),
      db.from("submissions").select("id,artist_id,title,submission_type,created_at").eq("status","approved").in("submission_type",["song","video"]).order("created_at",{ascending:false}),
@@ -64,7 +67,7 @@ export default function TMDDiscoveryExperience(){
      ]);
      const profileMap=new Map((profiles.data||[]).map((x:any)=>[x.user_id,x]));
      const count=(rows: {post_id:string}[] | null | undefined, id:string): number => (rows||[]).filter((x: {post_id:string})=>x.post_id===id).length;
-     setPosts(postRows.map((x:any)=>{const profile:any=profileMap.get(x.author_id);return {...x,author_name:profile?.display_name||profile?.username||"District Artist",avatar_url:profile?.avatar_url||null,likes:count(likes.data,x.id),comments:count(comments.data,x.id),liked:(likesMine.data||[]).some((l:any)=>l.post_id===x.id)}}));
+     setPosts(postRows.map((x:any)=>{const profile:any=profileMap.get(x.author_id);return {...x,author_name:profile?.display_name||profile?.username||"District Artist",avatar_url:profile?.avatar_url||null,likes:count(likes.data,x.id),comments:count(comments.data,x.id),liked:(likesMine.data||[]).some((l:{post_id:string})=>l.post_id===x.id)}}));
     }
     if(r.error||e.error||m.error||p.error||n.error)setNotice("Some District content is still being added.");
    }catch{if(active)setNotice("Explore couldn't load everything. Try again in a moment.");}
