@@ -39,7 +39,8 @@ async function manageGear(formData: FormData) {
     if (!title || (price !== null && (!Number.isFinite(price) || price < 0)) || !Number.isSafeInteger(stock) || stock < 0) redirect("/admin/gear?error=invalid");
     const { data: created, error } = await db.from("merch_items").insert({
       title, description: String(formData.get("description") || "").trim(),
-      price, image_url: frontUpload || String(formData.get("image_url") || "").trim() || null,\n      back_image_url: backUpload, gallery_image_urls: galleryUrls,
+      price, image_url: frontUpload || String(formData.get("image_url") || "").trim() || null,
+      back_image_url: backUpload, gallery_image_urls: galleryUrls,
       product_url: String(formData.get("product_url") || "").trim() || null,
       sku: String(formData.get("sku") || "").trim() || null,
       drop_name: String(formData.get("drop_name") || "").trim() || null,
@@ -67,7 +68,9 @@ async function manageGear(formData: FormData) {
     const galleryUrls = galleryUploads.filter((value): value is string => Boolean(value));
     const { error } = await db.from("merch_items").update({
       title, price, drop_name: String(formData.get("drop_name") || "").trim() || null,
-      image_url: frontUpload || String(formData.get("image_url") || "").trim() || null,\n      back_image_url: backUpload || undefined,\n      gallery_image_urls: galleryUrls.length ? galleryUrls : undefined,
+      image_url: frontUpload || String(formData.get("image_url") || "").trim() || null,
+      back_image_url: backUpload || undefined,
+      gallery_image_urls: galleryUrls.length ? galleryUrls : undefined,
       product_url: String(formData.get("product_url") || "").trim() || null,
       is_featured: formData.get("is_featured") === "on", status,
       size_options: String(formData.get("sizes") || "").split(",").map(x => x.trim()).filter(Boolean),
@@ -127,7 +130,10 @@ export default async function GearAdminPage({ searchParams }: { searchParams: Pr
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Starting stock<input name="stock_quantity" type="number" min="0" step="1" defaultValue="0" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Sizes (comma separated)<input name="sizes" placeholder="S, M, L, XL, 2XL" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Colors (comma separated)<input name="colors" placeholder="Black, Stonewash" className={field}/></label>
-        <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Front image · upload<input name="front_image" type="file" accept="image/png,image/jpeg,image/webp" className={field}/></label>\n        <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Back image · upload<input name="back_image" type="file" accept="image/png,image/jpeg,image/webp" className={field}/></label>\n        <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">Additional product views<input name="gallery_images" type="file" multiple accept="image/png,image/jpeg,image/webp" className={field}/></label>\n        <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">Or front image URL<input name="image_url" type="url" placeholder="https://…" className={field}/></label>
+        <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Front image · upload<input name="front_image" type="file" accept="image/png,image/jpeg,image/webp" className={field}/></label>
+        <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Back image · upload<input name="back_image" type="file" accept="image/png,image/jpeg,image/webp" className={field}/></label>
+        <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">Additional product views<input name="gallery_images" type="file" multiple accept="image/png,image/jpeg,image/webp" className={field}/></label>
+        <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">Or front image URL<input name="image_url" type="url" placeholder="https://…" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">Description<textarea name="description" rows={3} placeholder="Product story, fabric, fit and drop details…" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">External product / checkout URL<input name="product_url" type="url" placeholder="Optional until checkout is integrated" className={field}/></label>
         <label className="flex items-center gap-2 text-xs text-zinc-300 sm:col-span-2"><input type="checkbox" name="is_featured" className="accent-red-400"/> Feature this item in the District</label>
