@@ -60,11 +60,12 @@ export default function TMDDiscoveryExperience(){
     const postRows=p.data||[];
     if(postRows.length){
      const authorIds=[...new Set(postRows.map((x:any)=>x.author_id))];
-     const [profiles,likes,comments,likesMine]=await Promise.all([
+     const [profiles,likes,comments]=await Promise.all([
       db.from("member_profiles").select("user_id,display_name,username,avatar_url").in("user_id",authorIds),
       db.from("post_likes").select("post_id").in("post_id",postRows.map((x:any)=>x.id)),
       db.from("post_comments").select("post_id").in("post_id",postRows.map((x:any)=>x.id))
      ]);
+     const likesMine=user?await db.from("post_likes").select("post_id").eq("user_id",user.id).in("post_id",postRows.map((x:any)=>x.id)):{data:[] as {post_id:string}[]};
      const profileMap=new Map((profiles.data||[]).map((x:any)=>[x.user_id,x]));
      const count=(rows: {post_id:string}[] | null | undefined, id:string): number => (rows||[]).filter((x: {post_id:string})=>x.post_id===id).length;
      setPosts(postRows.map((x:any)=>{const profile:any=profileMap.get(x.author_id);return {...x,author_name:profile?.display_name||profile?.username||"District Artist",avatar_url:profile?.avatar_url||null,likes:count(likes.data,x.id),comments:count(comments.data,x.id),liked:(likesMine.data||[]).some((l:{post_id:string})=>l.post_id===x.id)}}));
