@@ -1,33 +1,138 @@
 "use client";
+
 import Link from "next/link";
-import {useEffect,useMemo,useState} from "react";
-import {createClient} from "@/lib/supabase/client";
-type Product={id:string;title:string;description:string|null;price:number|null;image_url:string|null;back_image_url:string|null;gallery_image_urls:string[]|null;stock_quantity:number;size_options:string[]|null;color_options:string[]|null;drop_name:string|null;is_featured:boolean};
-type Line={product:Product;size:string;color:string;quantity:number};
-const KEY="tmd:closet-cart:v1";
-export default function TMDClosetExperience(){
- const [products,setProducts]=useState<Product[]>([]),[loading,setLoading]=useState(true),[welcome,setWelcome]=useState(true),[search,setSearch]=useState(""),[selected,setSelected]=useState<Product|null>(null),[photo,setPhoto]=useState(0),[size,setSize]=useState(""),[color,setColor]=useState(""),[quantity,setQuantity]=useState(1),[cart,setCart]=useState<Line[]>([]),[notice,setNotice]=useState("");
- useEffect(()=>{try{setCart(JSON.parse(localStorage.getItem(KEY)||"[]"));}catch{setCart([]);}const db=createClient();let active=true;async function load(){if(!db){setLoading(false);return;}const {data,error}=await db.from("merch_items").select("id,title,description,price,image_url,back_image_url,gallery_image_urls,stock_quantity,size_options,color_options,drop_name,is_featured").eq("status","published").order("is_featured",{ascending:false}).order("created_at",{ascending:false});if(active){if(!error)setProducts((data||[]) as Product[]);setLoading(false);}}void load();return()=>{active=false;};},[]);
- const filtered=useMemo(()=>products.filter(p=>(p.title+" "+(p.drop_name||"")+" "+(p.description||"")).toLowerCase().includes(search.toLowerCase())),[products,search]);
- const cartCount=cart.reduce((n,x)=>n+x.quantity,0);
- function save(next:Line[]){setCart(next);localStorage.setItem(KEY,JSON.stringify(next));}
- function open(p:Product){setSelected(p);setPhoto(0);setSize(p.size_options?.[0]||"");setColor(p.color_options?.[0]||"");setQuantity(1);setNotice("");}
- function add(){if(!selected)return;if(selected.size_options?.length&&!size){setNotice("Choose a size.");return;}if(selected.color_options?.length&&!color){setNotice("Choose a color.");return;}const idx=cart.findIndex(x=>x.product.id===selected.id&&x.size===size&&x.color===color);const next=cart.slice();if(idx>=0)next[idx]={...next[idx],quantity:Math.min(selected.stock_quantity,next[idx].quantity+quantity)};else next.push({product:selected,size,color,quantity:Math.min(quantity,selected.stock_quantity)});save(next);setSelected(null);}
- const photos=selected?[selected.image_url,selected.back_image_url,...(selected.gallery_image_urls||[])].filter((x):x is string=>Boolean(x)):[];
- return <main className="min-h-screen bg-[#070707] pb-36 pt-4 text-white"><div className="mx-auto max-w-7xl px-4 sm:px-6">
- <header className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.32em] text-red-300">THE MEMBERS DISTRICT</p><h1 className="mt-1 text-3xl font-black">TMD CLOSET<span className="text-red-500">.</span></h1><p className="mt-1 text-xs text-zinc-500">Wear the District. Carry the culture.</p></div><Link href="/cart" className="rounded-full border border-white/15 px-4 py-2.5 text-xs font-bold">Bag <span className="text-red-300">{cartCount}</span></Link></header>
- <section className="relative mt-6 flex min-h-[240px] flex-col justify-end overflow-hidden rounded-[28px] border border-white/10 bg-[radial-gradient(ellipse_at_75%_10%,rgba(190,25,25,.3),transparent_50%),linear-gradient(120deg,#151515,#070707_65%)] p-6 sm:min-h-[290px] sm:p-9"><p className="text-[9px] font-black tracking-[.3em] text-red-300">ISSUE AFTER ISSUE · CULTURE IN MOTION</p><h2 className="mt-3 text-4xl font-black leading-[.95] sm:text-6xl">THE DISTRICT<br/><span className="text-zinc-400">IS WHAT YOU WEAR.</span></h2><p className="mt-4 max-w-md text-xs leading-5 text-zinc-400">Official TMD drops, limited runs and pieces made for the culture.</p></section>
- <section className="mt-7">
-  <div className="mb-3 flex items-end justify-between"><div><p className="text-[9px] font-black tracking-[.25em] text-red-300">EXPLORE THE COLLECTIONS</p><h2 className="mt-1 text-xl font-black">Find your side of the District</h2></div><span className="text-[9px] text-zinc-600">STORE PREVIEW</span></div>
-  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-   <button onClick={()=>setSearch("Issue #001")} className="group relative min-h-[145px] overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_80%_15%,rgba(190,25,25,.34),transparent_55%),linear-gradient(130deg,#252020,#090909_70%)] p-5 text-left transition hover:border-red-400/50"><span className="text-[8px] font-black tracking-[.25em] text-red-300">THE FIRST RUN</span><span className="mt-3 block text-2xl font-black leading-none">ISSUE<br/>#001</span><span className="mt-4 block text-[10px] text-zinc-400">The opening chapter of TMD apparel ↗</span></button>
-   <button onClick={()=>setSearch("District Essentials")} className="group relative min-h-[145px] overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_20%_15%,rgba(130,130,130,.22),transparent_55%),linear-gradient(130deg,#202020,#090909_70%)] p-5 text-left transition hover:border-red-400/50"><span className="text-[8px] font-black tracking-[.25em] text-zinc-300">EVERYDAY UNIFORM</span><span className="mt-3 block text-2xl font-black leading-none">DISTRICT<br/>ESSENTIALS</span><span className="mt-4 block text-[10px] text-zinc-400">Core pieces for everyday wear ↗</span></button>
-   <button onClick={()=>setSearch("Limited Runs")} className="group relative min-h-[145px] overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(ellipse_at_80%_15%,rgba(190,25,25,.2),transparent_55%),linear-gradient(130deg,#191919,#090909_70%)] p-5 text-left transition hover:border-red-400/50"><span className="text-[8px] font-black tracking-[.25em] text-red-300">RARE BY DESIGN</span><span className="mt-3 block text-2xl font-black leading-none">LIMITED<br/>RUNS</span><span className="mt-4 block text-[10px] text-zinc-400">Small-batch drops and one-offs ↗</span></button>
-  </div>
- </section>
- <div className="mt-7 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[9px] font-black tracking-[.25em] text-red-300">SHOP THE DROP</p><h2 className="mt-1 text-2xl font-black">The collection</h2></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search the closet" className="w-full max-w-xs rounded-full border border-white/10 bg-[#111] px-4 py-3 text-xs outline-none focus:border-red-400/60"/></div>
- {loading?<div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">{[1,2,3,4].map(x=><div key={x} className="aspect-[4/5] animate-pulse rounded-2xl bg-white/[.05]"/>)}</div>:filtered.length?<div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">{filtered.map(p=><button key={p.id} onClick={()=>open(p)} className="group overflow-hidden rounded-2xl border border-white/10 bg-[#101010] text-left hover:border-red-400/40"><div className="relative aspect-[4/5] overflow-hidden bg-[#191919]">{p.image_url?<img src={p.image_url} alt={p.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105"/>:<div className="grid h-full place-items-center text-3xl font-black text-zinc-700">TMD</div>}{p.is_featured&&<span className="absolute left-3 top-3 rounded-full bg-red-600 px-2.5 py-1 text-[8px] font-black">FEATURED</span>}{p.stock_quantity<=0&&<span className="absolute inset-x-0 bottom-0 bg-black/80 py-2 text-center text-[9px] font-black">SOLD OUT</span>}</div><div className="p-3"><p className="text-[8px] font-black tracking-[.18em] text-red-300">{p.drop_name||"TMD ORIGINAL"}</p><h3 className="mt-1 text-sm font-black">{p.title}</h3><div className="mt-2 flex justify-between"><span className="text-xs font-bold">{p.price==null?"Price TBA":"$"+Number(p.price).toFixed(2)}</span><span className="text-[10px] text-zinc-500">View ↗</span></div></div></button>)}</div>:<div className="mt-5 rounded-2xl border border-dashed border-white/10 px-5 py-16 text-center"><p className="text-xl font-black">The next drop is loading.</p><p className="mt-2 text-xs leading-5 text-zinc-500">The storefront layout is ready. Add your product mockups in the CEO Merch workspace, then publish them here when you are ready.</p><Link href="/admin/gear" className="mt-5 inline-flex rounded-full border border-red-400/40 px-5 py-3 text-[10px] font-black tracking-widest text-red-200">OPEN CEO MERCH WORKSPACE ↗</Link></div>}
- <footer className="mt-12 border-t border-white/10 py-6 text-[9px] font-black tracking-[.25em] text-zinc-600">A KILLA KEN FOLK EXPERIENCE</footer></div>
- {welcome&&<div className="fixed inset-0 z-[100050] flex items-center justify-center bg-black/95 p-5"><section className="w-full max-w-md text-center"><p className="text-[10px] font-black tracking-[.4em] text-red-300">THE MEMBERS DISTRICT</p><h2 className="mt-5 text-5xl font-black leading-[.9]">WELCOME<br/>TO THE<br/><span className="text-red-500">CLOSET.</span></h2><p className="mx-auto mt-5 max-w-xs text-sm leading-6 text-zinc-400">The official TMD collection. Limited drops. District essentials. Your culture, your uniform.</p><button onClick={()=>setWelcome(false)} className="mt-8 w-full rounded-full bg-white px-7 py-4 text-xs font-black tracking-[.18em] text-black">ENTER THE TMD CLOSET ↗</button><button onClick={()=>setWelcome(false)} className="mt-4 text-[10px] text-zinc-600">Skip intro</button></section></div>}
- {selected&&<div className="fixed inset-0 z-[100060] flex items-end justify-center bg-black/85 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" onClick={()=>setSelected(null)}><section onClick={e=>e.stopPropagation()} className="max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border border-white/10 bg-[#101010] sm:rounded-3xl"><div className="flex items-center justify-between border-b border-white/10 px-5 py-4"><div><p className="text-[9px] font-black tracking-[.2em] text-red-300">{selected.drop_name||"TMD ORIGINAL"}</p><h3 className="text-lg font-black">{selected.title}</h3></div><button onClick={()=>setSelected(null)} className="h-9 w-9 rounded-full bg-white/5 text-xl">×</button></div><div className="grid gap-5 p-4 sm:grid-cols-2 sm:p-5"><div><div className="aspect-[4/5] overflow-hidden rounded-2xl bg-black">{photos[photo]?<img src={photos[photo]} alt="Product view" className="h-full w-full object-contain"/>:<div className="grid h-full place-items-center text-4xl font-black text-zinc-700">TMD</div>}</div>{photos.length>1&&<div className="mt-3 flex gap-2">{photos.map((src,i)=><button key={src} onClick={()=>setPhoto(i)} className={"h-16 w-14 overflow-hidden rounded-lg border "+(photo===i?"border-red-400":"border-white/10")}><img src={src} alt={i===0?"Front":i===1?"Back":"Detail"} className="h-full w-full object-cover"/></button>)}</div>}</div><div><p className="text-2xl font-black">{selected.price==null?"Price TBA":"$"+Number(selected.price).toFixed(2)}</p><p className="mt-3 whitespace-pre-line text-sm leading-6 text-zinc-400">{selected.description||"Official TMD merchandise."}</p>{Boolean(selected.size_options?.length)&&<div className="mt-5"><p className="mb-2 text-[9px] font-black tracking-widest text-zinc-400">SIZE</p><div className="flex flex-wrap gap-2">{selected.size_options!.map(x=><button key={x} onClick={()=>setSize(x)} className={"rounded-lg border px-3 py-2 text-xs font-bold "+(size===x?"border-red-400 bg-red-500/15":"border-white/10 text-zinc-400")}>{x}</button>)}</div></div>}{Boolean(selected.color_options?.length)&&<div className="mt-5"><p className="mb-2 text-[9px] font-black tracking-widest text-zinc-400">COLOR</p><div className="flex flex-wrap gap-2">{selected.color_options!.map(x=><button key={x} onClick={()=>setColor(x)} className={"rounded-full border px-4 py-2 text-xs font-bold "+(color===x?"border-red-400 bg-red-500/15":"border-white/10 text-zinc-400")}>{x}</button>)}</div></div>}<div className="mt-5 flex items-center gap-3"><span className="text-[10px] text-zinc-500">QTY</span><button onClick={()=>setQuantity(x=>Math.max(1,x-1))} className="h-9 w-9 rounded-lg border border-white/10">−</button><span>{quantity}</span><button onClick={()=>setQuantity(x=>Math.min(selected.stock_quantity,x+1))} className="h-9 w-9 rounded-lg border border-white/10">+</button><span className="ml-auto text-[10px] text-zinc-500">{selected.stock_quantity} available</span></div>{notice&&<p className="mt-3 text-xs text-red-300">{notice}</p>}<button disabled={selected.stock_quantity<=0||selected.price==null} onClick={add} className="mt-5 w-full rounded-full bg-red-500 px-5 py-4 text-xs font-black tracking-widest disabled:bg-zinc-800">{selected.stock_quantity<=0?"SOLD OUT":selected.price==null?"PRICE COMING SOON":"ADD TO PREVIEW BAG · $"+(Number(selected.price)*quantity).toFixed(2)}</button></div></div></section></div>}</main>;
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type Product = {
+  id: string; title: string; description: string | null; price: number | null;
+  image_url: string | null; back_image_url: string | null; gallery_image_urls: string[] | null;
+  stock_quantity: number; size_options: string[] | null; color_options: string[] | null;
+  drop_name: string | null; is_featured: boolean;
+};
+
+const money = (price: number | null) => price == null ? "Price coming soon" : "$" + Number(price).toFixed(2);
+
+export default function TMDClosetExperience() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All pieces");
+  const [sort, setSort] = useState("featured");
+  const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    try {
+      const lines = JSON.parse(localStorage.getItem("tmd:closet-cart:v1") || "[]");
+      setCartCount(lines.reduce((sum: number, line: { quantity?: number }) => sum + (line.quantity || 0), 0));
+    } catch { setCartCount(0); }
+    const db = createClient();
+    let active = true;
+    async function load() {
+      if (!db) { setLoading(false); return; }
+      const { data, error } = await db.from("merch_items")
+        .select("id,title,description,price,image_url,back_image_url,gallery_image_urls,stock_quantity,size_options,color_options,drop_name,is_featured")
+        .eq("status", "published").order("is_featured", { ascending: false }).order("created_at", { ascending: false });
+      if (active) { if (!error) setProducts((data || []) as Product[]); setLoading(false); }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
+
+  const drops = useMemo(() => Array.from(new Set(products.map(p => p.drop_name).filter((x): x is string => Boolean(x)))), [products]);
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const result = products.filter(p => {
+      const matchesSearch = !q || [p.title, p.drop_name || "", p.description || ""].join(" ").toLowerCase().includes(q);
+      const matchesCategory = category === "All pieces" || (category === "Featured" ? p.is_featured : category === "In stock" ? p.stock_quantity > 0 : p.drop_name === category);
+      return matchesSearch && matchesCategory;
+    });
+    return result.sort((a, b) => sort === "price-low" ? (a.price ?? Infinity) - (b.price ?? Infinity)
+      : sort === "price-high" ? (b.price ?? -Infinity) - (a.price ?? -Infinity)
+      : sort === "name" ? a.title.localeCompare(b.title)
+      : Number(b.is_featured) - Number(a.is_featured));
+  }, [products, search, category, sort]);
+
+  const featured = products.find(p => p.is_featured && p.stock_quantity > 0) || products.find(p => p.stock_quantity > 0) || products[0];
+
+  return (
+    <main className="min-h-screen bg-[#080808] pb-32 pt-3 text-white">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-7 lg:px-10">
+        <header className="flex items-center justify-between border-b border-white/10 pb-4">
+          <Link href="/closet" className="flex items-center gap-3">
+            <span className="text-[27px] font-black italic tracking-[-.12em]">TMD</span>
+            <span className="h-7 w-px bg-white/20" />
+            <span className="text-[9px] font-bold uppercase leading-4 tracking-[.19em] text-zinc-400">THE MEMBERS<br/>DISTRICT</span>
+          </Link>
+          <div className="hidden text-[9px] font-bold uppercase tracking-[.28em] text-zinc-500 sm:block">A KILLA KEN FOLK EXPERIENCE</div>
+          <Link href="/cart" className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2.5 text-[10px] font-black uppercase tracking-wider transition hover:border-red-400/60">
+            Bag <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[9px] text-white">{cartCount}</span>
+          </Link>
+        </header>
+
+        <section className="grid gap-5 border-b border-white/10 py-7 md:grid-cols-[1fr_auto] md:items-end">
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[.34em] text-red-300">Official TMD merchandise</p>
+            <h1 className="mt-2 text-4xl font-black uppercase leading-[.92] tracking-[-.055em] sm:text-6xl">The District<br/><span className="text-zinc-500">Supply.</span></h1>
+            <p className="mt-3 max-w-lg text-xs leading-5 text-zinc-400">Shop the drops. Find your piece. Wear the culture.</p>
+          </div>
+          <label className="flex w-full items-center gap-3 rounded-full border border-white/15 bg-[#111] px-4 py-3 md:w-[330px]">
+            <span className="text-lg text-zinc-500">⌕</span>
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products, drops…" className="w-full bg-transparent text-xs outline-none placeholder:text-zinc-600"/>
+            {search && <button onClick={() => setSearch("")} className="text-sm text-zinc-500">×</button>}
+          </label>
+        </section>
+
+        <nav className="sticky top-0 z-30 -mx-4 flex gap-2 overflow-x-auto border-b border-white/10 bg-[#080808]/95 px-4 py-3 backdrop-blur-xl sm:-mx-7 sm:px-7 lg:-mx-10 lg:px-10">
+          {["All pieces", "Featured", "In stock", ...drops].map(item => (
+            <button key={item} onClick={() => { setCategory(item); document.getElementById("product-results")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+              className={"shrink-0 rounded-full border px-4 py-2 text-[9px] font-black uppercase tracking-[.14em] transition " + (category === item ? "border-white bg-white text-black" : "border-white/10 text-zinc-400 hover:border-white/40 hover:text-white")}>{item}</button>
+          ))}
+        </nav>
+
+        {featured && category === "All pieces" && !search && (
+          <section className="relative mt-6 grid overflow-hidden rounded-[24px] border border-white/10 bg-[#111] md:min-h-[330px] md:grid-cols-[1.05fr_.95fr]">
+            <div className="relative flex min-h-[250px] items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_50%,#292020,#111_70%)] p-6">
+              {featured.image_url ? <img src={featured.image_url} alt={featured.title} className="h-full max-h-[390px] w-full object-contain"/> : <span className="text-7xl font-black italic text-zinc-800">TMD</span>}
+              <span className="absolute left-4 top-4 rounded-full bg-red-600 px-3 py-1.5 text-[8px] font-black uppercase tracking-[.2em]">District spotlight</span>
+            </div>
+            <div className="flex flex-col justify-center p-6 sm:p-9">
+              <p className="text-[9px] font-black uppercase tracking-[.3em] text-red-300">{featured.drop_name || "TMD ORIGINAL"}</p>
+              <h2 className="mt-3 text-3xl font-black uppercase leading-none sm:text-5xl">{featured.title}</h2>
+              <p className="mt-4 line-clamp-3 max-w-md text-xs leading-5 text-zinc-400">{featured.description || "An official piece from The Members District."}</p>
+              <div className="mt-6 flex items-center gap-4">
+                <span className="text-sm font-black">{money(featured.price)}</span>
+                <Link href={"/closet/" + featured.id} className="rounded-full bg-white px-6 py-3 text-[9px] font-black uppercase tracking-[.18em] text-black transition hover:bg-red-300">View the piece ↗</Link>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section id="product-results" className="scroll-mt-20 pt-8">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div><p className="text-[9px] font-black uppercase tracking-[.28em] text-red-300">The TMD collection</p><h2 className="mt-1 text-2xl font-black uppercase tracking-tight">{category === "All pieces" ? "Shop all pieces" : category}</h2><p className="mt-1 text-[10px] text-zinc-500">{filtered.length} {filtered.length === 1 ? "piece" : "pieces"} available to explore</p></div>
+            <select value={sort} onChange={e => setSort(e.target.value)} className="rounded-full border border-white/15 bg-[#111] px-4 py-2.5 text-[10px] font-bold text-zinc-300 outline-none"><option value="featured">Sort: Featured</option><option value="price-low">Price: Low to high</option><option value="price-high">Price: High to low</option><option value="name">Name: A–Z</option></select>
+          </div>
+
+          {loading ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{[1,2,3,4,5,6,7,8].map(n=><div key={n} className="aspect-[4/5] animate-pulse rounded-2xl bg-white/[.05]"/>)}</div>
+          : filtered.length ? <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+            {filtered.map(p => <Link key={p.id} href={"/closet/" + p.id} className="group min-w-0">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#151515]">
+                {p.image_url ? <img src={p.image_url} alt={p.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]"/> : <div className="grid h-full place-items-center text-4xl font-black italic text-zinc-700">TMD</div>}
+                {p.is_featured && <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2.5 py-1 text-[7px] font-black uppercase tracking-wider">Featured</span>}
+                {p.stock_quantity <= 0 && <span className="absolute inset-x-0 bottom-0 bg-black/80 py-2 text-center text-[8px] font-black uppercase tracking-widest">Sold out</span>}
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/75 px-3 py-2 text-[8px] font-black uppercase tracking-wider opacity-0 transition group-hover:opacity-100">View piece ↗</span>
+              </div>
+              <div className="pt-3">
+                <p className="truncate text-[8px] font-bold uppercase tracking-[.2em] text-zinc-500">{p.drop_name || "TMD ORIGINAL"}</p>
+                <h3 className="mt-1 truncate text-xs font-black uppercase tracking-wide group-hover:text-red-200">{p.title}</h3>
+                <div className="mt-2 flex items-center justify-between gap-2"><span className="text-xs font-bold">{money(p.price)}</span><span className="text-[8px] text-zinc-500">{p.stock_quantity > 0 ? "In stock" : "Unavailable"}</span></div>
+              </div>
+            </Link>)}
+          </div> : <div className="rounded-2xl border border-dashed border-white/10 px-5 py-16 text-center"><p className="text-xl font-black">No pieces in this selection.</p><p className="mt-2 text-xs text-zinc-500">Try another drop or clear your search.</p><button onClick={() => {setCategory("All pieces");setSearch("");}} className="mt-5 rounded-full border border-white/20 px-5 py-3 text-[9px] font-black uppercase tracking-widest">View all pieces</button></div>}
+        </section>
+        <footer className="mt-14 border-t border-white/10 py-6 text-center text-[8px] font-black uppercase tracking-[.3em] text-zinc-600">The Members District · A Killa Ken Folk Experience</footer>
+      </div>
+    </main>
+  );
 }
