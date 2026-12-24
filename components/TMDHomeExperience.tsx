@@ -207,6 +207,7 @@ export default function TMDHomeExperience() {
             { title: "Artists", detail: "Meet the roster", href: "/explore", mark: "✳" },
             { title: "Series", detail: "Watch TMD Originals", href: "/series", mark: "▶" },
             { title: "Events", detail: "What's happening", href: "/district", mark: "⌁" },
+            { title: "Merch", detail: "Enter the TMD Closet", href: "/closet", mark: "✦" },
           ].map((tile) => (
             <Link key={tile.title} href={tile.href} className="rounded-[20px] border border-white/10 bg-[#0b0b0b] p-4 transition hover:border-red-500/40 hover:bg-[#111]">
               <span className="text-2xl text-red-300">{tile.mark}</span>
