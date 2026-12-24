@@ -157,7 +157,7 @@ export default async function OperationsDeskPage({
   };
 
   return <main className="min-h-screen bg-[#080808] px-4 py-7 text-white sm:px-6 md:px-10"><div className="mx-auto max-w-6xl">
-    <Link href="/admin" className="text-xs text-zinc-500 hover:text-white">← CEO Desk</Link>
+    <div className="flex flex-wrap items-center gap-4"><Link href="/profile" className="text-xs text-zinc-500 hover:text-white">← Back to TMD</Link><Link href="/admin/insights" className="text-xs font-bold text-red-200 hover:text-white">Executive analytics ↗</Link></div>
     <p className="mt-7 text-[9px] font-black tracking-[.3em] text-red-300">THE MEMBERS DISTRICT · OPERATIONS</p>
     <h1 className="mt-2 text-4xl font-black tracking-tight sm:text-5xl">Command Center<span className="text-red-400">.</span></h1>
     <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Run the label from one live operations desk. Review talent, listen to submitted music, publish ready merchandise, and move directly into every department workspace.</p>
