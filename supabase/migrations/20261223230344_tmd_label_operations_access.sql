@@ -1,3 +1,37 @@
+-- The Pop-ups workspace was present in the app but its backing table was absent.
+create table if not exists public.pop_ups (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (length(btrim(title)) between 1 and 120),
+  description text not null default '',
+  location text not null default '',
+  event_date timestamptz,
+  image_url text,
+  status text not null default 'draft' check (status in ('draft','published','cancelled')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists pop_ups_status_event_date_idx
+  on public.pop_ups (status, event_date asc nulls last);
+
+alter table public.pop_ups enable row level security;
+
+drop policy if exists "Published TMD pop-ups are public" on public.pop_ups;
+create policy "Published TMD pop-ups are public"
+on public.pop_ups
+for select to anon, authenticated
+using (status = 'published' or (select public.is_tmd_admin()));
+
+drop policy if exists "TMD owners manage pop-ups" on public.pop_ups;
+create policy "TMD owners manage pop-ups"
+on public.pop_ups
+for all to authenticated
+using ((select public.is_tmd_admin()))
+with check ((select public.is_tmd_admin()));
+
+grant select on public.pop_ups to anon, authenticated;
+grant insert, update, delete on public.pop_ups to authenticated;
+
 -- Restore authenticated application privileges for owner-operated label workflows.
 -- RLS policies remain the authorization boundary; grants only make the policies usable.
 
