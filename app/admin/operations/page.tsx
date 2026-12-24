@@ -66,11 +66,13 @@ async function publishGearItem(formData: FormData) {
   if (!item.title?.trim() || item.price === null || !item.image_url?.trim() || item.stock_quantity < 1) {
     redirect("/admin/operations?error=gear-incomplete");
   }
-  const { error } = await db.from("merch_items")
+  const { data: published, error } = await db.from("merch_items")
     .update({ status: "published", updated_at: new Date().toISOString() })
     .eq("id", id)
-    .eq("status", "draft");
-  if (error) redirect("/admin/operations?error=gear");
+    .eq("status", "draft")
+    .select("id")
+    .maybeSingle();
+  if (error || !published) redirect("/admin/operations?error=gear");
   revalidatePath("/admin/gear");
   revalidatePath("/admin/operations");
   revalidatePath("/closet");
