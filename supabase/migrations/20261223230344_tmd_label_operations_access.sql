@@ -46,3 +46,35 @@ grant select, insert, update on public.support_requests to authenticated;
 -- retain their existing owner/artist/member RLS policies;
 -- support_requests retains member-own and TMD-owner RLS policies;
 -- submissions retains its existing TMD-owner policy plus the two artist policies above.
+
+-- Backfill likes and comments that existed before the notification triggers were installed.
+-- Avoid self-notifications and avoid duplicating any notification already present.
+insert into public.member_notifications (recipient_id, actor_id, type, post_id, created_at)
+select p.author_id, l.user_id, 'post_like', l.post_id, l.created_at
+from public.post_likes l
+join public.posts p on p.id = l.post_id
+where p.author_id is not null
+  and p.author_id is distinct from l.user_id
+  and not exists (
+    select 1
+    from public.member_notifications n
+    where n.recipient_id = p.author_id
+      and n.actor_id = l.user_id
+      and n.type = 'post_like'
+      and n.post_id = l.post_id
+  );
+
+insert into public.member_notifications (recipient_id, actor_id, type, post_id, created_at)
+select p.author_id, c.author_id, 'post_comment', c.post_id, c.created_at
+from public.post_comments c
+join public.posts p on p.id = c.post_id
+where p.author_id is not null
+  and p.author_id is distinct from c.author_id
+  and not exists (
+    select 1
+    from public.member_notifications n
+    where n.recipient_id = p.author_id
+      and n.actor_id = c.author_id
+      and n.type = 'post_comment'
+      and n.post_id = c.post_id
+  );
