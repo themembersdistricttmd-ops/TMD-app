@@ -85,6 +85,7 @@ const destinations = [
   { key:"episodes", label:"Series episodes", href:"/admin/series", note:"Review episodes, schedule releases and publish shows." },
   { key:"gear", label:"Gear drafts", href:"/admin/gear", note:"Complete product details and publish upcoming drops." },
   { key:"events", label:"Events", href:"/admin/events", note:"Prepare and publish official events." },
+  { key:"popups", label:"Pop-ups", href:"/admin/popups", note:"Build listening parties, neighborhood experiences and limited drops." },
   { key:"clearances", label:"Production clearances", href:"/admin/series", note:"Resolve cast, appearance and location permissions." },
 ];
 
@@ -97,8 +98,8 @@ export default async function OperationsDeskPage({
   const params = await searchParams;
   const db = await createClient();
   const [
-    applications, submissions, producers, beats, episodes, gear, events, clearances,
-    publishedGear, lowStock, publishedEpisodes, publishedMusic, publishedBeats,
+    applications, submissions, producers, beats, episodes, gear, events, popups, clearances,
+    publishedGear, lowStock, publishedEpisodes, publishedMusic, publishedBeats, publishedPopups,
     applicationRows, submissionRows, gearRows, artistRows,
   ] = await Promise.all([
     db.from("artist_applications").select("id",{count:"exact",head:true}).eq("status","pending"),
@@ -108,12 +109,14 @@ export default async function OperationsDeskPage({
     db.from("series_episodes").select("id",{count:"exact",head:true}).in("status",["review","approved"]),
     db.from("merch_items").select("id",{count:"exact",head:true}).eq("status","draft"),
     db.from("events").select("id",{count:"exact",head:true}).eq("status","draft"),
+    db.from("pop_ups").select("id",{count:"exact",head:true}).eq("status","draft"),
     db.from("series_appearance_releases").select("id",{count:"exact",head:true}).neq("release_status","signed"),
     db.from("merch_items").select("id",{count:"exact",head:true}).eq("status","published"),
     db.from("merch_items").select("id",{count:"exact",head:true}).eq("status","published").lte("stock_quantity",5),
     db.from("series_episodes").select("id",{count:"exact",head:true}).eq("status","published"),
     db.from("submissions").select("id",{count:"exact",head:true}).eq("status","approved").eq("submission_type","song"),
     db.from("producer_beats").select("id",{count:"exact",head:true}).eq("status","published"),
+    db.from("pop_ups").select("id",{count:"exact",head:true}).eq("status","published"),
     db.from("artist_applications").select("id,artist_name,email,bio,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(4),
     db.from("submissions").select("id,title,submission_type,artist_id,file_url,beat_license_confirmed,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(4),
     db.from("merch_items").select("id,title,price,image_url,stock_quantity,drop_name,created_at").eq("status","draft").order("created_at",{ascending:true}).limit(4),
@@ -136,13 +139,14 @@ export default async function OperationsDeskPage({
     { ...destinations[4], count:episodes.count, error:episodes.error },
     { ...destinations[5], count:gear.count, error:gear.error },
     { ...destinations[6], count:events.count, error:events.error },
-    { ...destinations[7], count:clearances.count, error:clearances.error },
+    { ...destinations[7], count:popups.count, error:popups.error },
+    { ...destinations[8], count:clearances.count, error:clearances.error },
   ];
   const attention = queues.reduce((sum,item)=>sum+(item.count||0),0);
   const metrics = [
     ["APPROVED MUSIC",publishedMusic.count],["PUBLISHED BEATS",publishedBeats.count],
     ["LIVE EPISODES",publishedEpisodes.count],["LIVE GEAR",publishedGear.count],
-    ["LOW-STOCK ITEMS",lowStock.count],
+    ["LOW-STOCK ITEMS",lowStock.count],["LIVE POP-UPS",publishedPopups.count],
   ];
   const updateMessages: Record<string,string> = {
     application:"Artist application decision saved and roster access refreshed.",
