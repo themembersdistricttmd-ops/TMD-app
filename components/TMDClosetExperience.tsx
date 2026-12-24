@@ -16,6 +16,7 @@ const money = (price: number | null) => price == null ? "Price coming soon" : "$
 export default function TMDClosetExperience() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [welcome, setWelcome] = useState(true);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All pieces");
   const [sort, setSort] = useState("featured");
@@ -54,6 +55,17 @@ export default function TMDClosetExperience() {
   }, [products, search, category, sort]);
 
   const featured = products.find(p => p.is_featured && p.stock_quantity > 0) || products.find(p => p.stock_quantity > 0) || products[0];
+
+  if (welcome) return (
+    <main className="flex min-h-screen items-center justify-center bg-[#070707] px-5 py-10 text-white">
+      <section className="w-full max-w-md text-center">
+        <p className="text-[10px] font-black tracking-[.4em] text-red-300">THE MEMBERS DISTRICT</p>
+        <h1 className="mt-5 text-5xl font-black leading-[.9]">WELCOME<br/>TO THE<br/><span className="text-red-500">CLOSET.</span></h1>
+        <p className="mx-auto mt-5 max-w-xs text-sm leading-6 text-zinc-400">The official TMD collection. Limited drops. District essentials. Your culture, your uniform.</p>
+        <button onClick={() => setWelcome(false)} className="mt-8 w-full rounded-full bg-white px-7 py-4 text-xs font-black tracking-[.18em] text-black transition hover:bg-red-300">ENTER THE TMD CLOSET ↗</button>
+      </section>
+    </main>
+  );
 
   return (
     <main className="min-h-screen bg-[#080808] pb-32 pt-3 text-white">
