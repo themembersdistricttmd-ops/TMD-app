@@ -22,17 +22,39 @@ export default function NotificationSignal() {
   }, []);
 
   useEffect(() => {
+    const db = createClient();
+    let channel: any = null;
+    let active = true;
+    const subscribeToUser = (userId: string) => {
+      if (channel) void db.removeChannel(channel);
+      channel = db.channel("member-notifications-" + userId)
+        .on("postgres_changes", {
+          event: "INSERT",
+          schema: "public",
+          table: "member_notifications",
+          filter: "recipient_id=eq." + userId,
+        }, () => { void loadCount(); })
+        .subscribe();
+    };
     void loadCount();
+    void db.auth.getUser().then(({ data }) => {
+      if (active && data.user) subscribeToUser(data.user.id);
+    });
     const onFocus = () => { void loadCount(); };
     const onVisible = () => { if (document.visibilityState === "visible") void loadCount(); };
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisible);
-    const db = createClient();
-    const { data: listener } = db.auth.onAuthStateChange(() => { void loadCount(); });
+    const { data: listener } = db.auth.onAuthStateChange((_event, session) => {
+      void loadCount();
+      if (session?.user) subscribeToUser(session.user.id);
+      else if (channel) { void db.removeChannel(channel); channel = null; }
+    });
     return () => {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisible);
+      active = false;
       listener.subscription.unsubscribe();
+      if (channel) void db.removeChannel(channel);
     };
   }, [loadCount]);
 
