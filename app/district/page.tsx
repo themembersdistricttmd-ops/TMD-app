@@ -120,7 +120,7 @@ export default function DistrictPage() {
         </nav>
 
         {activeTab === "pulse" && <div className="mt-8 space-y-9">
-          <section><SectionHeading eyebrow="THE DISTRICT DISPATCH" title="Thought Cards" action="Explore artists" href="/explore" /><p className="mb-5 max-w-2xl text-sm leading-6 text-zinc-400">Every thought gets its own collectible card. Swipe through the deck — the next voice could be anybody.</p><TMDArtistThoughtDeck /><div id="district-live-feed" className="mt-10 scroll-mt-24"><SectionHeading eyebrow="THE LIVE COMMUNITY" title="The District Feed" /><p className="mb-5 max-w-2xl text-sm leading-6 text-zinc-400">Photos, videos, statuses, and conversations. Every Dispatch thought lives here too.</p><TMDHomeSocialFeed /></div></section>
+          <section><SectionHeading eyebrow="THE DISTRICT DISPATCH" title="Thought Cards" action="Explore artists" href="/explore" /><p className="mb-5 max-w-2xl text-sm leading-6 text-zinc-400">Every thought gets its own collectible card. Swipe through the deck — the next voice could be anybody.</p><TMDArtistThoughtDeck /><div id="district-live-feed" className="mt-10 scroll-mt-24"><SectionHeading eyebrow="THE LIVE COMMUNITY" title="The District Feed" /><p className="mb-5 max-w-2xl text-sm leading-6 text-zinc-400">Photos, videos, conversations, and updates shared by the TMD community.</p><TMDHomeSocialFeed /></div></section>
           <section><SectionHeading eyebrow="FRESH OFF THE DISTRICT" title="New music & releases" href="/music" /><ReleaseShelf releases={releases.slice(0, 4)} artistName={artistName} loading={loading} audioRef={audioRef} /></section>
           <QuickLinks setActiveTab={setActiveTab} />
         </div>}
