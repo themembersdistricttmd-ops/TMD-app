@@ -110,6 +110,23 @@ export default function TMDArtistThoughtDeck() {
     };
   }, [loadCards]);
 
+  useEffect(() => {
+    if (!db) return;
+    const channel = db
+      .channel("district-artist-thought-cards")
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "artist_thought_cards",
+      }, () => {
+        void loadCards();
+      })
+      .subscribe();
+    return () => {
+      void db.removeChannel(channel);
+    };
+  }, [db, loadCards]);
+
   const current = deck[index] || null;
   const details = current ? cardDetails(current.id) : null;
 
