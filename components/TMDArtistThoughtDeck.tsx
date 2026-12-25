@@ -36,7 +36,6 @@ function cardDetails(id: string) {
 
 export default function TMDArtistThoughtDeck() {
   const db = useMemo(() => createClient(), []);
-  const [cards, setCards] = useState<ThoughtCard[]>([]);
   const [deck, setDeck] = useState<ThoughtCard[]>([]);
   const [index, setIndex] = useState(0);
   const [artistId, setArtistId] = useState<string | null>(null);
@@ -66,7 +65,6 @@ export default function TMDArtistThoughtDeck() {
     setArtistId(ownArtist?.id || null);
 
     if (error) {
-      setCards([]);
       setDeck([]);
       setNotice("The Thought Deck is waiting for its first artist thoughts.");
       return;
@@ -95,7 +93,6 @@ export default function TMDArtistThoughtDeck() {
       } as ThoughtCard];
     });
 
-    setCards(mapped);
     setDeck((current) => {
       if (!current.length) return mapped;
       const currentIds = new Set(current.map((card) => card.id));
