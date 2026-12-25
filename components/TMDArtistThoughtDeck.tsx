@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
 
@@ -14,13 +14,24 @@ type ThoughtCard = {
   avatar_url: string | null;
 };
 
-function shuffled<T,>(items: T[]): T[] {
+function shuffle<T,>(items: T[]): T[] {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
+}
+
+function cardDetails(id: string) {
+  const seed = [...id].reduce((total, char) => total + char.charCodeAt(0), 0);
+  const attributes = ["DARK", "FIRE", "WIND", "LIGHT", "EARTH", "WATER"];
+  return {
+    attribute: attributes[seed % attributes.length],
+    attack: 1600 + (seed % 15) * 100,
+    defense: 1000 + ((seed * 7) % 15) * 100,
+    stars: 4 + (seed % 5),
+  };
 }
 
 export default function TMDArtistThoughtDeck() {
@@ -32,49 +43,109 @@ export default function TMDArtistThoughtDeck() {
   const [draft, setDraft] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [shuffling, setShuffling] = useState(false);
   const [notice, setNotice] = useState("");
+  const [dragX, setDragX] = useState(0);
+  const [exitDirection, setExitDirection] = useState<1 | -1 | 0>(0);
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const swipeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadCards = useCallback(async () => {
     if (!db) return;
     const [{ data: auth }, { data: rows, error }] = await Promise.all([
       db.auth.getUser(),
-      db.from("artist_thought_cards").select("id,artist_id,user_id,thought,created_at").order("created_at", { ascending: false }).limit(100),
+      db.from("artist_thought_cards")
+        .select("id,artist_id,user_id,thought,created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
     ]);
-    if (error) {
-      setNotice("Thought cards will appear here as artists share them.");
-      return;
-    }
+
     const user = auth.user;
     const { data: ownArtist } = user
       ? await db.from("artist_profiles").select("id").eq("user_id", user.id).eq("status", "active").maybeSingle()
       : { data: null };
     setArtistId(ownArtist?.id || null);
+
+    if (error) {
+      setCards([]);
+      setDeck([]);
+      setNotice("The Thought Deck is waiting for its first artist thoughts.");
+      return;
+    }
+
     const artistIds = [...new Set((rows || []).map((row: any) => row.artist_id))];
     const userIds = [...new Set((rows || []).map((row: any) => row.user_id))];
     const [{ data: artists }, { data: profiles }] = await Promise.all([
-      artistIds.length ? db.from("artist_profiles").select("id,stage_name,photo_url,user_id").in("id", artistIds) : Promise.resolve({ data: [] as any[] }),
-      userIds.length ? db.from("member_profiles").select("user_id,avatar_url").in("user_id", userIds) : Promise.resolve({ data: [] as any[] }),
+      artistIds.length
+        ? db.from("artist_profiles").select("id,stage_name,photo_url,user_id").in("id", artistIds).eq("status", "active")
+        : Promise.resolve({ data: [] as any[] }),
+      userIds.length
+        ? db.from("member_profiles").select("user_id,avatar_url").in("user_id", userIds)
+        : Promise.resolve({ data: [] as any[] }),
     ]);
     const artistMap = new Map((artists || []).map((artist: any) => [artist.id, artist]));
     const profileMap = new Map((profiles || []).map((profile: any) => [profile.user_id, profile]));
-    const mapped = (rows || []).map((row: any) => {
+    const mapped = (rows || []).flatMap((row: any) => {
       const artist: any = artistMap.get(row.artist_id);
+      if (!artist) return [];
       const profile: any = profileMap.get(row.user_id);
-      return {
+      return [{
         ...row,
-        artist_name: artist?.stage_name || "TMD Artist",
-        avatar_url: profile?.avatar_url || artist?.photo_url || null,
-      } as ThoughtCard;
+        artist_name: artist.stage_name || "TMD Artist",
+        avatar_url: profile?.avatar_url || artist.photo_url || null,
+      } as ThoughtCard];
     });
+
     setCards(mapped);
-    setDeck(mapped);
-    setIndex(0);
+    setDeck((current) => {
+      if (!current.length) return mapped;
+      const currentIds = new Set(current.map((card) => card.id));
+      const added = mapped.filter((card) => !currentIds.has(card.id));
+      return [...added, ...current.filter((card) => mapped.some((fresh) => fresh.id === card.id))];
+    });
+    setIndex((current) => Math.min(current, Math.max(mapped.length - 1, 0)));
+    setNotice("");
   }, [db]);
 
-  useEffect(() => { void loadCards(); }, [loadCards]);
+  useEffect(() => {
+    void loadCards();
+    return () => {
+      if (swipeTimer.current) clearTimeout(swipeTimer.current);
+    };
+  }, [loadCards]);
 
   const current = deck[index] || null;
+  const details = current ? cardDetails(current.id) : null;
+
+  function move(direction: 1 | -1) {
+    if (!deck.length || exitDirection !== 0) return;
+    setDragX(0);
+    setExitDirection(direction);
+    swipeTimer.current = setTimeout(() => {
+      setIndex((value) => (value + direction + deck.length) % deck.length);
+      setExitDirection(0);
+    }, 240);
+  }
+
+  function handlePointerDown(event: React.PointerEvent<HTMLElement>) {
+    if (exitDirection !== 0) return;
+    pointerStart.current = { x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handlePointerMove(event: React.PointerEvent<HTMLElement>) {
+    if (!pointerStart.current || exitDirection !== 0) return;
+    const dx = event.clientX - pointerStart.current.x;
+    const dy = event.clientY - pointerStart.current.y;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 5) setDragX(dx);
+  }
+
+  function handlePointerUp(event: React.PointerEvent<HTMLElement>) {
+    if (!pointerStart.current) return;
+    const dx = event.clientX - pointerStart.current.x;
+    pointerStart.current = null;
+    if (Math.abs(dx) > 55) move(dx < 0 ? 1 : -1);
+    else setDragX(0);
+  }
 
   async function createThought() {
     const thought = draft.trim();
@@ -83,7 +154,7 @@ export default function TMDArtistThoughtDeck() {
     setNotice("");
     const { data: auth } = await db.auth.getUser();
     if (!auth.user) {
-      setNotice("Please sign in with your artist account.");
+      setNotice("Sign in with your approved artist account to share a daily thought.");
       setSaving(false);
       return;
     }
@@ -93,7 +164,7 @@ export default function TMDArtistThoughtDeck() {
       thought,
     });
     if (error) {
-      setNotice("Your thought couldn't be shared. Please try again.");
+      setNotice("Your thought couldn't be added to the deck. Please try again.");
       setSaving(false);
       return;
     }
@@ -101,92 +172,139 @@ export default function TMDArtistThoughtDeck() {
     setComposerOpen(false);
     setSaving(false);
     await loadCards();
+    setIndex(0);
   }
 
   function shuffleDeck() {
-    if (deck.length < 2 || shuffling) return;
-    setShuffling(true);
-    window.setTimeout(() => {
-      setDeck((currentDeck) => shuffled(currentDeck));
-      setIndex(0);
-      setShuffling(false);
-    }, 650);
+    if (deck.length < 2 || exitDirection !== 0) return;
+    setDeck((value) => shuffle(value));
+    setIndex(0);
+    setDragX(0);
   }
 
-  if (!cards.length && !artistId) return null;
-
   return (
-    <section className="mb-8 overflow-hidden rounded-[24px] border border-white/10 bg-[#0b0b0b]">
-      <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-        <div><p className="text-[9px] font-black tracking-[.25em] text-red-300">ARTIST THOUGHTS</p><h2 className="mt-1 text-sm font-black">The Thought Deck</h2></div>
-        {artistId && <button type="button" onClick={() => setComposerOpen(true)} className="rounded-full border border-white/20 px-3 py-2 text-[10px] font-bold text-white">＋ New thought</button>}
+    <section className="relative">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[9px] font-black tracking-[.28em] text-red-300">ARTIST DAILY THOUGHTS</p>
+          <h3 className="mt-1 text-xl font-black tracking-tight">The Thought Deck</h3>
+        </div>
+        <div className="flex items-center gap-2">
+          {artistId && <button type="button" onClick={() => setComposerOpen(true)} className="rounded-full bg-red-600 px-4 py-2.5 text-[10px] font-black text-white hover:bg-red-500">＋ New thought</button>}
+        </div>
       </div>
 
-      {current ? (
-        <div className="p-4 sm:p-5">
-          <div className="relative mx-auto w-full max-w-[340px]">
-            <div className={"absolute inset-0 translate-x-3 translate-y-3 rotate-[4deg] rounded-[18px] border border-red-500/30 bg-[#190909] transition-transform duration-500 " + (shuffling ? "-translate-x-5 rotate-[-10deg]" : "")} />
-            <div className={"absolute inset-0 -translate-x-2 translate-y-1 -rotate-[3deg] rounded-[18px] border border-white/15 bg-[#171717] transition-transform duration-500 " + (shuffling ? "translate-x-5 rotate-[9deg]" : "")} />
+      {current && details ? (
+        <div className="mx-auto w-full max-w-[350px]">
+          <div className="mb-3 flex items-center justify-between text-[9px] font-black tracking-[.2em] text-amber-200/75">
+            <span>THE MEMBERS DISTRICT · CARD COLLECTION</span>
+            <span className="tabular-nums">{index + 1}/{deck.length}</span>
+          </div>
+
+          <div className="relative">
+            <div className="absolute inset-0 translate-x-3 translate-y-3 rotate-[4deg] rounded-[18px] border border-amber-300/30 bg-[#261b10]" />
+            <div className="absolute inset-0 -translate-x-2 translate-y-1 -rotate-[3deg] rounded-[18px] border border-amber-100/20 bg-[#18130e]" />
+
             <article
-              key={current.id}
-              className={"relative overflow-hidden rounded-[17px] border-[3px] border-[#756044] bg-[#100e0c] p-[5px] shadow-[0_18px_55px_rgba(0,0,0,.65)] transition-transform duration-500 " + (shuffling ? "translate-y-2 rotate-2 scale-[.96]" : "")}
+              aria-label={current.artist_name + " daily thought card"}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={() => { pointerStart.current = null; setDragX(0); }}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowLeft") move(-1);
+                if (event.key === "ArrowRight") move(1);
+              }}
+              tabIndex={0}
+              className="relative select-none rounded-[17px] border-[4px] border-[#9c793f] bg-[linear-gradient(145deg,#f2dfaa_0%,#a9874d_13%,#e4ce98_27%,#8b6937_100%)] p-[5px] shadow-[0_24px_65px_rgba(0,0,0,.7)] outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+              style={{
+                transform: exitDirection === 1
+                  ? "translateX(115%) rotate(18deg)"
+                  : exitDirection === -1
+                    ? "translateX(-115%) rotate(-18deg)"
+                    : `translateX(${dragX}px) rotate(${dragX * 0.045}deg)`,
+                transition: exitDirection !== 0 || dragX === 0 ? "transform 240ms cubic-bezier(.2,.8,.2,1)" : "none",
+                opacity: exitDirection !== 0 ? 0 : 1,
+                touchAction: "pan-y",
+              }}
             >
-              <div className="rounded-[10px] border border-[#b39a70]/70 bg-[linear-gradient(145deg,#29221a,#0c0b0a_58%,#21140f)] p-2.5">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="min-w-0 truncate text-[13px] font-black tracking-tight text-[#f3e6cb]">{current.artist_name}</h3>
-                  <VerifiedBadge className="h-4 w-4 shrink-0" label="TMD verified artist" />
+              <div className="rounded-[10px] border border-[#5a4526] bg-[linear-gradient(160deg,#f1e3bf,#b99a60_45%,#e8d6a8)] p-2.5 text-[#20170d]">
+                <div className="flex items-center gap-2">
+                  <h4 className="min-w-0 flex-1 truncate text-[15px] font-black tracking-tight">{current.artist_name}</h4>
+                  <VerifiedBadge className="h-4 w-4 shrink-0" label="TMD approved artist" />
+                  <span className="shrink-0 text-[8px] font-black tracking-[.14em]">ARTIST</span>
                 </div>
 
-                <div className="relative overflow-hidden border-[3px] border-[#8d744d] bg-black shadow-[inset_0_0_18px_rgba(0,0,0,.8)]">
-                  <div className="aspect-[1/1] w-full">
-                    {current.avatar_url ? (
-                      <img src={current.avatar_url} alt={current.artist_name + " profile"} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_50%_35%,#4a1717,#100d0d_70%)] text-6xl font-black text-red-100">{current.artist_name.slice(0, 1)}</div>
-                    )}
-                  </div>
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-2 pb-2 pt-8">
-                    <p className="text-right text-[8px] font-black tracking-[.22em] text-white/80">THE MEMBERS DISTRICT</p>
-                  </div>
+                <div className="mt-1 flex items-center justify-between">
+                  <span className="text-[7px] font-bold tracking-[.16em]">EFFECT · DAILY THOUGHT</span>
+                  <span className="flex items-center gap-[1px] text-[13px] leading-none text-[#a66d12]" aria-label={details.stars + " stars"}>
+                    {Array.from({ length: details.stars }, (_, star) => <span key={star}>★</span>)}
+                  </span>
                 </div>
 
-                <div className="mt-2 flex items-center justify-between border-y border-[#8d744d]/70 py-1.5">
-                  <span className="text-[8px] font-black tracking-[.2em] text-[#d6c4a2]">ARTIST THOUGHT</span>
-                  <span className="text-[8px] font-bold tabular-nums text-[#d6c4a2]">{index + 1} / {deck.length}</span>
+                <div className="relative mt-2 aspect-square overflow-hidden border-[3px] border-[#76562c] bg-[#130f0a] shadow-[inset_0_0_22px_rgba(0,0,0,.6)]">
+                  {current.avatar_url ? (
+                    <img src={current.avatar_url} alt={current.artist_name + " profile picture"} draggable={false} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_50%_35%,#651d1d,#100d0b_72%)] text-7xl font-black text-amber-100">{current.artist_name.slice(0, 1)}</div>
+                  )}
+                  <div className="pointer-events-none absolute inset-0 border border-white/20 shadow-[inset_0_0_35px_rgba(0,0,0,.35)]" />
                 </div>
 
-                <div className="mt-2 min-h-[112px] rounded-[5px] border border-[#8d744d]/55 bg-[linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025))] p-3">
-                  <p className="whitespace-pre-wrap break-words text-[12px] leading-[1.65] text-[#f0e7d7]">{current.thought}</p>
+                <div className="mt-2 flex items-center justify-between text-[8px] font-black tracking-[.13em]">
+                  <span className="rounded-sm border border-[#73582f] bg-[#d5bd85] px-2 py-1">{details.attribute} ATTRIBUTE</span>
+                  <span>✦ TMD ORIGINAL ✦</span>
                 </div>
 
-                <div className="mt-2 flex items-center justify-between px-0.5">
-                  <span className="text-[7px] font-bold tracking-[.16em] text-[#9c8a6d]">TMD ORIGINAL</span>
-                  <span className="text-[7px] font-bold tracking-[.16em] text-red-300">THOUGHT CARD</span>
+                <div className="mt-2 min-h-[116px] border border-[#8c713f] bg-[linear-gradient(180deg,#eee3c7,#d8c69e)] p-2.5 shadow-inner">
+                  <p className="text-[7px] font-black tracking-[.18em] text-[#6d5127]">CARD DESCRIPTION / TODAY'S THOUGHT</p>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-[11px] leading-[1.55] text-[#21190f]">{current.thought}</p>
+                </div>
+
+                <div className="mt-2 flex items-center justify-between border-t border-[#806137] pt-2 text-[9px] font-black tracking-[.12em]">
+                  <span>ATK / {details.attack}</span>
+                  <span>DEF / {details.defense}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-[7px] font-bold tracking-[.14em] text-[#604923]">
+                  <span>THE MEMBERS DISTRICT</span>
+                  <span>{new Date(current.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
                 </div>
               </div>
             </article>
           </div>
 
-          <div className="mt-5 flex items-center justify-center gap-3">
-            <button type="button" onClick={() => setIndex((value) => (value - 1 + deck.length) % deck.length)} className="rounded-full border border-white/15 px-4 py-2.5 text-xs font-bold text-white">Previous</button>
-            <button type="button" onClick={shuffleDeck} disabled={deck.length < 2 || shuffling} className="rounded-full bg-red-600 px-5 py-2.5 text-xs font-black text-white disabled:opacity-40">{shuffling ? "Shuffling…" : "↻ Shuffle deck"}</button>
-            <button type="button" onClick={() => setIndex((value) => (value + 1) % deck.length)} className="rounded-full border border-white/15 px-4 py-2.5 text-xs font-bold text-white">Next</button>
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <button type="button" onClick={() => move(-1)} disabled={deck.length < 2 || exitDirection !== 0} className="rounded-full border border-white/15 bg-[#111] px-4 py-3 text-xs font-black text-white disabled:opacity-35">← Previous</button>
+            <button type="button" onClick={shuffleDeck} disabled={deck.length < 2 || exitDirection !== 0} className="rounded-full border border-amber-300/30 bg-[#17120d] px-4 py-3 text-[10px] font-black text-amber-100 disabled:opacity-35">✦ Shuffle</button>
+            <button type="button" onClick={() => move(1)} disabled={deck.length < 2 || exitDirection !== 0} className="rounded-full border border-white/15 bg-[#111] px-4 py-3 text-xs font-black text-white disabled:opacity-35">Next →</button>
           </div>
+          <p className="mt-3 text-center text-[9px] font-black tracking-[.18em] text-zinc-600">DRAG LEFT OR RIGHT TO FLIP THROUGH THE DECK</p>
         </div>
       ) : (
-        <p className="px-5 py-7 text-center text-xs text-zinc-500">No artist thoughts yet. New cards appear when an artist shares a thought.</p>
+        <div className="mx-auto max-w-[430px] rounded-[22px] border border-white/10 bg-[#0c0c0c] px-5 py-8 text-center">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-xl border border-amber-300/30 bg-[#1a140b] text-2xl text-amber-200">✦</div>
+          <h4 className="text-base font-black">The deck is waiting for its first thought.</h4>
+          <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-zinc-400">No daily thoughts have been shared yet. When an approved artist posts a thought, their profile picture becomes the artwork on a brand-new card here.</p>
+          {artistId && <button type="button" onClick={() => setComposerOpen(true)} className="mt-5 rounded-full bg-red-600 px-5 py-3 text-xs font-black text-white">Create the first thought</button>}
+        </div>
       )}
 
-      {notice && <p role="status" className="px-4 pb-3 text-xs text-zinc-400">{notice}</p>}
-      {composerOpen && <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Create an artist thought">
-        <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#101010] p-5 shadow-2xl">
-          <div className="flex items-center justify-between"><h3 className="text-sm font-black">New artist thought</h3><button type="button" onClick={() => setComposerOpen(false)} className="text-2xl text-zinc-400" aria-label="Close">×</button></div>
-          <p className="mt-2 text-xs leading-5 text-zinc-500">Share a thought in your own words. It becomes a new card in the deck.</p>
-          <textarea autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} placeholder="What's on your mind?" className="mt-4 min-h-36 w-full resize-y rounded-xl border border-white/10 bg-black p-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-red-400/60" />
-          <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-500"><span>Up to 500 characters</span><span>{draft.length}/500</span></div>
-          <button type="button" onClick={() => void createThought()} disabled={!draft.trim() || saving} className="mt-4 w-full rounded-xl bg-red-600 px-4 py-3 text-xs font-black text-white disabled:opacity-40">{saving ? "Sharing…" : "Share thought"}</button>
+      {notice && <p role="status" className="mt-3 text-center text-[10px] text-zinc-500">{notice}</p>}
+
+      {composerOpen && (
+        <div className="fixed inset-0 z-[100010] flex items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Create a daily artist thought">
+          <div className="w-full max-w-md rounded-2xl border border-amber-200/20 bg-[#11100e] p-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div><p className="text-[9px] font-black tracking-[.2em] text-red-300">NEW CARD</p><h4 className="mt-1 text-base font-black">Today's thought</h4></div>
+              <button type="button" onClick={() => setComposerOpen(false)} className="text-2xl text-zinc-400" aria-label="Close">×</button>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-zinc-500">Your profile picture will be the artwork. Your words become the card description.</p>
+            <textarea autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} placeholder="What's on your mind today?" className="mt-4 min-h-36 w-full resize-y rounded-xl border border-white/10 bg-black p-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-red-400/60" />
+            <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-500"><span>Up to 500 characters</span><span>{draft.length}/500</span></div>
+            <button type="button" onClick={() => void createThought()} disabled={!draft.trim() || saving} className="mt-4 w-full rounded-xl bg-red-600 px-4 py-3 text-xs font-black text-white disabled:opacity-40">{saving ? "Creating card…" : "Add thought to the deck"}</button>
+          </div>
         </div>
-      </div>}
+      )}
     </section>
   );
 }
