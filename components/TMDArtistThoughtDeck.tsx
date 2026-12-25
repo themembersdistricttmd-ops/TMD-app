@@ -243,10 +243,10 @@ export default function TMDArtistThoughtDeck() {
               }}
             >
               <div className="rounded-[10px] border border-[#5a4526] bg-[linear-gradient(160deg,#f1e3bf,#b99a60_45%,#e8d6a8)] p-2.5 text-[#20170d]">
-                <div className="flex items-center gap-2">
-                  <h4 className="min-w-0 flex-1 truncate text-[15px] font-black tracking-tight">{current.artist_name}</h4>
-                  <VerifiedBadge className="h-4 w-4 shrink-0" label="TMD approved artist" />
-                  <span className="shrink-0 text-[8px] font-black tracking-[.14em]">ARTIST</span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <VerifiedBadge className="h-[18px] w-[18px] shrink-0" label="TMD approved artist" />
+                  <h4 className="min-w-0 flex-1 whitespace-normal break-words text-[17px] font-black leading-tight tracking-tight text-[#20170d]">{current.artist_name}</h4>
+                  <span className="shrink-0 rounded-sm border border-[#73582f] px-1.5 py-1 text-[7px] font-black tracking-[.12em]">ARTIST</span>
                 </div>
 
                 <div className="mt-1 flex items-center justify-between">
