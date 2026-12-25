@@ -124,22 +124,49 @@ export default function TMDArtistThoughtDeck() {
 
       {current ? (
         <div className="p-4 sm:p-5">
-          <div className="relative mx-auto max-w-[430px]">
-            <div className={"absolute inset-0 translate-x-3 translate-y-3 rotate-3 rounded-[20px] border border-red-500/25 bg-[#180d0d] transition-transform duration-500 " + (shuffling ? "-translate-x-5 rotate-[-9deg]" : "")}/>
-            <div className={"absolute inset-0 -translate-x-2 translate-y-1 -rotate-2 rounded-[20px] border border-white/10 bg-[#111] transition-transform duration-500 " + (shuffling ? "translate-x-5 rotate-[8deg]" : "")}/>
-            <article key={current.id} className={"relative overflow-hidden rounded-[20px] border border-red-500/35 bg-[radial-gradient(ellipse_at_50%_0%,rgba(153,27,27,.28),transparent_48%),linear-gradient(155deg,#171313,#080808_72%)] p-4 shadow-2xl transition-transform duration-500 sm:p-5 " + (shuffling ? "translate-y-2 rotate-2 scale-[.97]" : "")}>
-              <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-                <div className="h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl border border-red-400/50 bg-zinc-900 shadow-[0_0_20px_rgba(220,38,38,.14)]">
-                  {current.avatar_url ? <img src={current.avatar_url} alt={current.artist_name + " profile"} className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-2xl font-black">{current.artist_name.slice(0,1)}</div>}
+          <div className="relative mx-auto w-full max-w-[340px]">
+            <div className={"absolute inset-0 translate-x-3 translate-y-3 rotate-[4deg] rounded-[18px] border border-red-500/30 bg-[#190909] transition-transform duration-500 " + (shuffling ? "-translate-x-5 rotate-[-10deg]" : "")} />
+            <div className={"absolute inset-0 -translate-x-2 translate-y-1 -rotate-[3deg] rounded-[18px] border border-white/15 bg-[#171717] transition-transform duration-500 " + (shuffling ? "translate-x-5 rotate-[9deg]" : "")} />
+            <article
+              key={current.id}
+              className={"relative overflow-hidden rounded-[17px] border-[3px] border-[#756044] bg-[#100e0c] p-[5px] shadow-[0_18px_55px_rgba(0,0,0,.65)] transition-transform duration-500 " + (shuffling ? "translate-y-2 rotate-2 scale-[.96]" : "")}
+            >
+              <div className="rounded-[10px] border border-[#b39a70]/70 bg-[linear-gradient(145deg,#29221a,#0c0b0a_58%,#21140f)] p-2.5">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className="min-w-0 truncate text-[13px] font-black tracking-tight text-[#f3e6cb]">{current.artist_name}</h3>
+                  <VerifiedBadge className="h-4 w-4 shrink-0" label="TMD verified artist" />
                 </div>
-                <div className="min-w-0"><div className="flex items-center gap-1.5"><h3 className="truncate text-base font-black text-white">{current.artist_name}</h3><VerifiedBadge className="h-4 w-4" label="TMD verified artist"/></div><p className="mt-1 text-[9px] font-black tracking-[.2em] text-red-300">ARTIST THOUGHT · {index + 1}/{deck.length}</p></div>
+
+                <div className="relative overflow-hidden border-[3px] border-[#8d744d] bg-black shadow-[inset_0_0_18px_rgba(0,0,0,.8)]">
+                  <div className="aspect-[1/1] w-full">
+                    {current.avatar_url ? (
+                      <img src={current.avatar_url} alt={current.artist_name + " profile"} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_50%_35%,#4a1717,#100d0d_70%)] text-6xl font-black text-red-100">{current.artist_name.slice(0, 1)}</div>
+                    )}
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-2 pb-2 pt-8">
+                    <p className="text-right text-[8px] font-black tracking-[.22em] text-white/80">THE MEMBERS DISTRICT</p>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex items-center justify-between border-y border-[#8d744d]/70 py-1.5">
+                  <span className="text-[8px] font-black tracking-[.2em] text-[#d6c4a2]">ARTIST THOUGHT</span>
+                  <span className="text-[8px] font-bold tabular-nums text-[#d6c4a2]">{index + 1} / {deck.length}</span>
+                </div>
+
+                <div className="mt-2 min-h-[112px] rounded-[5px] border border-[#8d744d]/55 bg-[linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025))] p-3">
+                  <p className="whitespace-pre-wrap break-words text-[12px] leading-[1.65] text-[#f0e7d7]">{current.thought}</p>
+                </div>
+
+                <div className="mt-2 flex items-center justify-between px-0.5">
+                  <span className="text-[7px] font-bold tracking-[.16em] text-[#9c8a6d]">TMD ORIGINAL</span>
+                  <span className="text-[7px] font-bold tracking-[.16em] text-red-300">THOUGHT CARD</span>
+                </div>
               </div>
-              <div className="flex min-h-[150px] items-center py-5 sm:min-h-[170px]">
-                <p className="w-full whitespace-pre-wrap break-words text-[17px] font-semibold leading-7 text-white sm:text-lg">{current.thought}</p>
-              </div>
-              <div className="flex items-center justify-between border-t border-white/10 pt-3"><span className="text-[8px] font-black tracking-[.25em] text-zinc-500">THE MEMBERS DISTRICT</span><span className="text-[9px] font-bold text-red-300">THOUGHT CARD</span></div>
             </article>
           </div>
+
           <div className="mt-5 flex items-center justify-center gap-3">
             <button type="button" onClick={() => setIndex((value) => (value - 1 + deck.length) % deck.length)} className="rounded-full border border-white/15 px-4 py-2.5 text-xs font-bold text-white">Previous</button>
             <button type="button" onClick={shuffleDeck} disabled={deck.length < 2 || shuffling} className="rounded-full bg-red-600 px-5 py-2.5 text-xs font-black text-white disabled:opacity-40">{shuffling ? "Shuffling…" : "↻ Shuffle deck"}</button>
@@ -155,7 +182,7 @@ export default function TMDArtistThoughtDeck() {
         <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#101010] p-5 shadow-2xl">
           <div className="flex items-center justify-between"><h3 className="text-sm font-black">New artist thought</h3><button type="button" onClick={() => setComposerOpen(false)} className="text-2xl text-zinc-400" aria-label="Close">×</button></div>
           <p className="mt-2 text-xs leading-5 text-zinc-500">Share a thought in your own words. It becomes a new card in the deck.</p>
-          <textarea autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} placeholder="What's on your mind?" className="mt-4 min-h-36 w-full resize-y rounded-xl border border-white/10 bg-black p-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-red-400/60"/>
+          <textarea autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} placeholder="What's on your mind?" className="mt-4 min-h-36 w-full resize-y rounded-xl border border-white/10 bg-black p-3 text-sm leading-6 text-white outline-none placeholder:text-zinc-600 focus:border-red-400/60" />
           <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-500"><span>Up to 500 characters</span><span>{draft.length}/500</span></div>
           <button type="button" onClick={() => void createThought()} disabled={!draft.trim() || saving} className="mt-4 w-full rounded-xl bg-red-600 px-4 py-3 text-xs font-black text-white disabled:opacity-40">{saving ? "Sharing…" : "Share thought"}</button>
         </div>
