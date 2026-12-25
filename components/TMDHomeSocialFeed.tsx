@@ -6,6 +6,7 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
+import TMDArtistThoughtDeck from "@/components/TMDArtistThoughtDeck";
 
 type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean; comment_count:number };
 type StoryItem = { id:string; media_url:string; media_type:"image"|"video"; created_at:string };
@@ -282,6 +283,8 @@ export default function TMDHomeSocialFeed() {
     </div>}
 
     {notice && <p role="status" className="mb-4 rounded-xl border border-white/10 bg-white/[.05] px-4 py-3 text-xs text-zinc-300">{notice}</p>}
+    <TMDArtistThoughtDeck />
+
     <section className="mb-9 overflow-hidden rounded-[24px] border border-white/10 bg-[#0b0b0b]">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><h2 className="text-sm font-black">Latest posts</h2><button type="button" onClick={()=>{setLoading(true);void loadFeed();}} className="text-[10px] font-bold text-zinc-400">Refresh</button></div>
       {loading ? <div className="space-y-3 p-4"><div className="h-10 animate-pulse rounded-xl bg-white/[.05]"/><div className="aspect-square animate-pulse rounded-xl bg-white/[.05]"/></div> :
@@ -290,8 +293,7 @@ export default function TMDHomeSocialFeed() {
           <button type="button" disabled={!post.has_story} onClick={()=>{const index=storyGroups.findIndex(group=>group.user_id===post.author_id);if(index>=0){setStoryMuted(true);setActiveStory({group:index,item:0});}}} aria-label={post.has_story?"View "+post.display_name+"'s story":post.display_name} className={"h-10 w-10 shrink-0 rounded-full p-[2px] "+(post.has_story?"bg-[conic-gradient(from_20deg,#ef4444,#b91c1c,#ef4444,#7f1d1d,#ef4444)] shadow-[0_0_10px_rgba(239,68,68,0.16)]":"bg-zinc-800")}>
             <span className="block h-full w-full overflow-hidden rounded-full bg-zinc-900">{post.avatar_url?<img src={post.avatar_url} alt="" className="h-full w-full object-cover"/>:<span className="flex h-full items-center justify-center text-sm font-black">{post.display_name.slice(0,1)}</span>}</span>
           </button>
-          <div className="min-w-0 flex-1"><p className="truncate text-xs font-black">{post.display_name}</p><p className="truncate text-[10px] text-zinc-500">@{post.username} · {new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}{post.location_name?" · "+post.location_name:""}</p></div>
-          {post.verified&&<VerifiedBadge className="h-4 w-4" label="TMD verified artist"/>}
+          <div className="min-w-0 flex-1"><div className="flex min-w-0 items-center gap-1.5"><p className="truncate text-xs font-black">{post.display_name}</p>{post.verified&&<VerifiedBadge className="h-4 w-4 shrink-0" label="TMD verified artist"/>}</div><p className="truncate text-[10px] text-zinc-500">@{post.username} · {new Date(post.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"})}{post.location_name?" · "+post.location_name:""}</p></div>
           {post.author_id===userId&&<div className="relative"><button type="button" aria-label="Post options" onClick={()=>setOpenPostMenu(openPostMenu===post.id?null:post.id)} className="grid h-9 w-9 place-items-center rounded-full text-xl text-zinc-300 hover:bg-white/10">•••</button>
             {openPostMenu===post.id&&<div className="absolute right-0 top-10 z-30 min-w-40 overflow-hidden rounded-xl border border-white/15 bg-[#171717] py-1 shadow-2xl">
               <button type="button" onClick={()=>{setEditingPost(post.id);setEditBody(post.body||"");setOpenPostMenu(null);}} className="block w-full px-4 py-3 text-left text-xs text-white hover:bg-white/10">Edit post</button>
