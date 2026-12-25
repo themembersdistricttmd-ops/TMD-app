@@ -13,6 +13,8 @@ create index if not exists artist_thought_cards_artist_id_idx
 
 alter table public.artist_thought_cards enable row level security;
 
+grant select, insert, delete on public.artist_thought_cards to authenticated;
+
 drop policy if exists "Active artists and members can read artist thoughts" on public.artist_thought_cards;
 create policy "Active artists and members can read artist thoughts"
   on public.artist_thought_cards for select to authenticated
