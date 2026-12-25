@@ -6,7 +6,6 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 import NotificationSignal from "@/components/NotificationSignal";
 import TMDInstagramCamera from "@/components/TMDInstagramCamera";
-import TMDArtistThoughtDeck from "@/components/TMDArtistThoughtDeck";
 
 type FeedPost = { id:string; author_id:string; body:string|null; media_url:string|null; media_type:"image"|"video"|null; location_name?:string|null; status:string; created_at:string; display_name:string; username:string; avatar_url:string|null; verified:boolean; has_story:boolean; like_count:number; liked:boolean; comment_count:number };
 type StoryItem = { id:string; media_url:string; media_type:"image"|"video"; created_at:string };
@@ -283,7 +282,6 @@ export default function TMDHomeSocialFeed() {
     </div>}
 
     {notice && <p role="status" className="mb-4 rounded-xl border border-white/10 bg-white/[.05] px-4 py-3 text-xs text-zinc-300">{notice}</p>}
-    <TMDArtistThoughtDeck />
 
     <section className="mb-9 overflow-hidden rounded-[24px] border border-white/10 bg-[#0b0b0b]">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><h2 className="text-sm font-black">Latest posts</h2><button type="button" onClick={()=>{setLoading(true);void loadFeed();}} className="text-[10px] font-bold text-zinc-400">Refresh</button></div>
