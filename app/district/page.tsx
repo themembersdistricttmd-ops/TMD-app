@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import TMDHomeSocialFeed from "@/components/TMDHomeSocialFeed";
+import TMDArtistThoughtDeck from "@/components/TMDArtistThoughtDeck";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 
@@ -119,7 +120,7 @@ export default function DistrictPage() {
         </nav>
 
         {activeTab === "pulse" && <div className="mt-8 space-y-9">
-          <section><SectionHeading eyebrow="THE DISTRICT DISPATCH" title="Thought Cards" action="Explore artists" href="/explore" /><p className="mb-5 max-w-2xl text-sm leading-6 text-zinc-400">Every thought gets its own collectible card. Swipe through the deck — the next voice could be anybody.</p><DistrictThoughtDeck /><div id="district-live-feed" className="mt-10 scroll-mt-24"><SectionHeading eyebrow="THE LIVE COMMUNITY" title="The District Feed" /><p className="mb-5 max-w-2xl text-sm leading-6 text-zinc-400">Photos, videos, statuses, and conversations. Every Dispatch thought lives here too.</p><TMDHomeSocialFeed /></div></section>
+          <section><SectionHeading eyebrow="THE DISTRICT DISPATCH" title="Thought Cards" action="Explore artists" href="/explore" /><p className="mb-5 max-w-2xl text-sm leading-6 text-zinc-400">Every thought gets its own collectible card. Swipe through the deck — the next voice could be anybody.</p><TMDArtistThoughtDeck /><div id="district-live-feed" className="mt-10 scroll-mt-24"><SectionHeading eyebrow="THE LIVE COMMUNITY" title="The District Feed" /><p className="mb-5 max-w-2xl text-sm leading-6 text-zinc-400">Photos, videos, conversations, and updates shared by the TMD community.</p><TMDHomeSocialFeed /></div></section>
           <section><SectionHeading eyebrow="FRESH OFF THE DISTRICT" title="New music & releases" href="/music" /><ReleaseShelf releases={releases.slice(0, 4)} artistName={artistName} loading={loading} audioRef={audioRef} /></section>
           <QuickLinks setActiveTab={setActiveTab} />
         </div>}
@@ -139,134 +140,6 @@ export default function DistrictPage() {
   );
 }
 
-
-type DispatchPost = {
-  id: string;
-  author_id: string;
-  body: string | null;
-  media_url: string | null;
-  media_type: "image" | "video" | null;
-  created_at: string;
-  display_name: string;
-  avatar_url: string | null;
-  verified: boolean;
-};
-
-function DistrictThoughtDeck() {
-  const [cards, setCards] = useState<DispatchPost[]>([]);
-  const [index, setIndex] = useState(0);
-  const [loadingCards, setLoadingCards] = useState(true);
-  const [expanded, setExpanded] = useState(false);
-  const touchStart = useRef<number | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    async function loadCards() {
-      const db = createClient();
-      if (!db) { if (alive) setLoadingCards(false); return; }
-      try {
-        const { data: posts, error } = await db.from("posts")
-          .select("id,author_id,body,media_url,media_type,created_at")
-          .eq("status", "published")
-          .order("created_at", { ascending: false })
-          .limit(60);
-        if (error) throw error;
-        const authorIds = [...new Set((posts || []).map((post: any) => post.author_id))];
-        const [{ data: profiles }, { data: artists }] = await Promise.all([
-          authorIds.length ? db.from("member_profiles").select("user_id,display_name,avatar_url").in("user_id", authorIds) : Promise.resolve({ data: [] as any[] }),
-          authorIds.length ? db.from("artist_profiles").select("user_id,stage_name,status").in("user_id", authorIds).eq("status", "active") : Promise.resolve({ data: [] as any[] }),
-        ]);
-        const profileMap = new Map((profiles || []).map((profile: any) => [profile.user_id, profile]));
-        const artistMap = new Map((artists || []).map((artist: any) => [artist.user_id, artist]));
-        const mapped = (posts || []).map((post: any) => {
-          const profile: any = profileMap.get(post.author_id);
-          const artist: any = artistMap.get(post.author_id);
-          return {
-            ...post,
-            display_name: artist?.stage_name || profile?.display_name || "District Member",
-            avatar_url: profile?.avatar_url || null,
-            verified: Boolean(artist),
-          } as DispatchPost;
-        });
-        // Shuffle individual posts, not artists: repeat appearances from one artist are intentional.
-        for (let i = mapped.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [mapped[i], mapped[j]] = [mapped[j], mapped[i]];
-        }
-        if (alive) setCards(mapped);
-      } catch {
-        if (alive) setCards([]);
-      } finally {
-        if (alive) setLoadingCards(false);
-      }
-    }
-    void loadCards();
-    return () => { alive = false; };
-  }, []);
-
-  const current = cards[index];
-  const move = (direction: number) => {
-    if (!cards.length) return;
-    setExpanded(false);
-    setIndex((value) => (value + direction + cards.length) % cards.length);
-  };
-
-  if (loadingCards) return <div className="mx-auto aspect-[3/4] w-full max-w-[360px] animate-pulse rounded-[28px] border border-amber-200/20 bg-[#111]" />;
-  if (!current) return <div className="rounded-[24px] border border-white/10 bg-[#0c0c0c] p-6"><p className="text-lg font-black">The deck is waiting for its first thought.</p><p className="mt-2 text-sm leading-6 text-zinc-400">When approved artists publish to the District, each post can become its own Dispatch card.</p></div>;
-
-  return <div className="mx-auto w-full max-w-[440px]">
-    <div className="mb-3 flex items-center justify-between text-[9px] font-black tracking-[.24em] text-amber-200/80">
-      <span>TMD · DISTRICT DISPATCH</span><span>{String(index + 1).padStart(2, "0")} / {String(cards.length).padStart(2, "0")}</span>
-    </div>
-    <article
-      className="relative overflow-hidden rounded-[26px] border-[3px] border-[#9a7538] bg-[linear-gradient(145deg,#d8bd7b,#6d4c20_18%,#21180f_42%,#9a7538_75%,#2a1c10)] p-[5px] shadow-[0_24px_70px_rgba(0,0,0,.65)]"
-      onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null; }}
-      onTouchEnd={(event) => {
-        if (touchStart.current === null) return;
-        const delta = (event.changedTouches[0]?.clientX ?? touchStart.current) - touchStart.current;
-        if (Math.abs(delta) > 45) move(delta < 0 ? 1 : -1);
-        touchStart.current = null;
-      }}
-    >
-      <div className="rounded-[19px] border border-[#e5d29a]/70 bg-[linear-gradient(160deg,#f0e1b4,#b99a5d_22%,#e7d5a4_45%,#8c6b36)] p-[7px]">
-        <div className="rounded-[13px] border border-[#3a2a16] bg-[#17120d] p-3 text-[#f4e8c9]">
-          <div className="flex items-center justify-between gap-2 border-b border-[#b99a5d]/50 pb-2">
-            <h3 className="min-w-0 truncate text-lg font-black tracking-tight">{current.display_name}</h3>
-            <span className="shrink-0 rounded-sm border border-[#c9a85d] px-2 py-1 text-[8px] font-black tracking-[.16em] text-[#e8cb83]">TMD RARE</span>
-          </div>
-          <div className="mt-2 flex items-center justify-between text-[8px] font-bold tracking-[.2em] text-[#d8bd7b]">
-            <span>{current.verified ? "VERIFIED ARTIST" : "DISTRICT VOICE"}</span>
-            <span>DISPATCH EDITION</span>
-          </div>
-          <div className="relative mt-2 aspect-[4/3] overflow-hidden border-[3px] border-[#b99a5d] bg-[radial-gradient(ellipse_at_50%_30%,rgba(180,35,35,.5),transparent_55%),linear-gradient(145deg,#30201a,#080808)] shadow-inner">
-            {current.media_url && current.media_type === "image" ? <img src={current.media_url} alt="" className="h-full w-full object-cover" /> :
-              current.media_url && current.media_type === "video" ? <video src={current.media_url} controls playsInline className="h-full w-full object-cover" /> :
-              current.avatar_url ? <img src={current.avatar_url} alt={current.display_name} className="h-full w-full object-cover" /> :
-              <div className="flex h-full items-center justify-center"><span className="text-6xl font-black tracking-tighter text-red-300/80">TMD</span></div>}
-            <div className="pointer-events-none absolute inset-0 border border-white/10 shadow-[inset_0_0_35px_rgba(0,0,0,.5)]" />
-          </div>
-          <div className="mt-2 flex items-center justify-between text-[8px] font-black tracking-[.18em] text-[#d8bd7b]">
-            <span>THOUGHT / CULTURE</span><span>{new Date(current.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
-          </div>
-          <div className="mt-2 min-h-[116px] border border-[#9a7538]/80 bg-[linear-gradient(180deg,#e8d8b1,#cbb98f)] p-3 text-[#21180f] shadow-inner">
-            <p className="text-[8px] font-black tracking-[.2em] text-[#77501e]">TODAY'S THOUGHT</p>
-            <p className={"mt-2 whitespace-pre-wrap text-sm font-semibold leading-5 " + (!expanded ? "line-clamp-5" : "")}>{current.body || (current.media_type === "video" ? "A moment from the District." : "A visual from the District.")}</p>
-            {(current.body || "").length > 170 && <button type="button" onClick={() => setExpanded(!expanded)} className="mt-2 text-[10px] font-black text-[#7b1e1e] underline">{expanded ? "Show less" : "Read full thought"}</button>}
-          </div>
-          <div className="mt-2 flex items-center justify-between border-t border-[#b99a5d]/50 pt-2 text-[8px] font-black tracking-[.16em] text-[#d8bd7b]">
-            <span>THE MEMBERS DISTRICT</span><span>COLLECT THE CULTURE</span>
-          </div>
-        </div>
-      </div>
-    </article>
-    <div className="mt-4 flex items-center justify-between gap-3">
-      <button type="button" onClick={() => move(-1)} className="rounded-full border border-white/15 bg-[#111] px-4 py-3 text-xs font-black text-white hover:border-red-400/50">← Previous</button>
-      <a href="#district-live-feed" className="text-center text-[10px] font-black tracking-[.12em] text-red-300 hover:text-white">JOIN THE CONVERSATION ↗</a>
-      <button type="button" onClick={() => move(1)} className="rounded-full border border-white/15 bg-[#111] px-4 py-3 text-xs font-black text-white hover:border-red-400/50">Next →</button>
-    </div>
-    <p className="mt-3 text-center text-[9px] tracking-[.14em] text-zinc-600">SWIPE THE DECK · EVERY POST IS ITS OWN CARD</p>
-  </div>;
-}
 
 function ReleaseShelf({ releases, artistName, loading, audioRef }: { releases: Release[]; artistName: (id: string | null) => string; loading: boolean; audioRef: React.RefObject<HTMLAudioElement | null> }) {
   if (loading) return <LoadingGrid />;
