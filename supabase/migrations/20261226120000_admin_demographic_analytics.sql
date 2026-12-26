@@ -37,7 +37,7 @@ begin
     select trim(interest) as interest, count(*)::int as count
     from public.member_private mp
     join auth.users u on u.id = mp.user_id
-    cross join lateral unnest(mp.interests) as interest
+    cross join lateral unnest(mp.interests) as interests(interest)
     where u.deleted_at is null and nullif(trim(interest), '') is not null
     group by trim(interest)
     order by count(*) desc, trim(interest)
