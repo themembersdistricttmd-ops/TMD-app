@@ -130,6 +130,8 @@ function DistrictThoughtCards() {
     name: string;
     avatar: string | null;
     thought: string;
+    mediaUrl: string | null;
+    mediaType: "image" | "video" | null;
     createdAt: string;
   };
   const [userId, setUserId] = useState<string | null>(null);
@@ -137,6 +139,7 @@ function DistrictThoughtCards() {
   const [deck, setDeck] = useState<DeckCard[]>([]);
   const [active, setActive] = useState(0);
   const [draft, setDraft] = useState("");
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
@@ -153,7 +156,7 @@ function DistrictThoughtCards() {
         const [{ data: { session } }, artistResult, thoughtResult] = await Promise.all([
           db.auth.getSession(),
           db.from("artist_profiles").select("id,user_id,stage_name,photo_url").eq("status", "active").limit(100),
-          db.from("artist_thoughts").select("id,author_id,body,created_at").gte("created_at", (() => { const today = new Date(); today.setHours(0, 0, 0, 0); return today.toISOString(); })()).order("created_at", { ascending: false }).limit(150),
+          db.from("artist_thoughts").select("id,author_id,body,media_url,media_type,created_at").gte("created_at", (() => { const today = new Date(); today.setHours(0, 0, 0, 0); return today.toISOString(); })()).order("created_at", { ascending: false }).limit(150),
         ]);
         if (artistResult.error) throw artistResult.error;
         if (thoughtResult.error) throw thoughtResult.error;
@@ -176,7 +179,9 @@ function DistrictThoughtCards() {
               authorId: thought.author_id,
               name: artist.stage_name || "TMD ARTIST",
               avatar: avatarByUser.get(thought.author_id) || artist.photo_url || null,
-              thought: thought.body,
+              thought: thought.body || "",
+              mediaUrl: thought.media_url || null,
+              mediaType: thought.media_type || null,
               createdAt: thought.created_at,
             };
           });
@@ -203,13 +208,33 @@ function DistrictThoughtCards() {
 
   async function publish() {
     const body = draft.trim();
-    if (!body || !db || !userId || !canPost || saving) return;
+    const file = mediaFile;
+    if ((!body && !file) || !db || !userId || !canPost || saving) return;
+    if (file && !file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+      setNotice("Choose a photo or video for your thought.");
+      return;
+    }
+    const isVideo = Boolean(file?.type.startsWith("video/"));
+    if (file && file.size > (isVideo ? 100 : 15) * 1024 * 1024) {
+      setNotice(isVideo ? "Videos must be 100 MB or smaller." : "Images must be 15 MB or smaller.");
+      return;
+    }
     setSaving(true);
     setNotice("");
+    let storagePath: string | null = null;
     try {
+      let mediaUrl: string | null = null;
+      const mediaType = file ? (isVideo ? "video" : "image") : null;
+      if (file) {
+        const extension = file.name.split(".").pop()?.toLowerCase() || (isVideo ? "mp4" : "jpg");
+        storagePath = userId + "/" + crypto.randomUUID() + "." + extension;
+        const { error: uploadError } = await db.storage.from("tmd-thoughts").upload(storagePath, file, { upsert: false, contentType: file.type });
+        if (uploadError) throw uploadError;
+        mediaUrl = db.storage.from("tmd-thoughts").getPublicUrl(storagePath).data.publicUrl;
+      }
       const { data, error } = await db.from("artist_thoughts")
-        .insert({ author_id: userId, body })
-        .select("id,author_id,body,created_at")
+        .insert({ author_id: userId, body: body || null, media_url: mediaUrl, media_type: mediaType, storage_path: storagePath })
+        .select("id,author_id,body,media_url,media_type,created_at")
         .single();
       if (error) throw error;
       const ownArtist = await db.from("artist_profiles")
@@ -227,15 +252,19 @@ function DistrictThoughtCards() {
         authorId: data.author_id,
         name: ownArtist.data.stage_name || "TMD ARTIST",
         avatar: ownProfile.data?.avatar_url || ownArtist.data.photo_url || null,
-        thought: data.body,
+        thought: data.body || "",
+        mediaUrl: data.media_url || null,
+        mediaType: data.media_type || null,
         createdAt: data.created_at,
       };
       setDeck(current => [newCard, ...current]);
       setActive(0);
       setDragX(0);
       setDraft("");
-    } catch {
-      setNotice("Your thought couldn't be added. Please try again.");
+      setMediaFile(null);
+    } catch (error) {
+      if (storagePath) await db.storage.from("tmd-thoughts").remove([storagePath]);
+      setNotice(error instanceof Error ? error.message : "Your thought couldn't be added. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -299,9 +328,16 @@ function DistrictThoughtCards() {
         <form onSubmit={event => { event.preventDefault(); void publish(); }} className="mb-4 rounded-[20px] border border-white/10 bg-[#0b0b0b] p-4">
           <label htmlFor="district-daily-thought" className="block text-[9px] font-black tracking-[.18em] text-zinc-400">ADD A NEW DAILY THOUGHT</label>
           <textarea id="district-daily-thought" value={draft} onChange={event => setDraft(event.target.value.slice(0, 500))} maxLength={500} rows={3} placeholder="What's on your mind today?" className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black/50 p-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-600 focus:border-red-500/50" />
-          <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-zinc-200 transition hover:border-red-400/60 hover:text-white">
+              <span aria-hidden="true">＋</span> Add photo or video
+              <input type="file" accept="image/*,video/*" className="hidden" onChange={event => { setMediaFile(event.target.files?.[0] || null); event.currentTarget.value = ""; }} />
+            </label>
             <span className="text-[10px] text-zinc-600">{draft.length}/500</span>
-            <button type="submit" disabled={!draft.trim() || saving} className="rounded-full bg-red-600 px-5 py-2.5 text-xs font-black text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40">{saving ? "ADDING CARD…" : "＋ ADD THOUGHT CARD"}</button>
+          </div>
+          {mediaFile && <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/40 px-3 py-2"><span className="min-w-0 truncate text-xs text-zinc-300">{mediaFile.type.startsWith("video/") ? "VIDEO" : "PHOTO"} · {mediaFile.name}</span><button type="button" onClick={() => setMediaFile(null)} className="shrink-0 text-xs text-red-300">Remove</button></div>}
+          <div className="mt-3 flex justify-end">
+            <button type="submit" disabled={(!draft.trim() && !mediaFile) || saving} className="rounded-full bg-red-600 px-5 py-2.5 text-xs font-black text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40">{saving ? "ADDING CARD…" : "＋ ADD THOUGHT CARD"}</button>
           </div>
         </form>
       )}
@@ -319,7 +355,7 @@ function DistrictThoughtCards() {
             {deck.slice(active + 1, active + 3).map((underCard, index) => (
               <div key={underCard.id} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px] border-[4px] border-[#80623a] bg-[#cbb47e] shadow-xl" style={{ zIndex: 2 - index, transform: "translateY(" + ((index + 1) * 11) + "px) scale(" + (1 - (index + 1) * 0.025) + ")", transformOrigin: "top center" }}>
                 <div className="flex items-center justify-between px-4 py-3 text-sm font-black text-[#261b0e]"><span className="truncate">{underCard.name}</span><span className="text-[10px]">✦ ✦ ✦</span></div>
-                <div className="mx-3 aspect-[1/0.82] border-[3px] border-[#72552f] bg-[#160e0c]">{underCard.avatar && <img src={underCard.avatar} alt="" className="h-full w-full object-cover" />}</div>
+                <div className="mx-3 aspect-[1/0.82] overflow-hidden border-[3px] border-[#72552f] bg-[#160e0c]">{underCard.mediaUrl && underCard.mediaType === "image" ? <img src={underCard.mediaUrl} alt="" className="h-full w-full object-cover" /> : underCard.mediaUrl && underCard.mediaType === "video" ? <video src={underCard.mediaUrl} muted playsInline className="h-full w-full object-cover" /> : underCard.avatar && <img src={underCard.avatar} alt="" className="h-full w-full object-cover" />}</div>
               </div>
             ))}
 
@@ -332,15 +368,17 @@ function DistrictThoughtCards() {
               className="absolute inset-0 z-10 cursor-grab overflow-hidden rounded-[22px] border-[4px] border-[#a17b43] bg-[#d7c18d] p-2 text-[#261b0e] shadow-[0_20px_60px_rgba(0,0,0,.55)] active:cursor-grabbing"
               style={{ transform: "translateX(" + dragX + "px) rotate(" + (dragX / 22) + "deg)", transition: leaving || !pointerStart.current ? "transform 220ms ease-out" : "none", touchAction: "pan-y" }}
             >
-              <div className="flex min-h-8 items-center justify-between gap-2 border-b border-[#72552f]/60 px-2 pb-2 pt-1">
+              <div className="flex min-h-9 items-center justify-between gap-2 border-b border-[#72552f]/60 px-2 pb-2 pt-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate text-sm font-black">{card.name}</span>
                   <VerifiedBadge className="h-[15px] w-[15px]" label="Verified TMD artist" />
                 </div>
-                <span className="shrink-0 text-[11px] tracking-[.1em]">✦ ✦ ✦ ✦ ✦</span>
+                <div className="flex shrink-0 items-center gap-0.5" aria-label="Seven original wish orbs">
+                  {orbMarks.map((mark, index) => <span key={index} className="flex h-[18px] w-[18px] items-center justify-center rounded-full border border-[#9b6824] text-[9px] text-[#783d0c] shadow-[inset_0_1px_4px_rgba(255,255,255,.8),0_1px_3px_rgba(0,0,0,.3)]" style={{ background: "radial-gradient(circle at 32% 26%, #fff4bf 0%, #f6c75d 34%, #d88720 72%, #8d4d13 100%)" }}>{mark}</span>)}
+                </div>
               </div>
               <div className="relative mt-2 aspect-[1/0.82] overflow-hidden border-[3px] border-[#72552f] bg-[#160e0c]">
-                {card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
+                {card.mediaUrl && card.mediaType === "image" ? <img src={card.mediaUrl} alt={card.name + " thought"} draggable={false} className="h-full w-full object-cover" /> : card.mediaUrl && card.mediaType === "video" ? <video src={card.mediaUrl} controls playsInline loop muted className="h-full w-full object-cover" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()} /> : card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
               </div>
               <div className="mt-2 flex items-center justify-between border-b border-[#72552f]/50 px-1 pb-1">
@@ -350,9 +388,6 @@ function DistrictThoughtCards() {
               <div className="mt-2 min-h-[112px] border border-[#80623a] bg-[#f0e4c2] p-3">
                 <p className="text-[8px] font-black tracking-[.14em] text-[#72552f]">THOUGHT OF THE DAY</p>
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-5 text-[#241b10]">{card.thought}</p>
-              </div>
-              <div className="mt-2 flex items-center justify-center gap-1.5" aria-label="Seven original wish orbs">
-                {orbMarks.map((mark, index) => <span key={index} className="flex h-6 w-6 items-center justify-center rounded-full border border-[#9b6824] text-[11px] text-[#783d0c] shadow-[inset_0_1px_5px_rgba(255,255,255,.8),0_1px_4px_rgba(0,0,0,.3)]" style={{ background: "radial-gradient(circle at 32% 26%, #fff4bf 0%, #f6c75d 34%, #d88720 72%, #8d4d13 100%)" }}>{mark}</span>)}
               </div>
               <div className="flex items-center justify-between px-1 pb-1 pt-2 text-[8px] font-black tracking-[.12em] text-[#5c4729]">
                 <span>THE MEMBERS DISTRICT</span>
