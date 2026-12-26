@@ -153,7 +153,7 @@ function DistrictThoughtCards() {
         const [{ data: { session } }, artistResult, thoughtResult] = await Promise.all([
           db.auth.getSession(),
           db.from("artist_profiles").select("id,user_id,stage_name,photo_url").eq("status", "active").limit(100),
-          db.from("artist_thoughts").select("id,author_id,body,created_at").order("created_at", { ascending: false }).limit(150),
+          db.from("artist_thoughts").select("id,author_id,body,created_at").gte("created_at", (() => { const today = new Date(); today.setHours(0, 0, 0, 0); return today.toISOString(); })()).order("created_at", { ascending: false }).limit(150),
         ]);
         if (artistResult.error) throw artistResult.error;
         if (thoughtResult.error) throw thoughtResult.error;
@@ -319,7 +319,7 @@ function DistrictThoughtCards() {
             {deck.slice(active + 1, active + 3).map((underCard, index) => (
               <div key={underCard.id} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px] border-[4px] border-[#80623a] bg-[#cbb47e] shadow-xl" style={{ zIndex: 2 - index, transform: "translateY(" + ((index + 1) * 11) + "px) scale(" + (1 - (index + 1) * 0.025) + ")", transformOrigin: "top center" }}>
                 <div className="flex items-center justify-between px-4 py-3 text-sm font-black text-[#261b0e]"><span className="truncate">{underCard.name}</span><span className="text-[10px]">✦ ✦ ✦</span></div>
-                <div className="mx-3 aspect-square border-[3px] border-[#72552f] bg-[#160e0c]">{underCard.avatar && <img src={underCard.avatar} alt="" className="h-full w-full object-cover" />}</div>
+                <div className="mx-3 aspect-[1/0.82] border-[3px] border-[#72552f] bg-[#160e0c]">{underCard.avatar && <img src={underCard.avatar} alt="" className="h-full w-full object-cover" />}</div>
               </div>
             ))}
 
@@ -339,7 +339,7 @@ function DistrictThoughtCards() {
                 </div>
                 <span className="shrink-0 text-[11px] tracking-[.1em]">✦ ✦ ✦ ✦ ✦</span>
               </div>
-              <div className="relative mt-2 aspect-square overflow-hidden border-[3px] border-[#72552f] bg-[#160e0c]">
+              <div className="relative mt-2 aspect-[1/0.82] overflow-hidden border-[3px] border-[#72552f] bg-[#160e0c]">
                 {card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
               </div>
