@@ -25,7 +25,7 @@ values (
   'tmd-thoughts',
   true,
   104857600,
-  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/quicktime','video/webm']
+  array['image/jpeg','image/png','image/webp','image/gif','image/heic','image/heif','image/avif','video/mp4','video/quicktime','video/webm','video/x-m4v','video/3gpp']
 )
 on conflict (id) do update
 set public = true,
