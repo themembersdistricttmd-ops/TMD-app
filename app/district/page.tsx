@@ -93,22 +93,7 @@ export default function DistrictPage() {
           <Link href="/profile" className="rounded-full border border-white/15 bg-white/[.04] px-4 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-red-400/40">Your profile ↗</Link>
         </header>
 
-        <section className="relative isolate min-h-[330px] overflow-hidden rounded-[28px] border border-white/10 bg-[#0b0b0b] sm:min-h-[410px]">
-          {featured?.cover_url ? <img src={featured.cover_url} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" /> : <div className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_80%_15%,rgba(220,38,38,.34),transparent_42%),linear-gradient(120deg,#241010,#080808_72%)]" />}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black via-black/55 to-black/10" />
-          <div className="flex min-h-[330px] flex-col justify-end p-6 sm:min-h-[410px] sm:p-9">
-            <p className="text-[9px] font-black tracking-[.32em] text-red-300">INSIDE THE DISTRICT · RIGHT NOW</p>
-            <div className="mt-3 flex items-center gap-3">
-              <h2 className="text-4xl font-black leading-none tracking-tight sm:text-6xl">{featured?.stage_name || "CULTURE IN MOTION"}</h2>
-              {featured && <VerifiedBadge className="h-6 w-6 sm:h-7 sm:w-7" label="Verified TMD artist" />}
-            </div>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-200">{featured?.bio || "Artists, music, conversations, and experiences from across The Members District."}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link href={featuredHref} className="rounded-full bg-red-600 px-5 py-3 text-xs font-black text-white transition hover:bg-red-500">Step into the spotlight ↗</Link>
-              <button type="button" onClick={() => setActiveTab("pulse")} className="rounded-full border border-white/25 bg-black/45 px-5 py-3 text-xs font-bold text-white hover:border-red-300/60">See what’s happening</button>
-            </div>
-          </div>
-        </section>
+        <DistrictThoughtCards />
 
         <nav aria-label="District sections" className="sticky top-0 z-30 -mx-4 mt-4 border-y border-white/10 bg-black/95 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
           <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto">
@@ -117,33 +102,6 @@ export default function DistrictPage() {
         </nav>
 
         {activeTab === "pulse" && <div className="mt-8 space-y-9">
-          <section className="relative isolate overflow-hidden rounded-[28px] border border-red-500/20 bg-[#090909] p-6 sm:p-9">
-            <div className="pointer-events-none absolute -right-12 -top-20 h-72 w-72 rounded-full border border-red-500/15" />
-            <div className="pointer-events-none absolute -right-2 -top-10 h-52 w-52 rounded-full border border-red-500/20" />
-            <div className="pointer-events-none absolute right-12 top-8 h-28 w-28 rounded-full bg-red-600/10 blur-2xl" />
-            <p className="relative text-[9px] font-black tracking-[.34em] text-red-300">THE DISTRICT FREQUENCY · LIVE FROM TMD</p>
-            <h2 className="relative mt-3 max-w-2xl text-3xl font-black leading-[1.02] tracking-tight sm:text-5xl">More than a feed.<br/><span className="text-red-300">This is the District.</span></h2>
-            <p className="relative mt-4 max-w-xl text-sm leading-6 text-zinc-300">A front-row pass to the artists, sounds, announcements, and experiences shaping The Members District. Find your way in.</p>
-            <div className="relative mt-7 grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <button type="button" onClick={() => setActiveTab("artists")} className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[.035] px-4 py-4 text-left transition hover:border-red-400/50 hover:bg-red-500/[.07]"><span><span className="block text-[9px] font-black tracking-[.2em] text-red-300">01 · THE ROSTER</span><span className="mt-1 block text-sm font-black text-white">Meet the artists</span></span><span className="text-xl text-red-300 transition group-hover:translate-x-1">↗</span></button>
-              <button type="button" onClick={() => setActiveTab("music")} className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[.035] px-4 py-4 text-left transition hover:border-red-400/50 hover:bg-red-500/[.07]"><span><span className="block text-[9px] font-black tracking-[.2em] text-red-300">02 · THE SOUND</span><span className="mt-1 block text-sm font-black text-white">Hear what’s new</span></span><span className="text-xl text-red-300 transition group-hover:translate-x-1">↗</span></button>
-              <button type="button" onClick={() => setActiveTab("experiences")} className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[.035] px-4 py-4 text-left transition hover:border-red-400/50 hover:bg-red-500/[.07]"><span><span className="block text-[9px] font-black tracking-[.2em] text-red-300">03 · THE SCENE</span><span className="mt-1 block text-sm font-black text-white">What's happening</span></span><span className="text-xl text-red-300 transition group-hover:translate-x-1">↗</span></button>
-            </div>
-          </section>
-
-          <section id="artist-thoughts" className="scroll-mt-24">
-            <div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-[9px] font-black tracking-[.3em] text-red-300">ORIGINAL VOICES · ARTIST ONLY</p><h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Artist Thoughts<span className="text-red-400">.</span></h2></div><span className="shrink-0 rounded-full border border-red-500/25 bg-red-500/[.07] px-3 py-1.5 text-[9px] font-black tracking-[.16em] text-red-200">THE THOUGHT SPACE</span></div>
-            <div className="relative overflow-hidden rounded-[26px] border border-white/10 bg-[radial-gradient(ellipse_at_12%_50%,rgba(185,28,28,.13),transparent_42%),linear-gradient(115deg,#121010,#080808_70%)] px-5 py-8 sm:px-8 sm:py-10">
-              <div className="pointer-events-none absolute -right-8 top-1/2 h-48 w-48 -translate-y-1/2 rounded-full border border-red-500/10 sm:right-8 sm:h-64 sm:w-64"><div className="absolute inset-5 rounded-full border border-red-500/10"><div className="absolute inset-5 rounded-full border border-red-500/15" /></div></div>
-              <div className="relative max-w-xl">
-                <p className="text-[9px] font-black tracking-[.28em] text-zinc-500">THE DECK HAS NOT BEEN CREATED</p>
-                <h3 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">The first thought is still unwritten.</h3>
-                <p className="mt-3 max-w-lg text-sm leading-6 text-zinc-400">This space is reserved for original thoughts shared by TMD artists. When an artist creates a thought, its own card will appear here. Until then, there are no cards in the deck.</p>
-                <div className="mt-6 flex items-center gap-3"><span className="h-px w-12 bg-red-500/70" /><span className="text-[9px] font-black tracking-[.22em] text-red-300">A KILLA KEN FOLK EXPERIENCE</span></div>
-              </div>
-            </div>
-          </section>
-
           <section><SectionHeading eyebrow="FRESH OFF THE DISTRICT" title="New music & releases" href="/music" /><ReleaseShelf releases={releases.slice(0, 4)} artistName={artistName} loading={loading} audioRef={audioRef} /></section>
           <QuickLinks setActiveTab={setActiveTab} />
         </div>}
@@ -163,6 +121,112 @@ export default function DistrictPage() {
   );
 }
 
+
+
+function DistrictThoughtCards() {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [artistId, setArtistId] = useState<string | null>(null);
+  const [artistName, setArtistName] = useState("TMD ARTIST");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [thoughts, setThoughts] = useState<{id:string;author_id:string;body:string;created_at:string;artist_name:string;avatar_url:string|null}[]>([]);
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [active, setActive] = useState(0);
+  const db = createClient();
+
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      if (!db) { if (alive) setLoading(false); return; }
+      try {
+        const [{data:{session}}, {data:artists,error}] = await Promise.all([
+          db.auth.getSession(),
+          db.from("artist_profiles").select("id,user_id,stage_name").eq("status","active").order("created_at",{ascending:false}).limit(50)
+        ]);
+        if (error) throw error;
+        const currentId = session?.user?.id || null;
+        if (alive) setUserId(currentId);
+        const own = (artists || []).find((a:any)=>a.user_id===currentId);
+        if (own && alive) { setArtistId(own.id); setArtistName(own.stage_name || "TMD ARTIST"); }
+        const userIds = (artists || []).map((a:any)=>a.user_id).filter(Boolean);
+        const [{data:profiles},{data:rows,error:thoughtError}] = await Promise.all([
+          userIds.length ? db.from("member_profiles").select("user_id,avatar_url").in("user_id",userIds) : Promise.resolve({data:[] as any[]}),
+          db.from("artist_thoughts").select("id,author_id,body,created_at").order("created_at",{ascending: false}).limit(40)
+        ]);
+        if (thoughtError) throw thoughtError;
+        const profileMap = new Map((profiles || []).map((p:any)=>[p.user_id,p.avatar_url]));
+        const artistMap = new Map((artists || []).map((a:any)=>[a.user_id,a.stage_name]));
+        if (alive) setThoughts((rows || []).map((row:any)=>({...row,artist_name:artistMap.get(row.author_id)||"TMD ARTIST",avatar_url:profileMap.get(row.author_id)||null})));
+        const ownProfile = (profiles || []).find((p:any)=>p.user_id===currentId);
+        if (alive && ownProfile) setAvatarUrl(ownProfile.avatar_url || null);
+      } catch { if (alive) setNotice("Thought cards couldn't load. Please try again."); }
+      finally { if (alive) setLoading(false); }
+    }
+    void load();
+    return () => { alive = false; };
+  }, []);
+
+  async function publish() {
+    const body = draft.trim();
+    if (!body || !db || !userId || !artistId || saving) return;
+    setSaving(true); setNotice("");
+    try {
+      const {data,error} = await db.from("artist_thoughts").insert({author_id:userId,body}).select("id,author_id,body,created_at").single();
+      if (error) throw error;
+      setThoughts(current=>[{...data,artist_name:artistName,avatar_url:avatarUrl},...current]);
+      setDraft("");
+      setActive(0);
+    } catch { setNotice("Your thought couldn't be added. Please try again."); }
+    finally { setSaving(false); }
+  }
+
+  const cards = thoughts;
+  const current = cards.length ? cards[Math.min(active,cards.length-1)] : null;
+  const canWrite = Boolean(userId && artistId);
+  return <section className="mt-5" aria-label="Daily Thoughts">
+    <div className="mb-3 flex items-end justify-between gap-3">
+      <div><p className="text-[9px] font-black tracking-[.3em] text-red-300">THE MEMBERS DISTRICT · ARTIST DECK</p><h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Daily Thoughts<span className="text-red-400">.</span></h2></div>
+      <span className="rounded-full border border-red-500/30 bg-red-500/[.08] px-3 py-1.5 text-[9px] font-black tracking-[.15em] text-red-200">THOUGHT DECK</span>
+    </div>
+    <div className="grid gap-4 lg:grid-cols-[minmax(260px,390px)_1fr]">
+      <div className="relative mx-auto w-full max-w-[390px]">
+        <div className="absolute inset-x-3 top-3 bottom-[-8px] rotate-[3deg] rounded-[22px] border border-red-500/25 bg-[#160909]"/>
+        <div className="absolute inset-x-1 top-1 bottom-[-4px] -rotate-[2deg] rounded-[22px] border border-amber-300/20 bg-[#17110b]"/>
+        <div className="relative overflow-hidden rounded-[22px] border-[3px] border-[#9a733d] bg-[#d8c28d] p-2 text-[#241b10] shadow-[0_18px_50px_rgba(0,0,0,.5)]">
+          <div className="flex items-center justify-between border-b border-[#6f542e]/70 px-2 pb-2 pt-1">
+            <span className="text-[9px] font-black tracking-[.16em]">TMD · DAILY THOUGHTS</span>
+            <span className="text-[10px] tracking-[.12em]">✦ ✦ ✦ ✦</span>
+          </div>
+          <div className="relative mt-2 aspect-[1/1] overflow-hidden border-[3px] border-[#72552f] bg-[radial-gradient(circle_at_50%_35%,#4b3430,#130d0c_70%)]">
+            {avatarUrl ? <img src={avatarUrl} alt="Your artist profile" className="h-full w-full object-cover"/> : <div className="flex h-full flex-col items-center justify-center text-[#c6aa72]"><span className="text-6xl">♟</span><span className="mt-2 text-[9px] font-black tracking-[.2em]">YOUR PROFILE ART</span></div>}
+            <div className="absolute inset-0 border border-white/10"/>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2 border-b border-[#6f542e]/50 px-1 pb-1">
+            <span className="truncate text-sm font-black">{artistName}</span><span className="shrink-0 text-[8px] font-black tracking-[.12em]">[THOUGHT]</span>
+          </div>
+          <div className="mt-2 min-h-[112px] border border-[#7b6038]/70 bg-[#efe2bd] p-2.5">
+            <label htmlFor="district-daily-thought" className="block text-[9px] font-black tracking-[.12em] text-[#624a2b]">{canWrite ? "YOUR THOUGHT TODAY" : "DAILY THOUGHTS"}</label>
+            {canWrite ? <textarea id="district-daily-thought" value={draft} onChange={e=>setDraft(e.target.value.slice(0,500))} maxLength={500} rows={3} placeholder="What’s on your mind today?" className="mt-1 w-full resize-none bg-transparent text-sm leading-5 text-[#241b10] outline-none placeholder:text-[#8a785a]"/> : <p className="mt-2 text-xs leading-5 text-[#766344]">Approved TMD artists can create a thought card here.</p>}
+          </div>
+          <div className="flex items-center justify-between px-1 pb-1 pt-2 text-[8px] font-black tracking-[.12em] text-[#5c4729]"><span>THE MEMBERS DISTRICT</span><span>ATK 0000 · DEF 0000</span></div>
+        </div>
+        {canWrite && <button type="button" onClick={publish} disabled={!draft.trim()||saving} className="mt-4 w-full rounded-xl bg-red-600 px-5 py-3.5 text-xs font-black tracking-wide text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40">{saving ? "ADDING THOUGHT…" : "＋ ADD TO THE DECK"}</button>}
+        {!canWrite && <p className="mt-3 text-center text-[10px] leading-5 text-zinc-500">{userId ? "Artist access is required to add a thought card." : "Sign in as an approved TMD artist to create a thought card."}</p>}
+      </div>
+      <div className="flex min-h-[250px] flex-col rounded-[22px] border border-white/10 bg-[#0c0c0c] p-4 sm:p-5">
+        <div className="flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.24em] text-red-300">THE ARTIST DECK</p><p className="mt-1 text-xs text-zinc-500">{cards.length} {cards.length===1?"thought card":"thought cards"}</p></div><span className="text-xl text-red-300">✧</span></div>
+        {loading ? <div className="my-auto py-12 text-center text-xs text-zinc-500">Shuffling the deck…</div> : current ? <div className="my-auto py-5">
+          <div className="flex items-center gap-3">{current.avatar_url ? <img src={current.avatar_url} alt="" className="h-11 w-11 rounded-lg border border-red-400/30 object-cover"/> : <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-red-950 text-lg">✦</div>}<div className="min-w-0"><p className="truncate text-sm font-black">{current.artist_name}</p><p className="text-[10px] text-zinc-500">Daily thought · {new Date(current.created_at).toLocaleDateString()}</p></div></div>
+          <p className="mt-5 whitespace-pre-wrap text-base font-medium leading-7 text-zinc-100">{current.body}</p>
+        </div> : <div className="my-auto py-10 text-center"><p className="text-4xl text-red-300/80">✧</p><h3 className="mt-3 text-lg font-black">Your deck starts here.</h3><p className="mx-auto mt-2 max-w-xs text-xs leading-5 text-zinc-500">Write in the card on the left. Your thought appears here after you add it. No sample cards, no feed posts.</p></div>}
+        {cards.length>1 && <div className="flex items-center justify-between border-t border-white/10 pt-3"><button type="button" onClick={()=>setActive(v=>(v-1+cards.length)%cards.length)} className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-white">← Previous</button><span className="text-[10px] font-bold tabular-nums text-zinc-500">{Math.min(active+1,cards.length)} / {cards.length}</span><button type="button" onClick={()=>setActive(v=>(v+1)%cards.length)} className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-white">Next →</button></div>}
+      </div>
+    </div>
+    {notice && <p role="status" className="mt-3 text-xs text-red-200">{notice}</p>}
+  </section>;
+}
 
 function ReleaseShelf({ releases, artistName, loading, audioRef }: { releases: Release[]; artistName: (id: string | null) => string; loading: boolean; audioRef: React.RefObject<HTMLAudioElement | null> }) {
   if (loading) return <LoadingGrid />;
