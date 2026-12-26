@@ -34,7 +34,7 @@ async function manageGear(formData: FormData) {
       size_options: String(formData.get("sizes") || "").split(",").map(x => x.trim()).filter(Boolean),
       color_options: String(formData.get("colors") || "").split(",").map(x => x.trim()).filter(Boolean),
       is_featured: formData.get("is_featured") === "on",
-      status: "draft",
+      status: "published",
     }).select("id").single();
     if (error || !created) redirect("/admin/gear?error=save");
     if (stock > 0) {
@@ -71,6 +71,7 @@ async function manageGear(formData: FormData) {
   revalidatePath("/admin/gear");
   revalidatePath("/admin/operations");
   revalidatePath("/explore");
+  revalidatePath("/district");
   redirect("/admin/gear?saved=1");
 }
 
@@ -114,7 +115,7 @@ export default async function GearAdminPage({ searchParams }: { searchParams: Pr
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">Description<textarea name="description" rows={3} placeholder="Product story, fabric, fit and drop details…" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">External product / checkout URL<input name="product_url" type="url" placeholder="Optional until checkout is integrated" className={field}/></label>
         <label className="flex items-center gap-2 text-xs text-zinc-300 sm:col-span-2"><input type="checkbox" name="is_featured" className="accent-red-400"/> Feature this item in the District</label>
-        <button className={button+" sm:col-span-2"}>Save product draft</button>
+        <button className={button+" sm:col-span-2"}>Publish Product</button>
       </form>
     </section>
     <section className="mt-10"><div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[9px] font-black tracking-[.2em] text-red-300">CATALOG CONTROL</p><h2 className="mt-1 text-2xl font-black">Products & live drops</h2></div><span className="text-[10px] text-zinc-500">Only published items appear publicly</span></div>
