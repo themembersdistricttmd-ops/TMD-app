@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
+import * as tus from "tus-js-client";
+import { SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase/config";
 
 type Artist = {
   id: string;
@@ -143,6 +145,7 @@ function DistrictThoughtCards() {
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [notice, setNotice] = useState("");
   const [dragX, setDragX] = useState(0);
   const [leaving, setLeaving] = useState(false);
@@ -217,11 +220,28 @@ function DistrictThoughtCards() {
       setNotice("Choose a photo or video for your thought.");
       return;
     }
-    const isVideo = Boolean(file?.type.startsWith("video/"));
-    if (file && file.size > (isVideo ? 100 : 15) * 1024 * 1024) {
-      setNotice(isVideo ? "Videos must be 100 MB or smaller." : "Images must be 15 MB or smaller.");
+    const extension = file?.name.split(".").pop()?.toLowerCase() || "";
+    const imageExtensions = ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif"];
+    const videoExtensions = ["mp4", "mov", "m4v", "webm", "3gp"];
+    const isVideo = Boolean(file && (file.type.startsWith("video/") || videoExtensions.includes(extension)));
+    const isImage = Boolean(file && (file.type.startsWith("image/") || imageExtensions.includes(extension)));
+    if (file && !isImage && !isVideo) {
+      setNotice("That file format isn't supported. Choose a photo or video.");
       return;
     }
+    if (file && file.size > 100 * 1024 * 1024) {
+      setNotice("Photos and videos must be 100 MB or smaller.");
+      return;
+    }
+    const mimeByExtension: Record<string, string> = {
+      jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
+      gif: "image/gif", heic: "image/heic", heif: "image/heif", avif: "image/avif",
+      mp4: "video/mp4", mov: "video/quicktime", m4v: "video/x-m4v",
+      webm: "video/webm", "3gp": "video/3gpp",
+    };
+    const contentType = file
+      ? (mimeByExtension[extension] || file.type || (isVideo ? "video/mp4" : "image/jpeg"))
+      : null;
 
     // Put the card in the visible deck immediately; persistence happens after the UI update.
     const optimisticId = "pending-" + crypto.randomUUID();
@@ -242,6 +262,7 @@ function DistrictThoughtCards() {
     setDraft("");
     setMediaFile(null);
     setSaving(true);
+    setUploadProgress(0);
     setNotice("");
 
     let storagePath: string | null = null;
@@ -249,10 +270,34 @@ function DistrictThoughtCards() {
       let mediaUrl: string | null = null;
       const mediaType = file ? (isVideo ? "video" : "image") : null;
       if (file) {
-        const extension = file.name.split(".").pop()?.toLowerCase() || (isVideo ? "mp4" : "jpg");
-        storagePath = userId + "/" + crypto.randomUUID() + "." + extension;
-        const { error: uploadError } = await db.storage.from("tmd-thoughts").upload(storagePath, file, { upsert: false, contentType: file.type });
-        if (uploadError) throw uploadError;
+        storagePath = userId + "/" + crypto.randomUUID() + "." + (extension || (isVideo ? "mp4" : "jpg"));
+        const { data: { session } } = await db.auth.getSession();
+        if (!session?.access_token) throw new Error("Your sign-in expired. Sign in again and retry the upload.");
+        await new Promise<void>((resolve, reject) => {
+          const upload = new tus.Upload(file, {
+            endpoint: "https://yrcsmmdidcpiufmksrpd.storage.supabase.co/storage/v1/upload/resumable",
+            retryDelays: [0, 3000, 5000, 10000, 20000],
+            headers: {
+              authorization: "Bearer " + session.access_token,
+              apikey: SUPABASE_PUBLISHABLE_KEY,
+            },
+            uploadDataDuringCreation: true,
+            removeFingerprintOnSuccess: true,
+            chunkSize: 6 * 1024 * 1024,
+            metadata: {
+              bucketName: "tmd-thoughts",
+              objectName: storagePath as string,
+              contentType: contentType as string,
+              cacheControl: "3600",
+            },
+            onError: reject,
+            onProgress: (bytesSent, bytesTotal) => {
+              setUploadProgress(Math.min(100, Math.round((bytesSent / bytesTotal) * 100)));
+            },
+            onSuccess: () => resolve(),
+          });
+          upload.start();
+        });
         mediaUrl = db.storage.from("tmd-thoughts").getPublicUrl(storagePath).data.publicUrl;
       }
 
@@ -281,6 +326,7 @@ function DistrictThoughtCards() {
       setNotice(error instanceof Error ? error.message : "Your thought couldn't be saved. Please try again.");
     } finally {
       setSaving(false);
+      setUploadProgress(0);
     }
   }
 
@@ -327,6 +373,9 @@ function DistrictThoughtCards() {
 
   const orbMarks = ["✦", "✧", "✥", "✣", "✤", "✺", "✷"];
   const card = deck[active] || null;
+  const selectedMediaIsVideo = Boolean(mediaFile && (
+    mediaFile.type.startsWith("video/") || ["mp4", "mov", "m4v", "webm", "3gp"].some(ext => mediaFile.name.toLowerCase().endsWith("." + ext))
+  ));
 
   return (
     <section className="mt-5" aria-label="Artist Daily Thoughts">
@@ -345,13 +394,17 @@ function DistrictThoughtCards() {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-zinc-200 transition hover:border-red-400/60 hover:text-white">
               <span aria-hidden="true">＋</span> Add photo or video
-              <input type="file" accept="image/*,video/*" className="hidden" onChange={event => { setMediaFile(event.target.files?.[0] || null); event.currentTarget.value = ""; }} />
+              <input type="file" accept="image/*,video/*,.heic,.heif,.avif,.mov,.m4v,.3gp" className="sr-only" onChange={event => { setMediaFile(event.target.files?.[0] || null); setNotice(""); event.currentTarget.value = ""; }} />
             </label>
             <span className="text-[10px] text-zinc-600">{draft.length}/500</span>
           </div>
-          {mediaFile && <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/40 px-3 py-2"><span className="min-w-0 truncate text-xs text-zinc-300">{mediaFile.type.startsWith("video/") ? "VIDEO" : "PHOTO"} · {mediaFile.name}</span><button type="button" onClick={() => setMediaFile(null)} className="shrink-0 text-xs text-red-300">Remove</button></div>}
+          {mediaFile && <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/40 px-3 py-2"><span className="min-w-0 truncate text-xs text-zinc-300">{selectedMediaIsVideo ? "VIDEO" : "PHOTO"} · {mediaFile.name}</span><button type="button" onClick={() => setMediaFile(null)} className="shrink-0 text-xs text-red-300">Remove</button></div>}
+          {saving && mediaFile && <div className="mt-3">
+            <div className="mb-1 flex justify-between text-[10px] text-zinc-400"><span>Uploading media…</span><span>{uploadProgress}%</span></div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-red-500 transition-[width]" style={{ width: uploadProgress + "%" }} /></div>
+          </div>}
           <div className="mt-3 flex justify-end">
-            <button type="submit" disabled={(!draft.trim() && !mediaFile) || saving} className="rounded-full bg-red-600 px-5 py-2.5 text-xs font-black text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40">{saving ? "ADDING CARD…" : "＋ ADD THOUGHT CARD"}</button>
+            <button type="submit" disabled={(!draft.trim() && !mediaFile) || saving} className="rounded-full bg-red-600 px-5 py-2.5 text-xs font-black text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40">{saving ? (mediaFile ? "UPLOADING " + uploadProgress + "%…" : "ADDING CARD…") : "＋ ADD THOUGHT CARD"}</button>
           </div>
         </form>
       )}
