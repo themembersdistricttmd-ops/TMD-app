@@ -135,6 +135,7 @@ function DistrictThoughtCards() {
     createdAt: string;
   };
   const [userId, setUserId] = useState<string | null>(null);
+  const [ownArtist, setOwnArtist] = useState<{ name: string; avatar: string | null }>({ name: "TMD ARTIST", avatar: null });
   const [canPost, setCanPost] = useState(false);
   const [deck, setDeck] = useState<DeckCard[]>([]);
   const [active, setActive] = useState(0);
@@ -192,7 +193,9 @@ function DistrictThoughtCards() {
         }
         if (alive) {
           setUserId(currentUser);
-          setCanPost(Boolean(currentUser && activeArtists.some((artist: any) => artist.user_id === currentUser)));
+          const currentArtist: any = activeArtists.find((artist: any) => artist.user_id === currentUser);
+          setOwnArtist({ name: currentArtist?.stage_name || "TMD ARTIST", avatar: avatarByUser.get(currentUser || "") || currentArtist?.photo_url || null });
+          setCanPost(Boolean(currentUser && currentArtist));
           setDeck(thoughtCards);
           setActive(0);
         }
@@ -219,8 +222,28 @@ function DistrictThoughtCards() {
       setNotice(isVideo ? "Videos must be 100 MB or smaller." : "Images must be 15 MB or smaller.");
       return;
     }
+
+    // Put the card in the visible deck immediately; persistence happens after the UI update.
+    const optimisticId = "pending-" + crypto.randomUUID();
+    const previewUrl = file ? URL.createObjectURL(file) : null;
+    const optimisticCard: DeckCard = {
+      id: optimisticId,
+      authorId: userId,
+      name: ownArtist.name,
+      avatar: ownArtist.avatar,
+      thought: body,
+      mediaUrl: previewUrl,
+      mediaType: file ? (isVideo ? "video" : "image") : null,
+      createdAt: new Date().toISOString(),
+    };
+    setDeck(current => [optimisticCard, ...current]);
+    setActive(0);
+    setDragX(0);
+    setDraft("");
+    setMediaFile(null);
     setSaving(true);
     setNotice("");
+
     let storagePath: string | null = null;
     try {
       let mediaUrl: string | null = null;
@@ -232,39 +255,30 @@ function DistrictThoughtCards() {
         if (uploadError) throw uploadError;
         mediaUrl = db.storage.from("tmd-thoughts").getPublicUrl(storagePath).data.publicUrl;
       }
+
       const { data, error } = await db.from("artist_thoughts")
         .insert({ author_id: userId, body: body || null, media_url: mediaUrl, media_type: mediaType, storage_path: storagePath })
         .select("id,author_id,body,media_url,media_type,created_at")
         .single();
       if (error) throw error;
-      const ownArtist = await db.from("artist_profiles")
-        .select("stage_name,photo_url")
-        .eq("user_id", userId)
-        .eq("status", "active")
-        .single();
-      if (ownArtist.error) throw ownArtist.error;
-      const ownProfile = await db.from("member_profiles")
-        .select("avatar_url")
-        .eq("user_id", userId)
-        .maybeSingle();
-      const newCard: DeckCard = {
+
+      const savedCard: DeckCard = {
         id: data.id,
         authorId: data.author_id,
-        name: ownArtist.data.stage_name || "TMD ARTIST",
-        avatar: ownProfile.data?.avatar_url || ownArtist.data.photo_url || null,
+        name: ownArtist.name,
+        avatar: ownArtist.avatar,
         thought: data.body || "",
         mediaUrl: data.media_url || null,
         mediaType: data.media_type || null,
         createdAt: data.created_at,
       };
-      setDeck(current => [newCard, ...current]);
-      setActive(0);
-      setDragX(0);
-      setDraft("");
-      setMediaFile(null);
+      setDeck(current => current.map(item => item.id === optimisticId ? savedCard : item));
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
     } catch (error) {
       if (storagePath) await db.storage.from("tmd-thoughts").remove([storagePath]);
-      setNotice(error instanceof Error ? error.message : "Your thought couldn't be added. Please try again.");
+      setDeck(current => current.filter(item => item.id !== optimisticId));
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setNotice(error instanceof Error ? error.message : "Your thought couldn't be saved. Please try again.");
     } finally {
       setSaving(false);
     }
