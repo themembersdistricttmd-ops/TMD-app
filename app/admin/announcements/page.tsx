@@ -42,7 +42,7 @@ export default async function AnnouncementsPage() {
       const { error } = await db.from("announcements").insert({
         title,
         body,
-        published: false,
+        published: true,
       });
 
       if (error) throw new Error("Could not create announcement.");
@@ -63,6 +63,7 @@ export default async function AnnouncementsPage() {
     }
 
     revalidatePath("/admin/announcements");
+    revalidatePath("/district");
     redirect("/admin/announcements");
   }
 
@@ -112,7 +113,7 @@ export default async function AnnouncementsPage() {
           style={{ padding: "12px" }}
         />
 
-        <button type="submit">Save Draft</button>
+        <button type="submit">Publish Announcement</button>
       </form>
 
       <h2>Existing Announcements</h2>
