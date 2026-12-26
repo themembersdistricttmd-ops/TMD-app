@@ -4,12 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-const nav = [
+const nav: { group: string; items: [string, string, string][] }[] = [
   { group: "COMMAND", items: [["Command Center", "/admin", "⌂"], ["Analytics & Audience", "/admin#analytics", "◫"], ["Members & Access", "/admin/members", "◉"]] },
   { group: "TALENT & CONTENT", items: [["Artist Applications", "/admin/applications", "✳"], ["Artist Roster", "/admin/artists", "♟"], ["Music & Submissions", "/admin/submissions", "♫"], ["Beat Marketplace", "/admin/beats", "▤"], ["TMD: The Series", "/admin/series", "▣"]] },
   { group: "BUSINESS", items: [["Events & Experiences", "/admin/events", "✦"], ["Pop-ups", "/admin/popups", "⌖"], ["Merchandising", "/admin/gear", "◇"], ["Membership & VIP", "/admin/vip", "♛"], ["Finance", "/admin/finance", "$"]] },
   { group: "COMMUNICATION", items: [["Announcements", "/admin/announcements", "↗"], ["Member Support", "/admin/support", "✉"]] },
-] as const;
+];
 
 type Daily = { day: string; count: number };
 type Pair = { label: string; count: number };
