@@ -231,7 +231,7 @@ function DistrictThoughtDeck() {
       <div className="rounded-[19px] border border-[#e5d29a]/70 bg-[linear-gradient(160deg,#f0e1b4,#b99a5d_22%,#e7d5a4_45%,#8c6b36)] p-[7px]">
         <div className="rounded-[13px] border border-[#3a2a16] bg-[#17120d] p-3 text-[#f4e8c9]">
           <div className="flex items-center justify-between gap-2 border-b border-[#b99a5d]/50 pb-2">
-            <h3 className="min-w-0 truncate text-lg font-black tracking-tight">{current.display_name}</h3>
+            <h3 className="flex min-w-0 items-center gap-1.5 truncate text-lg font-black tracking-tight">{current.verified&&<VerifiedBadge className="h-4 w-4" label="TMD verified artist"/>}<span className="truncate">{current.display_name}</span></h3>
             <span className="shrink-0 rounded-sm border border-[#c9a85d] px-2 py-1 text-[8px] font-black tracking-[.16em] text-[#e8cb83]">TMD RARE</span>
           </div>
           <div className="mt-2 flex items-center justify-between text-[8px] font-bold tracking-[.2em] text-[#d8bd7b]">
