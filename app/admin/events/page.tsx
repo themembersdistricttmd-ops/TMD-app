@@ -44,7 +44,7 @@ export default async function EventsPage() {
         description,
         location,
         event_date: dateValue || null,
-        status: "draft",
+        status: "published",
       });
 
       if (error) throw new Error("Could not create event.");
@@ -65,6 +65,7 @@ export default async function EventsPage() {
     }
 
     revalidatePath("/admin/events");
+    revalidatePath("/district");
     redirect("/admin/events");
   }
 
@@ -99,7 +100,7 @@ export default async function EventsPage() {
         <input name="location" placeholder="Location" />
         <input name="event_date" type="datetime-local" />
 
-        <button type="submit">Create Draft Event</button>
+        <button type="submit">Publish Event</button>
       </form>
 
       <h2>Existing Events</h2>
