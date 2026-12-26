@@ -18,15 +18,26 @@ async function manageGear(formData: FormData) {
   if (!admin) redirect("/admin/login?error=unauthorized");
 
   const action = String(formData.get("action") || "");
-  if (action === "create") {
+  if (action === "create" || action === "draft") {
+    const imageFile = formData.get("image_file");
+    let imageUrl = String(formData.get("image_url") || "").trim() || null;
+    if (imageFile instanceof File && imageFile.size > 0) {
+      if (!["image/jpeg","image/png","image/webp"].includes(imageFile.type) || imageFile.size > 10 * 1024 * 1024) redirect("/admin/gear?error=image");
+      const extension = imageFile.type === "image/png" ? "png" : imageFile.type === "image/webp" ? "webp" : "jpg";
+      const imagePath = `merch/${user.id}/${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await db.storage.from("tmd-merch").upload(imagePath, imageFile, { contentType: imageFile.type, upsert: false, cacheControl: "3600" });
+      if (uploadError) redirect("/admin/gear?error=upload");
+      imageUrl = db.storage.from("tmd-merch").getPublicUrl(imagePath).data.publicUrl;
+    }
     const title = String(formData.get("title") || "").trim();
     const priceText = String(formData.get("price") || "").trim();
     const price = priceText ? Number(priceText) : null;
     const stock = Number(formData.get("stock_quantity") || 0);
     if (!title || (price !== null && (!Number.isFinite(price) || price < 0)) || !Number.isSafeInteger(stock) || stock < 0) redirect("/admin/gear?error=invalid");
+    if (action === "create" && (price === null || !imageUrl || stock < 1)) redirect("/admin/gear?error=publish-incomplete");
     const { data: created, error } = await db.from("merch_items").insert({
       title, description: String(formData.get("description") || "").trim(),
-      price, image_url: String(formData.get("image_url") || "").trim() || null,
+      price, image_url: imageUrl,
       product_url: String(formData.get("product_url") || "").trim() || null,
       sku: String(formData.get("sku") || "").trim() || null,
       drop_name: String(formData.get("drop_name") || "").trim() || null,
@@ -34,7 +45,7 @@ async function manageGear(formData: FormData) {
       size_options: String(formData.get("sizes") || "").split(",").map(x => x.trim()).filter(Boolean),
       color_options: String(formData.get("colors") || "").split(",").map(x => x.trim()).filter(Boolean),
       is_featured: formData.get("is_featured") === "on",
-      status: "draft",
+      status: action === "create" ? "published" : "draft",
     }).select("id").single();
     if (error || !created) redirect("/admin/gear?error=save");
     if (stock > 0) {
@@ -71,6 +82,7 @@ async function manageGear(formData: FormData) {
   revalidatePath("/admin/gear");
   revalidatePath("/admin/operations");
   revalidatePath("/explore");
+  revalidatePath("/closet");
   redirect("/admin/gear?saved=1");
 }
 
@@ -95,14 +107,14 @@ export default async function GearAdminPage({ searchParams }: { searchParams: Pr
     <h1 className="mt-2 text-4xl font-black tracking-tight">Gear & Drops<span className="text-red-400">.</span></h1>
     <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Build the product catalog, stage drops, control stock and keep a traceable record of every inventory adjustment.</p>
     {params.saved && <p className="mt-5 rounded-xl border border-white/10 bg-white/[.04] p-3 text-sm text-zinc-200">Changes saved to the live TMD Gear catalog.</p>}
-    {params.error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">Could not save that change. Check the values and admin permissions.</p>}
+    {params.error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{params.error==="image"?"Use a JPG, PNG or WebP image up to 10 MB.":params.error==="upload"?"The image upload failed. Check TMD storage access.":params.error==="publish-incomplete"?"Publishing requires a product photo, price and at least one unit in stock.":"Could not save that change. Check the values and admin permissions."}</p>}
     <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
       {[["PRODUCTS",(items || []).length],["PUBLISHED",published],["DRAFTS",(items || []).filter(x=>x.status==="draft").length],["LOW STOCK",lowStock]].map(([label,value])=><div key={label} className="rounded-2xl border border-white/10 bg-[#111] p-4"><p className="text-[9px] font-black tracking-[.18em] text-zinc-500">{label}</p><p className="mt-3 text-3xl font-black">{value}</p></div>)}
     </div>
     <section className="mt-9 rounded-2xl border border-white/10 bg-[#101010] p-5 sm:p-7">
       <p className="text-[9px] font-black tracking-[.2em] text-red-300">PRODUCT DEVELOPMENT</p><h2 className="mt-1 text-xl font-black">Create a gear item</h2>
       <form action={manageGear} className="mt-5 grid gap-3 sm:grid-cols-2">
-        <input type="hidden" name="action" value="create"/>
+         
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Product / drop name<input name="title" required placeholder="TMD Issue #001" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Drop / collection<input name="drop_name" placeholder="Issue #001 · First Run" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">SKU<input name="sku" placeholder="TMD-001-BLK" className={field}/></label>
@@ -110,11 +122,12 @@ export default async function GearAdminPage({ searchParams }: { searchParams: Pr
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Starting stock<input name="stock_quantity" type="number" min="0" step="1" defaultValue="0" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Sizes (comma separated)<input name="sizes" placeholder="S, M, L, XL, 2XL" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Colors (comma separated)<input name="colors" placeholder="Black, Stonewash" className={field}/></label>
-        <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Product image URL<input name="image_url" type="url" placeholder="https://…" className={field}/></label>
+        <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Upload product photo<input name="image_file" type="file" accept="image/jpeg,image/png,image/webp" className={field}/></label>
+        <label className="grid gap-1 text-[10px] font-bold text-zinc-500">Or use an existing image URL<input name="image_url" type="url" placeholder="https://…" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">Description<textarea name="description" rows={3} placeholder="Product story, fabric, fit and drop details…" className={field}/></label>
         <label className="grid gap-1 text-[10px] font-bold text-zinc-500 sm:col-span-2">External product / checkout URL<input name="product_url" type="url" placeholder="Optional until checkout is integrated" className={field}/></label>
         <label className="flex items-center gap-2 text-xs text-zinc-300 sm:col-span-2"><input type="checkbox" name="is_featured" className="accent-red-400"/> Feature this item in the District</label>
-        <button className={button+" sm:col-span-2"}>Save product draft</button>
+        <div className="flex flex-wrap gap-3 sm:col-span-2"><button name="action" value="draft" className="rounded-full border border-white/15 px-5 py-3 text-xs font-bold text-zinc-300">Save as draft</button><button name="action" value="create" className={button+" flex-1"}>Publish to TMD Closet ↗</button></div>
       </form>
     </section>
     <section className="mt-10"><div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-[9px] font-black tracking-[.2em] text-red-300">CATALOG CONTROL</p><h2 className="mt-1 text-2xl font-black">Products & live drops</h2></div><span className="text-[10px] text-zinc-500">Only published items appear publicly</span></div>
