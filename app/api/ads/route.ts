@@ -18,15 +18,16 @@ export async function GET(request: Request) {
     if (!settings?.advertising_enabled || !["test", "live"].includes(settings.monetization_status)) {
       return NextResponse.json({ campaign: null }, { headers: { "Cache-Control": "no-store" } });
     }
-    const now = new Date().toISOString();
+    const now = Date.now();
     const { data: campaigns } = await db.from("tmd_ad_campaigns")
-      .select("id,advertiser_name,campaign_name,placement,creative_reference,destination_url")
+      .select("id,advertiser_name,campaign_name,placement,creative_reference,destination_url,budget_cents,spent_cents,starts_at,ends_at")
       .eq("placement", placement).eq("status", "active")
       .gt("budget_cents", 0).order("created_at", { ascending: true }).limit(25);
-    const campaign = (campaigns || []).find((item: any) => {
-      // Campaign dates are checked here as well as in the database query so null boundaries remain valid.
-      return true;
-    });
+    const campaign = (campaigns || []).find((item: any) =>
+      Number(item.budget_cents) > Number(item.spent_cents || 0) &&
+      (!item.starts_at || new Date(item.starts_at).getTime() <= now) &&
+      (!item.ends_at || new Date(item.ends_at).getTime() > now)
+    );
     if (!campaign) return NextResponse.json({ campaign: null }, { headers: { "Cache-Control": "no-store" } });
     return NextResponse.json({
       campaign: {
