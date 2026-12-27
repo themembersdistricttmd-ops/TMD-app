@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireTmdAdmin } from "@/lib/supabase/require-admin";
-import { createMonetizationAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -17,7 +17,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const db = createMonetizationAdminClient();
+  const db = await createClient();
   try {
     const { data: current, error: readError } = await db.from("tmd_monetization_settings").select("*").eq("id", "default").single();
     if (readError || !current) return NextResponse.json({ error: "Monetization settings are unavailable." }, { status: 503 });
