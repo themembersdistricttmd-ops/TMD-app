@@ -61,9 +61,7 @@ export async function POST(request: Request) {
   const metadata = {
     format,
     ad_breaks: Array.isArray(body.ad_breaks) ? body.ad_breaks.slice(0, 12).map(v => Math.max(0, Math.min(2700, Number(v) || 0))) : [],
-    approval_status: "approved",
-    approved_by: user.id,
-    approved_at: new Date().toISOString(),
+    approval_status: "pending",
   };
   const db = await createClient();
   const { data, error } = await db.from("tmd_ad_campaigns").insert({
