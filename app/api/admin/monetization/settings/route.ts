@@ -30,6 +30,8 @@ export async function PATCH(request: Request) {
       else if (body[key] !== undefined && Number.isFinite(Number(body[key]))) patch[key] = Number(body[key]);
     }
     if (body.payout_schedule === null || ["monthly","quarterly","manual"].includes(body.payout_schedule)) patch.payout_schedule = body.payout_schedule;
+    if (typeof body.square_location_id === "string" && (current.square_locations || []).some((location: any) => location.id === body.square_location_id && location.status === "ACTIVE")) patch.square_location_id = body.square_location_id;
+    if (body.square_location_id === null) patch.square_location_id = null;
 
     const next = { ...current, ...patch };
     const invalidPercent = next.creator_share_percent !== null && (next.creator_share_percent < 0 || next.creator_share_percent > 100);
@@ -41,7 +43,7 @@ export async function PATCH(request: Request) {
     if (next.monetization_status === "live") {
       if (next.music_enabled && !next.music_min_play_seconds) return NextResponse.json({ error: "Set a qualified music-play threshold before enabling live music monetization." }, { status: 409 });
       if (next.series_enabled && (!next.episode_min_watch_seconds || !next.episode_min_watch_percent)) return NextResponse.json({ error: "Set both episode watch-time thresholds before enabling live series monetization." }, { status: 409 });
-      if ((next.memberships_enabled || next.merch_checkout_enabled || next.premium_content_enabled) && current.square_connection_status !== "connected") return NextResponse.json({ error: "Square must be connected and verified before memberships, merch, or premium checkout can go live." }, { status: 409 });
+      if ((next.memberships_enabled || next.merch_checkout_enabled || next.premium_content_enabled) && (current.square_connection_status !== "connected" || !(patch.square_location_id || current.square_location_id))) return NextResponse.json({ error: "Connect Square and select an active merchant location before memberships, merch, or premium checkout can go live." }, { status: 409 });
       if ((next.music_enabled || next.series_enabled || next.sponsorships_enabled || next.advertising_enabled || next.premium_content_enabled) &&
         (next.creator_share_percent === null || !next.minimum_payout_cents || !next.payout_schedule || current.payout_provider_status !== "connected")) {
         return NextResponse.json({ error: "Set the creator share, payout minimum and schedule, and verify the creator payout provider before going live with creator revenue." }, { status: 409 });

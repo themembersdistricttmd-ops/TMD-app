@@ -19,6 +19,9 @@ type Settings = {
   minimum_payout_cents: number | null;
   payout_schedule: "monthly" | "quarterly" | "manual" | null;
   square_connection_status: string;
+  square_environment: string;
+  square_location_id: string | null;
+  square_locations: { id: string; name: string; status: string; currency?: string }[];
   payout_provider_status: string;
 };
 
@@ -65,6 +68,7 @@ export default function MonetizationControls({ initialSettings }: { initialSetti
           episode_min_watch_percent: settings.episode_min_watch_percent,
           minimum_payout_cents: settings.minimum_payout_cents,
           payout_schedule: settings.payout_schedule,
+          square_location_id: settings.square_location_id,
         }),
       });
       const result = await response.json();
@@ -108,7 +112,9 @@ export default function MonetizationControls({ initialSettings }: { initialSetti
       </div></div>
 
       <div className="mt-6 grid gap-2 sm:grid-cols-2">
-        <div className="rounded-xl border border-white/10 bg-black/30 p-3"><p className="text-[9px] font-bold tracking-wider text-zinc-500">SQUARE CUSTOMER PAYMENTS</p><p className="mt-2 text-sm font-black capitalize">{settings.square_connection_status.replaceAll("_"," ")}</p><p className="mt-1 text-[10px] leading-4 text-zinc-500">Checkout and recurring billing remain blocked until the Square connection is verified.</p></div>
+        <div className="rounded-xl border border-white/10 bg-black/30 p-3"><p className="text-[9px] font-bold tracking-wider text-zinc-500">SQUARE CUSTOMER PAYMENTS</p><p className="mt-2 text-sm font-black capitalize">{settings.square_connection_status.replaceAll("_"," ")} · {settings.square_environment}</p><p className="mt-1 text-[10px] leading-4 text-zinc-500">Square access tokens are stored encrypted. Checkout stays blocked until a merchant location is selected and verified.</p><a href="/api/admin/square/connect" className="mt-3 inline-flex rounded-full border border-red-400/30 px-4 py-2 text-[10px] font-black text-red-200">{settings.square_connection_status === "connected" ? "Reconnect Square" : "Connect Square"}</a>
+          {settings.square_locations?.length > 0 && <label className="mt-3 block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-wider text-zinc-500">Checkout location</span><select value={settings.square_location_id || ""} onChange={e => update({ square_location_id: e.target.value || null })} className="w-full rounded-xl border border-white/10 bg-[#080808] px-3 py-2.5 text-xs text-white"><option value="">Choose a Square location</option>{settings.square_locations.filter(location => location.status === "ACTIVE").map(location => <option key={location.id} value={location.id}>{location.name}{location.currency ? " · " + location.currency : ""}</option>)}</select></label>}
+        </div>
         <div className="rounded-xl border border-white/10 bg-black/30 p-3"><p className="text-[9px] font-bold tracking-wider text-zinc-500">CREATOR PAYOUT PROVIDER</p><p className="mt-2 text-sm font-black capitalize">{settings.payout_provider_status.replaceAll("_"," ")}</p><p className="mt-1 text-[10px] leading-4 text-zinc-500">Creator payouts require a separate verified payout route and tax onboarding.</p></div>
       </div>
 
