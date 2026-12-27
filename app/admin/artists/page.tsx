@@ -83,10 +83,28 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Prom
           return <form key={producer.id} action={assignProducerAccount} className="rounded-xl border border-white/10 bg-black/30 p-4">
             <input type="hidden" name="producer_id" value={producer.id}/>
             <div className="flex flex-wrap items-center justify-between gap-2"><div><div className="flex items-center gap-2"><h3 className="font-bold">{producer.producer_name}</h3>{producer.is_verified&&<VerifiedBadge className="h-4 w-4" label="Verified producer"/>}</div><p className="mt-1 text-xs text-zinc-500">{producer.title} · {producer.role.replaceAll("_"," ")}</p></div><span className="rounded-full border border-red-300/20 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-red-200">{producer.status}</span></div>
-            <label className="mt-4 block text-[10px] font-bold tracking-[.16em] text-zinc-400">LINKED TMD MEMBER ACCOUNT</label>
-            <select name="user_id" defaultValue={producer.user_id||""} className="mt-2 w-full rounded-xl border border-white/10 bg-[#171717] px-3 py-3 text-sm text-white outline-none focus:border-red-300/50"><option value="">No account assigned</option>{accountRows.map(account=><option key={account.user_id} value={account.user_id}>{account.display_name||account.username||"TMD Member"} · {account.email||account.user_id.slice(0,8)}</option>)}</select>
-            <p className="mt-2 text-[11px] text-zinc-500">{assigned ? "Currently linked to " + (assigned.display_name||assigned.username||"member") + " (" + (assigned.email||"email unavailable") + ")." : "No member login is currently linked."}</p>
-            <button className="mt-3 w-full rounded-xl bg-red-400 px-4 py-3 text-xs font-black text-black sm:w-auto">Save producer assignment</button>
+            <div className="mt-4 rounded-xl border border-red-300/20 bg-red-300/[.06] p-3">
+              <p className="text-[9px] font-black tracking-[.18em] text-red-200">CURRENTLY LINKED MEMBER LOGIN</p>
+              <p className="mt-1 text-sm font-bold text-white">{assigned?.display_name||assigned?.username||"No member selected"}</p>
+              <p className="mt-0.5 break-all text-xs text-zinc-300">{assigned?.email||"No email linked"}</p>
+            </div>
+            <fieldset className="mt-4">
+              <legend className="text-[10px] font-bold tracking-[.16em] text-zinc-300">SELECT FROM REGISTERED TMD MEMBERS</legend>
+              <p className="mt-1 text-[11px] leading-5 text-zinc-500">Tap the member login you want connected to this producer profile. The email is the account's actual sign-in email.</p>
+              <div className="mt-3 grid gap-2">
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-[#171717] p-3 has-[:checked]:border-red-300/60 has-[:checked]:bg-red-300/[.08]">
+                  <input type="radio" name="user_id" value="" defaultChecked={!producer.user_id} className="h-4 w-4 accent-red-400"/>
+                  <span><span className="block text-sm font-semibold text-white">No account assigned</span><span className="block text-[11px] text-zinc-500">Remove the member login from this producer profile</span></span>
+                </label>
+                {accountRows.map(account=><label key={account.user_id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-[#171717] p-3 has-[:checked]:border-red-300/60 has-[:checked]:bg-red-300/[.08]">
+                  <input type="radio" name="user_id" value={account.user_id} defaultChecked={producer.user_id===account.user_id} className="h-4 w-4 accent-red-400"/>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-white">{account.display_name||account.username||"TMD Member"}</span><span className="block break-all text-xs text-zinc-400">{account.email||"Email unavailable"}</span></span>
+                  {producer.user_id===account.user_id&&<span className="shrink-0 text-[9px] font-black tracking-wider text-red-200">LINKED</span>}
+                </label>)}
+                {!accountRows.length&&<p className="rounded-xl border border-amber-300/20 p-3 text-xs text-amber-100">No registered member accounts were returned. Check the member-list permission before assigning access.</p>}
+              </div>
+            </fieldset>
+            <button className="mt-4 w-full rounded-xl bg-red-400 px-4 py-3 text-xs font-black text-black sm:w-auto">Save producer assignment</button>
           </form>;
         })}</div>}
     </section>
