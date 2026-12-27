@@ -14,7 +14,7 @@ export async function GET() {
   const base = environment === "production" ? "https://connect.squareup.com/oauth2/authorize" : "https://connect.squareupsandbox.com/oauth2/authorize";
   const url = new URL(base);
   url.searchParams.set("client_id", clientId);
-  url.searchParams.set("scope", ["MERCHANT_PROFILE_READ","ORDERS_READ","ORDERS_WRITE","PAYMENTS_READ","PAYMENTS_WRITE","CUSTOMERS_READ","CUSTOMERS_WRITE","ITEMS_READ","SUBSCRIPTIONS_READ","SUBSCRIPTIONS_WRITE","REFUNDS_READ"].join(" "));
+  url.searchParams.set("scope", ["MERCHANT_PROFILE_READ","ORDERS_READ","ORDERS_WRITE","PAYMENTS_READ","PAYMENTS_WRITE","CUSTOMERS_READ","CUSTOMERS_WRITE","ITEMS_READ","ITEMS_WRITE","SUBSCRIPTIONS_READ","SUBSCRIPTIONS_WRITE","REFUNDS_READ"].join(" "));
   url.searchParams.set("state", state);
   url.searchParams.set("session", environment === "production" ? "false" : "true");
   const response = NextResponse.redirect(url);

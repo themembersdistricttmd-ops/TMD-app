@@ -47,8 +47,9 @@ export async function GET(request: Request) {
       id: location.id, name: location.name, status: location.status, currency: location.currency,
     }));
     const db = createMonetizationAdminClient();
-    const { data: current } = await db.from("tmd_monetization_settings").select("square_location_id").eq("id", true).single();
+    const { data: current } = await db.from("tmd_monetization_settings").select("square_location_id,square_environment,square_membership_plan_variation_id").eq("id", true).single();
     const selectedLocation = locations.some((location: any) => location.id === current?.square_location_id) ? current?.square_location_id : null;
+    const membershipVariation = current?.square_environment === environment ? current?.square_membership_plan_variation_id : null;
     const { error } = await db.from("tmd_monetization_settings").update({
       square_access_token_encrypted: encryptSquareSecret(token.access_token),
       square_refresh_token_encrypted: encryptSquareSecret(token.refresh_token),
@@ -57,6 +58,7 @@ export async function GET(request: Request) {
       square_environment: environment,
       square_locations: locations,
       square_location_id: selectedLocation,
+      square_membership_plan_variation_id: membershipVariation,
       square_connection_status: locations.length ? "connected" : "needs_attention",
       updated_by: user.id,
       updated_at: new Date().toISOString(),

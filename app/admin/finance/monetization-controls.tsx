@@ -22,6 +22,7 @@ type Settings = {
   square_environment: string;
   square_location_id: string | null;
   square_locations: { id: string; name: string; status: string; currency?: string }[];
+  square_membership_plan_variation_id: string | null;
   payout_provider_status: string;
 };
 
@@ -31,6 +32,7 @@ const money = (cents: number) => "$" + (cents / 100).toFixed(2);
 export default function MonetizationControls({ initialSettings }: { initialSettings: Settings | null }) {
   const [settings, setSettings] = useState<Settings | null>(initialSettings);
   const [saving, setSaving] = useState(false);
+  const [settingUpPlan, setSettingUpPlan] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -46,6 +48,18 @@ export default function MonetizationControls({ initialSettings }: { initialSetti
   const field = (label: string, value: number | null, onChange: (value: string) => void, suffix = "") => (
     <label className="block"><span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-zinc-500">{label}</span><div className="flex items-center rounded-xl border border-white/10 bg-black/30 px-3"><input type="number" min="0" step="any" value={value ?? ""} onChange={event => onChange(event.target.value)} placeholder="Set by CEO" className="min-w-0 flex-1 bg-transparent py-3 text-sm text-white outline-none" />{suffix && <span className="text-xs text-zinc-500">{suffix}</span>}</div></label>
   );
+
+  async function setupMembershipPlan() {
+    setSettingUpPlan(true); setNotice(""); setError("");
+    try {
+      const response = await fetch("/api/admin/square/membership-plan", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Membership plan setup failed.");
+      update({ square_membership_plan_variation_id: result.variationId });
+      setNotice(result.message || "Membership plan connected.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Membership plan setup failed."); }
+    finally { setSettingUpPlan(false); }
+  }
 
   async function save() {
     setSaving(true); setNotice(""); setError("");
@@ -114,6 +128,7 @@ export default function MonetizationControls({ initialSettings }: { initialSetti
       <div className="mt-6 grid gap-2 sm:grid-cols-2">
         <div className="rounded-xl border border-white/10 bg-black/30 p-3"><p className="text-[9px] font-bold tracking-wider text-zinc-500">SQUARE CUSTOMER PAYMENTS</p><p className="mt-2 text-sm font-black capitalize">{settings.square_connection_status.replaceAll("_"," ")} · {settings.square_environment}</p><p className="mt-1 text-[10px] leading-4 text-zinc-500">Square access tokens are stored encrypted. Checkout stays blocked until a merchant location is selected and verified.</p><a href="/api/admin/square/connect" className="mt-3 inline-flex rounded-full border border-red-400/30 px-4 py-2 text-[10px] font-black text-red-200">{settings.square_connection_status === "connected" ? "Reconnect Square" : "Connect Square"}</a>
           {settings.square_locations?.length > 0 && <label className="mt-3 block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-wider text-zinc-500">Checkout location</span><select value={settings.square_location_id || ""} onChange={e => update({ square_location_id: e.target.value || null })} className="w-full rounded-xl border border-white/10 bg-[#080808] px-3 py-2.5 text-xs text-white"><option value="">Choose a Square location</option>{settings.square_locations.filter(location => location.status === "ACTIVE").map(location => <option key={location.id} value={location.id}>{location.name}{location.currency ? " · " + location.currency : ""}</option>)}</select></label>}
+          {settings.square_connection_status === "connected" && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-[10px] text-zinc-500">{settings.square_membership_plan_variation_id ? "Membership plan linked" : "Membership plan not linked"}</span>{!settings.square_membership_plan_variation_id && <button type="button" disabled={settingUpPlan || !settings.square_location_id} onClick={setupMembershipPlan} className="rounded-full border border-white/15 px-3 py-2 text-[10px] font-bold text-zinc-200 disabled:opacity-40">{settingUpPlan ? "Creating…" : "Create $4.99 membership plan"}</button>}</div>}
         </div>
         <div className="rounded-xl border border-white/10 bg-black/30 p-3"><p className="text-[9px] font-bold tracking-wider text-zinc-500">CREATOR PAYOUT PROVIDER</p><p className="mt-2 text-sm font-black capitalize">{settings.payout_provider_status.replaceAll("_"," ")}</p><p className="mt-1 text-[10px] leading-4 text-zinc-500">Creator payouts require a separate verified payout route and tax onboarding.</p></div>
       </div>
