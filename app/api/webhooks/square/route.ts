@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
+import { getSquareAccessToken } from "@/lib/square/token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,7 +39,8 @@ export async function POST(request: Request) {
     const { data: membership } = await db.from("tmd_memberships").select("id,user_id")
       .eq("provider_subscription_id", invoice.subscription_id).maybeSingle();
     if (!membership) return NextResponse.json({ received: true, unmatched: true });
-    const token = process.env.SQUARE_ACCESS_TOKEN;
+    let token: string | null = null;
+    try { token = await getSquareAccessToken(); } catch { token = null; }
     if (!token) return NextResponse.json({ error: "Square payment reconciliation is not configured." }, { status: 503 });
     const base = process.env.SQUARE_ENVIRONMENT === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
     const paymentsResponse = await fetch(base + "/v2/payments/search", {

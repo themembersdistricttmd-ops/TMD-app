@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { getSquareAccessToken } from "@/lib/square/token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +25,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Your bag must contain between 1 and 20 products." }, { status: 400 });
   }
 
-  const accessToken = process.env.SQUARE_ACCESS_TOKEN;
+  let accessToken: string | null = null;
+  try { accessToken = await getSquareAccessToken(); } catch { accessToken = null; }
   if (!accessToken) return NextResponse.json({ error: "Square is not connected to TMD yet. Checkout is not available." }, { status: 503 });
 
   let admin;

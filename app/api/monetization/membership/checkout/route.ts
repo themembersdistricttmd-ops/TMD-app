@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { getSquareAccessToken } from "@/lib/square/token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +11,8 @@ export async function POST(request: Request) {
   const session = await createClient();
   const { data: { user } } = await session.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in before joining TMD." }, { status: 401 });
-  const token = process.env.SQUARE_ACCESS_TOKEN;
+  let token: string | null = null;
+  try { token = await getSquareAccessToken(); } catch { token = null; }
   if (!token) return NextResponse.json({ error: "Square is not connected to TMD yet." }, { status: 503 });
 
   let db;
