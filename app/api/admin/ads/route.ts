@@ -84,7 +84,7 @@ export async function PATCH(request: Request) {
   const db = await createClient();
   const { data: current, error: readError } = await db.from("tmd_ad_campaigns").select("id,status,metadata,starts_at,ends_at,budget_cents").eq("id", id).single();
   if (readError || !current) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
-  const existingMetadata = current.metadata && typeof current.metadata === "object" ? current.metadata : {};
+  const existingMetadata: Record<string, unknown> = current.metadata && typeof current.metadata === "object" && !Array.isArray(current.metadata) ? current.metadata as Record<string, unknown> : {};
   if (body.approval_status !== undefined) {
     if (!["approved", "rejected"].includes(String(body.approval_status))) return NextResponse.json({ error: "Choose a valid approval decision." }, { status: 400 });
     const metadata = {
