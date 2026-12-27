@@ -53,8 +53,8 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     setTrack(nextTrack);
     setCurrentTime(0);
     setPlaying(true);
-    // Open the full player immediately when a release is selected.
-    setExpanded(true);
+    // Track selection starts playback in the compact Now Playing bar.
+    setExpanded(false);
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
@@ -71,7 +71,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     setTrack(item);
     setCurrentTime(0);
     setPlaying(true);
-    setExpanded(true);
+    setExpanded(false);
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
@@ -169,25 +169,29 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
       {children}
       <audio ref={audioRef} preload="metadata" />
       {track && !expanded && (
-        <aside aria-label="TMD music player" className="fixed bottom-[calc(86px+env(safe-area-inset-bottom))] left-2 right-2 z-[110] mx-auto w-auto rounded-2xl border border-white/10 bg-[#111]/[.97] p-3 shadow-2xl shadow-black/60 backdrop-blur-xl">
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setExpanded(true)} aria-label="Expand now playing" className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)]">
-              {track.artworkUrl ? <img src={track.artworkUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-sm font-black tracking-tighter">TMD</div>}
-            </button>
-            <button type="button" onClick={() => setExpanded(true)} className="min-w-0 flex-1 text-left">
-              <p className="truncate text-sm font-bold text-white">{track.title}</p>
+        <aside aria-label="TMD Now Playing" className="fixed bottom-[calc(86px+env(safe-area-inset-bottom))] left-2 right-2 z-[110] mx-auto max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-[#171717]/[.98] shadow-xl shadow-black/50 backdrop-blur-xl">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => setExpanded(true)}
+            onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpanded(true); } }}
+            aria-label={`Open Now Playing: ${track.title} by ${track.artist}`}
+            className="flex h-[62px] cursor-pointer items-center gap-3 px-3"
+          >
+            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)]">
+              {track.artworkUrl ? <img src={track.artworkUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs font-black tracking-tighter">TMD</div>}
+            </div>
+            <div className="min-w-0 flex-1 text-left">
+              <p className="truncate text-sm font-semibold text-white">{track.title}</p>
               <p className="truncate text-xs text-zinc-400">{track.artist}</p>
+            </div>
+            <button type="button" onClick={event => { event.stopPropagation(); toggle(); }} aria-label={playing ? "Pause" : "Play"} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl text-white hover:bg-white/10">
+              {playing ? "Ⅱ" : "▶"}
             </button>
-            <button type="button" onClick={previous} aria-label="Previous track" className="rounded-full p-2 text-zinc-300 hover:bg-white/10">|◀</button>
-            <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="h-10 w-10 rounded-full bg-red-500 text-lg font-black text-white">{playing ? "Ⅱ" : "▶"}</button>
-            <button type="button" onClick={next} aria-label="Next track" className="rounded-full p-2 text-zinc-300 hover:bg-white/10">▶|</button>
           </div>
-          <div className="mt-2 flex items-center gap-2 text-[9px] tabular-nums text-zinc-500">
-            <span>{formatTime(currentTime)}</span>
-            <input aria-label="Track progress" type="range" min={0} max={duration || 0} step={0.1} value={Math.min(currentTime, duration || 0)} onChange={event => seek(Number(event.target.value))} className="h-1 min-w-0 flex-1 accent-red-500" />
-            <span>{formatTime(duration)}</span>
+          <div className="h-[2px] w-full bg-white/10">
+            <div className="h-full bg-red-500" style={{ width: duration > 0 ? `${Math.min(100, (currentTime / duration) * 100)}%` : "0%" }} />
           </div>
-          {queue.length > 1 && <p className="mt-1 truncate text-[9px] text-zinc-600">UP NEXT · {queue[(queueIndex + 1) % queue.length]?.title || "End of queue"}</p>}
         </aside>
       )}
       {expanded && track && (
