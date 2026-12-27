@@ -8,10 +8,15 @@ export async function GET(request: Request) {
   const { data: { user } } = await db.auth.getUser();
   if (!user) return NextResponse.redirect(new URL("/join?mode=login&next=/admin/finance", request.url));
   const { data: admin } = await db.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
-  if (!admin) return NextResponse.json({ error: "CEO access required." }, { status: 403 });
+  if (!admin) return NextResponse.redirect(new URL("/profile?error=unauthorized", request.url));
+
   const clientId = process.env.SQUARE_APPLICATION_ID;
   const redirectUri = process.env.SQUARE_REDIRECT_URI;
-  if (!clientId || !redirectUri) return NextResponse.json({ error: "Square OAuth is not configured on the server." }, { status: 503 });
+  // First-time setup is a guided state, not a broken OAuth error page.
+  if (!clientId || !redirectUri || !process.env.SQUARE_APPLICATION_SECRET || !process.env.TMD_TOKEN_ENCRYPTION_KEY) {
+    return NextResponse.redirect(new URL("/admin/finance/square-setup", request.url));
+  }
+
   const state = randomBytes(24).toString("hex");
   const base = process.env.SQUARE_ENVIRONMENT === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
   const response = NextResponse.redirect(base + "/oauth2/authorize?client_id=" + encodeURIComponent(clientId) + "&scope=" + encodeURIComponent("MERCHANT_PROFILE_READ ORDERS_READ ORDERS_WRITE PAYMENTS_READ PAYMENTS_WRITE ITEMS_READ SUBSCRIPTIONS_READ") + "&session=false&state=" + state + "&redirect_uri=" + encodeURIComponent(redirectUri));
