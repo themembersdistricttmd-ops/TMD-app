@@ -221,7 +221,6 @@ function DistrictThoughtCards() {
     const body = draft.trim();
     const file = mediaFile;
     if ((!body && !file) || !db || !userId || !canPost || saving || submittingRef.current) return;
-    submittingRef.current = true;
     if (file && !file.type.startsWith("image/") && !file.type.startsWith("video/")) {
       setNotice("Choose a photo or video for your thought.");
       return;
@@ -249,6 +248,7 @@ function DistrictThoughtCards() {
       ? (mimeByExtension[extension] || file.type || (isVideo ? "video/mp4" : "image/jpeg"))
       : null;
 
+    submittingRef.current = true;
     // Put the card in the visible deck immediately; persistence happens after the UI update.
     const optimisticId = "pending-" + crypto.randomUUID();
     const previewUrl = file ? URL.createObjectURL(file) : null;
