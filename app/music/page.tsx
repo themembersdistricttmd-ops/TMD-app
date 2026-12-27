@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import MusicCatalog from "./music-catalog";
+import TMDAdSlot from "@/components/TMDAdSlot";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function MusicPage() {
   return (
     <main className="min-h-screen bg-[#070707] px-4 pb-44 pt-4 text-white sm:px-6">
       <div className="mx-auto max-w-6xl">
+        <TMDAdSlot placement="music" />
         {error ? (
           <div className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/[.05] p-5">
             <h2 className="font-bold text-amber-100">TMD Music is temporarily unavailable</h2>
