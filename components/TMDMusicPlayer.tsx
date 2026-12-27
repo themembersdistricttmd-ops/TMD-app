@@ -201,15 +201,12 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
 
             <main className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto_auto_auto] gap-y-4 pb-2">
               <div className="flex min-h-0 items-center justify-center">
-                <div className="aspect-square h-auto max-h-full w-auto max-w-full overflow-hidden rounded-md bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)] shadow-2xl shadow-black/40" style={{ width: "min(100%, 46dvh, 82vw, 440px)", maxHeight: "min(46dvh, 82vw, 440px)" }}>
+                <div className="aspect-square h-auto max-h-full w-auto max-w-full overflow-hidden rounded-md bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)] shadow-2xl shadow-black/40" style={{ width: "min(100%, 42dvh, calc(100dvh - 280px), 82vw, 440px)", maxHeight: "min(42dvh, calc(100dvh - 280px), 82vw, 440px)" }}>
                   {track.artworkUrl ? <img src={track.artworkUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex aspect-square h-full flex-col justify-between p-7"><span className="text-[10px] font-black tracking-[.35em] text-white/60">THE MEMBERS DISTRICT</span><span className="text-6xl font-black tracking-[-.1em]">TMD<span className="text-red-500">.</span></span><span className="text-[10px] font-bold tracking-[.3em] text-white/60">OFFICIAL MUSIC</span></div>}
                 </div>
               </div>
 
-              <section className="flex min-w-0 items-center justify-between gap-4">
-                <div className="min-w-0"><h2 className="truncate text-xl font-black tracking-tight">{track.title}</h2><p className="mt-1 truncate text-sm font-medium text-zinc-400">{track.artist}</p></div>
-                <span className="shrink-0 text-xl text-zinc-400" aria-hidden="true">＋</span>
-              </section>
+              <section className="min-w-0"><h2 className="truncate text-xl font-black tracking-tight">{track.title}</h2><p className="mt-1 truncate text-sm font-medium text-zinc-400">{track.artist}</p></section>
 
               <section>
                 <input aria-label="Track progress" type="range" min={0} max={duration || 0} step={0.1} value={Math.min(currentTime, duration || 0)} onChange={event => seek(Number(event.target.value))} className="h-1 w-full accent-red-500" />
