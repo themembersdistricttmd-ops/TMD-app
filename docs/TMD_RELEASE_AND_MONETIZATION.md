@@ -79,3 +79,12 @@ Third-party YouTube/Vimeo embeds are not treated as qualified TMD playback becau
 - A creator payout provider and its verified onboarding/tax process must be selected separately. Square Checkout handles TMD's customer payments; do not assume it automatically splits and pays independent creators.
 - CEO must set the creator percentage, qualification thresholds, payout minimum/schedule, rights approvals, and source switches before any real earnings or payout can be activated. No creator split is preselected in code.
 - The current $4.99 monthly District membership price is configured as a plan value, but checkout remains disabled until a Square subscription plan variation is linked and end-to-end tested. Native iOS digital membership checkout requires the applicable Apple in-app purchase flow.
+
+
+### Square checkout and webhook lifecycle
+
+The server checkout route supports member sign-in, merch cart validation and stock reservation, the District monthly subscription plan, and rights-cleared premium content. Checkout uses Square-hosted payment links. The Square webhook endpoint is `/api/webhooks/square`; configure that exact HTTPS notification URL in Square Developer Dashboard, subscribe to payment, subscription, and refund events, and store the matching signature key plus exact notification URL in Vercel. Webhook signatures are checked against the raw request body with constant-time comparison; provider event IDs and payment IDs are deduplicated.
+
+Merch stock is reserved atomically while checkout is open and automatically released after 30 minutes by a Vercel Cron job. Set `CRON_SECRET` in Vercel for the scheduled cleanup route. Completed payments are re-fetched from Square before TMD records the revenue. Refund updates reverse the net ledger and premium entitlements; creator earnings remain pending review.
+
+Square subscription checkout uses a Square subscription-plan variation. The CEO can create the $4.99 monthly District plan after Square OAuth is connected and an active merchant location is selected. Square's hosted subscription flow requires a plan variation and creates the subscription after the buyer completes checkout. The webhook links the subscription back to the pending TMD membership and only then activates the paid-member entitlement.
