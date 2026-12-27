@@ -31,6 +31,8 @@ function activityText(type: string) {
     post_comment: "commented on your post.",
     post_repost: "reposted your post.",
     thought_mention: "mentioned you in an Artist Thought.",
+    post_mention: "mentioned you in a post.",
+    comment_mention: "mentioned you in a comment.",
     post_share: "shared your post.",
     content_report: "submitted a content report for review.",
   };
