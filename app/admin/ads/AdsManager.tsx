@@ -20,6 +20,9 @@ const emptyForm = { title: "", sponsor_name: "", description: "", creative_url: 
 export default function AdsManager() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [form, setForm] = useState(emptyForm);
+  const [creativeFile, setCreativeFile] = useState<File | null>(null);
+  const [creativePreview, setCreativePreview] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -39,6 +42,12 @@ export default function AdsManager() {
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!creativeFile) { setCreativePreview(""); return; }
+    const url = URL.createObjectURL(creativeFile);
+    setCreativePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [creativeFile]);
 
   const totals = useMemo(() => campaigns.reduce((a, c) => ({
     campaigns: a.campaigns + 1, active: a.active + (c.status === "active" ? 1 : 0),
@@ -50,20 +59,28 @@ export default function AdsManager() {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
     const budget = Math.round(Number(form.budget || 0) * 100);
     const breaks = form.ad_breaks.split(",").map(x => Number(x.trim())).filter(Number.isFinite);
+    if (!creativeFile) { setError("Upload the actual ad creative before publishing."); setSaving(false); return; }
     try {
+      setUploading(true);
+      const uploadForm = new FormData();
+      uploadForm.append("file", creativeFile);
+      uploadForm.append("format", form.format);
+      const uploadResponse = await fetch("/api/admin/ads/upload", { method: "POST", body: uploadForm });
+      const uploadData = await uploadResponse.json();
+      if (!uploadResponse.ok) throw new Error(uploadData.error || "Ad creative upload failed.");
       const response = await fetch("/api/admin/ads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         title: form.title, sponsor_name: form.sponsor_name, description: form.description,
-        creative_url: form.creative_url, destination_url: form.destination_url, placement: form.placement,
-        format: form.format, budget_cents: budget,
+        creative_url: uploadData.url, destination_url: form.destination_url, placement: form.placement,
+        format: form.format, budget_cents: budget, publish: true,
         starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : null,
         ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null, ad_breaks: breaks,
       }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Campaign could not be saved.");
-      setNotice("Campaign saved as a draft. Activate it only after confirming the creative, destination, and playback slot.");
-      setForm(emptyForm); setShowForm(false); await load();
+      setNotice(data.campaign?.status === "scheduled" ? "Campaign published and scheduled. It will become eligible at its start time." : "Campaign published and approved in Ads Manager.");
+      setForm(emptyForm); setCreativeFile(null); setShowForm(false); await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Campaign could not be saved."); }
-    finally { setSaving(false); }
+    finally { setSaving(false); setUploading(false); }
   }
 
   async function approveCampaign(campaign: Campaign) {
@@ -109,7 +126,10 @@ export default function AdsManager() {
         <label className="text-xs font-bold text-zinc-400">Campaign title<input required maxLength={120} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Example: Local business spotlight" className="mt-2 w-full rounded-xl border border-white/10 bg-black px-3 py-3 text-sm text-white outline-none focus:border-red-400/60"/></label>
         <label className="text-xs font-bold text-zinc-400">Sponsor / business name<input required maxLength={120} value={form.sponsor_name} onChange={e => setForm({ ...form, sponsor_name: e.target.value })} placeholder="Business name" className="mt-2 w-full rounded-xl border border-white/10 bg-black px-3 py-3 text-sm text-white outline-none focus:border-red-400/60"/></label>
         <label className="text-xs font-bold text-zinc-400 sm:col-span-2">Ad copy<textarea rows={3} maxLength={2000} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Describe the offer or business" className="mt-2 w-full rounded-xl border border-white/10 bg-black px-3 py-3 text-sm text-white outline-none focus:border-red-400/60"/></label>
-        <label className="text-xs font-bold text-zinc-400">Creative URL<input type="url" value={form.creative_url} onChange={e => setForm({ ...form, creative_url: e.target.value })} placeholder="https://… image or video asset" className="mt-2 w-full rounded-xl border border-white/10 bg-black px-3 py-3 text-sm text-white outline-none focus:border-red-400/60"/></label>
+        <div className="sm:col-span-2"><label className="text-xs font-bold text-zinc-400">Upload ad creative
+          <input required type="file" accept={form.format === "display" ? "image/jpeg,image/png,image/webp,image/gif" : form.format === "audio_interstitial" ? "audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/flac,audio/aiff,audio/x-m4a" : "video/mp4,video/quicktime,video/webm"} onChange={e => setCreativeFile(e.target.files?.[0] || null)} className="mt-2 block w-full rounded-xl border border-white/10 bg-black px-3 py-3 text-sm text-white file:mr-3 file:rounded-lg file:border-0 file:bg-red-600 file:px-3 file:py-2 file:text-xs file:font-black"/>
+        </label><p className="mt-2 text-[10px] text-zinc-500">{form.format === "display" ? "Image creative · JPG, PNG, WebP or GIF" : form.format === "audio_interstitial" ? "Audio creative · MP3, WAV, M4A, AAC, OGG, FLAC or AIFF" : "Video creative · MP4, MOV or WebM"} · Up to 500 MB</p>
+        {creativeFile && <div className="mt-3 rounded-xl border border-white/10 bg-black/50 p-3"><p className="text-xs font-bold text-white">{creativeFile.name}</p><p className="mt-1 text-[10px] text-zinc-500">{(creativeFile.size / 1024 / 1024).toFixed(1)} MB · {creativeFile.type}</p>{creativePreview && creativeFile.type.startsWith("image/") && <img src={creativePreview} alt="Ad creative preview" className="mt-3 max-h-56 rounded-lg object-contain"/>}{creativePreview && creativeFile.type.startsWith("video/") && <video src={creativePreview} controls playsInline className="mt-3 max-h-56 w-full rounded-lg"/>}{creativePreview && creativeFile.type.startsWith("audio/") && <audio src={creativePreview} controls className="mt-3 w-full"/>}</div>}</div>
         <label className="text-xs font-bold text-zinc-400">Destination URL<input type="url" value={form.destination_url} onChange={e => setForm({ ...form, destination_url: e.target.value })} placeholder="https://… business website" className="mt-2 w-full rounded-xl border border-white/10 bg-black px-3 py-3 text-sm text-white outline-none focus:border-red-400/60"/></label>
         <label className="text-xs font-bold text-zinc-400">Placement<select value={form.placement} onChange={e => setForm({ ...form, placement: e.target.value })} className="mt-2 w-full rounded-xl border border-white/10 bg-black px-3 py-3 text-sm text-white">{placements.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
         <label className="text-xs font-bold text-zinc-400">Ad format<select value={form.format} onChange={e => setForm({ ...form, format: e.target.value })} className="mt-2 w-full rounded-xl border border-white/10 bg-black px-3 py-3 text-sm text-white">{formats.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
@@ -128,6 +148,6 @@ export default function AdsManager() {
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[10px] text-zinc-600">Starts: {dateLabel(c.starts_at)} · Ends: {dateLabel(c.ends_at)}</p><div className="flex flex-wrap gap-2">{c.metadata?.approval_status !== "approved" && <button disabled={busyId === c.id} onClick={() => void approveCampaign(c)} className="rounded-lg border border-white/15 px-3 py-2 text-[10px] font-black disabled:opacity-50">{busyId === c.id ? "Saving…" : "Approve campaign"}</button>}{c.status !== "active" && <button disabled={busyId === c.id} onClick={() => void changeStatus(c, "active")} className="rounded-lg bg-red-600 px-3 py-2 text-[10px] font-black disabled:opacity-50">Activate</button>}{c.status === "active" && <button disabled={busyId === c.id} onClick={() => void changeStatus(c, "paused")} className="rounded-lg border border-white/15 px-3 py-2 text-[10px] font-black disabled:opacity-50">Pause</button>}{!["completed","cancelled"].includes(c.status) && <button disabled={busyId === c.id} onClick={() => void changeStatus(c, "cancelled")} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-zinc-400 disabled:opacity-50">Stop</button>}</div></div>
       </article>)}</div>}
     </section>
-    <p className="mt-8 rounded-xl border border-amber-300/15 bg-amber-300/[.04] p-4 text-[10px] leading-5 text-amber-100/70">Important: this dashboard manages campaign records and status. Actual ad insertion, player break scheduling, file uploads, billing, and verified impression/click collection are separate delivery integrations and are not activated by this screen alone.</p>
+    <p className="mt-8 rounded-xl border border-amber-300/15 bg-amber-300/[.04] p-4 text-[10px] leading-5 text-amber-100/70">Publishing makes the campaign approved and active or scheduled in the manager. Serving ads inside the Series and Music players, sponsor billing, and verified delivery analytics still require their playback and payment integrations.</p>
   </div></main>;
 }
