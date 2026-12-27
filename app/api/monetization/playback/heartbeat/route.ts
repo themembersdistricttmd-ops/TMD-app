@@ -22,7 +22,12 @@ export async function POST(request: Request) {
     const { data: session } = await db.from("tmd_playback_sessions").select("*")
       .eq("session_token_hash", tokenHash).eq("status", "active").maybeSingle();
     if (!session) return NextResponse.json({ qualified: false }, { status: 200 });
-    if (session.user_id && session.user_id !== user?.id) return NextResponse.json({ error: "Playback session not found." }, { status: 404 });
+    if (!user || !session.user_id || session.user_id !== user.id) return NextResponse.json({ error: "Playback session not found." }, { status: 404 });
+    // A playback token cannot remain valid indefinitely after the original session.
+    if (Date.now() - new Date(session.started_at).getTime() > 6 * 60 * 60 * 1000) {
+      await db.from("tmd_playback_sessions").update({ status: "expired" }).eq("id", session.id);
+      return NextResponse.json({ qualified: false }, { status: 200 });
+    }
 
     const now = new Date();
     const elapsed = Math.floor((now.getTime() - new Date(session.last_heartbeat_at).getTime()) / 1000);
