@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 import * as tus from "tus-js-client";
+import Cropper from "react-easy-crop";
 import { SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase/config";
 
 type Artist = {
@@ -147,6 +148,11 @@ function DistrictThoughtCards() {
   const [active, setActive] = useState(0);
   const [draft, setDraft] = useState("");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [cropSource, setCropSource] = useState<string | null>(null);
+  const [cropOriginalFile, setCropOriginalFile] = useState<File | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [cropZoom, setCropZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -220,6 +226,46 @@ function DistrictThoughtCards() {
     void load();
     return () => { alive = false; };
   }, []);
+
+  function selectThoughtMedia(file: File | null) {
+    if (!file) return;
+    setNotice("");
+    if (file.type.startsWith("image/") || /\\.(jpg|jpeg|png|webp|gif|heic|heif|avif)$/i.test(file.name)) {
+      if (file.size > 100 * 1024 * 1024) { setNotice("Photos and videos must be 100 MB or smaller."); return; }
+      if (cropSource) URL.revokeObjectURL(cropSource);
+      setCropOriginalFile(file);
+      setCropSource(URL.createObjectURL(file));
+      setCrop({ x: 0, y: 0 });
+      setCropZoom(1);
+      setCroppedAreaPixels(null);
+      return;
+    }
+    setMediaFile(file);
+  }
+
+  async function applyPhotoCrop() {
+    if (!cropSource || !cropOriginalFile || !croppedAreaPixels) return;
+    try {
+      const image = new Image();
+      image.src = cropSource;
+      await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("This photo format can't be cropped in this browser.")); });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(croppedAreaPixels.width);
+      canvas.height = Math.round(croppedAreaPixels.height);
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Photo crop isn't supported on this device.");
+      context.drawImage(image, croppedAreaPixels.x, croppedAreaPixels.y, croppedAreaPixels.width, croppedAreaPixels.height, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("Couldn't create the cropped photo.")), "image/jpeg", 0.94));
+      const baseName = cropOriginalFile.name.replace(/\\.[^.]+$/, "") || "tmd-photo";
+      setMediaFile(new File([blob], baseName + "-cropped.jpg", { type: "image/jpeg", lastModified: Date.now() }));
+      URL.revokeObjectURL(cropSource);
+      setCropSource(null);
+      setCropOriginalFile(null);
+      setCroppedAreaPixels(null);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Couldn't crop that photo.");
+    }
+  }
 
   async function publish() {
     const body = draft.trim();
@@ -417,6 +463,18 @@ function DistrictThoughtCards() {
         
       </div>
 
+      {cropSource && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/95 p-4" role="dialog" aria-modal="true" aria-label="Crop photo before publishing">
+          <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#101010] p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.22em] text-red-300">PHOTO EDITOR</p><h3 className="mt-1 text-lg font-black text-white">Crop before posting</h3></div><button type="button" onClick={() => { URL.revokeObjectURL(cropSource); setCropSource(null); setCropOriginalFile(null); }} className="rounded-full px-3 py-1 text-sm text-zinc-400 hover:text-white">Cancel</button></div>
+            <div className="relative h-[min(62vh,440px)] w-full overflow-hidden rounded-xl bg-black"><Cropper image={cropSource} crop={crop} zoom={cropZoom} aspect={1 / 0.82} onCropChange={setCrop} onZoomChange={setCropZoom} onCropComplete={(_, pixels) => setCroppedAreaPixels(pixels)} /></div>
+            <div className="mt-4 flex items-center gap-3"><span className="text-[10px] font-bold tracking-wider text-zinc-400">ZOOM</span><input aria-label="Photo zoom" type="range" min={1} max={3} step={0.01} value={cropZoom} onChange={event => setCropZoom(Number(event.target.value))} className="w-full accent-red-500" /></div>
+            <p className="mt-2 text-[10px] text-zinc-500">Drag the photo to reposition it. This crop matches the Artist Thoughts card frame.</p>
+            <button type="button" onClick={() => void applyPhotoCrop()} disabled={!croppedAreaPixels} className="mt-4 w-full rounded-full bg-red-600 px-5 py-3 text-xs font-black tracking-wider text-white hover:bg-red-500 disabled:opacity-40">USE CROPPED PHOTO</button>
+          </div>
+        </div>
+      )}
+
       {canPost && (
         <form onSubmit={event => { event.preventDefault(); void publish(); }} className="mb-4 rounded-[20px] border border-white/10 bg-[#0b0b0b] p-4">
           <label htmlFor="district-daily-thought" className="block text-[9px] font-black tracking-[.18em] text-zinc-400">ADD A NEW DAILY THOUGHT</label>
@@ -424,7 +482,7 @@ function DistrictThoughtCards() {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-zinc-200 transition hover:border-red-400/60 hover:text-white">
               <span aria-hidden="true">＋</span> Add photo or video
-              <input type="file" accept="image/*,video/*,.heic,.heif,.avif,.mov,.m4v,.3gp" className="sr-only" onChange={event => { setMediaFile(event.target.files?.[0] || null); setNotice(""); event.currentTarget.value = ""; }} />
+              <input type="file" accept="image/*,video/*,.heic,.heif,.avif,.mov,.m4v,.3gp" className="sr-only" onChange={event => { selectThoughtMedia(event.target.files?.[0] || null); event.currentTarget.value = ""; }} />
             </label>
             <span className="text-[10px] text-zinc-600">{draft.length}/500</span>
           </div>
