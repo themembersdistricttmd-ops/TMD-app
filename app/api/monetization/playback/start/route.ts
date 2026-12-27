@@ -19,6 +19,8 @@ export async function POST(request: Request) {
 
     const userDb = await createClient();
     const { data: { user } } = await userDb.auth.getUser();
+    // Only authenticated members can generate monetizable playback sessions.
+    if (!user) return NextResponse.json({ tracking: false }, { status: 200 });
     const db = createMonetizationAdminClient();
     const { data: settings, error: settingsError } = await db.from("tmd_monetization_settings")
       .select("monetization_status,music_enabled,series_enabled").eq("id", true).single();
