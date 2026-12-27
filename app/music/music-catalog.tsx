@@ -121,6 +121,7 @@ export default function MusicCatalog({ tracks, artists }: { tracks: CatalogTrack
     if (!list.length) return;
     const chosen = track || list[0];
     player.playTrack(chosen, list.map(({ id, title, artist, src, artworkUrl }) => ({ id, title, artist, src, artworkUrl })));
+    player.openPlayer();
   }
   function openArtist(artist: Artist) { setSelectedArtist(artist); setView("artist"); setQuery(""); }
   function openPlaylist(playlist: Playlist) { setSelectedPlaylist(playlist); setView("playlist"); }
