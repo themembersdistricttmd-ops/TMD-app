@@ -7,7 +7,7 @@ export default async function MusicPage() {
   const db = await createClient();
   const [{ data: tracks, error }, { data: artists }] = await Promise.all([
     db.from("tmd_public_music_catalog")
-      .select("release_id,title,artist_name,artist_id,created_at")
+      .select("release_id,title,artist_name,artist_id,artwork_path,created_at")
       .order("created_at", { ascending: false })
       .limit(500),
     db.from("artist_profiles")
@@ -16,12 +16,13 @@ export default async function MusicPage() {
       .order("stage_name", { ascending: true }),
   ]);
 
-  const catalogTracks = (tracks || []).map((row: { release_id: string; title: string; artist_name: string; artist_id: string; created_at: string }) => ({
+  const catalogTracks = (tracks || []).map((row: { release_id: string; title: string; artist_name: string; artist_id: string; artwork_path: string | null; created_at: string }) => ({
     id: row.release_id,
     title: row.title,
     artist: row.artist_name,
     artistId: row.artist_id,
     src: "/api/releases/" + row.release_id,
+    artworkUrl: row.artwork_path ? "/api/releases/" + row.release_id + "/artwork" : null,
     createdAt: row.created_at,
   }));
   const roster = (artists || []).map((artist: { id: string; user_id: string; stage_name: string; photo_url: string | null; cover_url: string | null }) => ({

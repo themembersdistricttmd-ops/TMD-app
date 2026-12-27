@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 const MAX_BYTES = 500 * 1024 * 1024;
+const MAX_COVER_BYTES = 15 * 1024 * 1024;
+const COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const RESUMABLE_THRESHOLD = 6 * 1024 * 1024;
 const AUDIO_TYPES: Record<string, string> = {
   mp3: "audio/mpeg",
@@ -97,10 +99,13 @@ function uploadResumably({
 export default function ArtistSubmissionForm({ artistId }: { artistId: string }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<"song" | "video">("song");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [coverArt, setCoverArt] = useState<File | null>(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
   const [licensed, setLicensed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -109,6 +114,19 @@ export default function ArtistSubmissionForm({ artistId }: { artistId: string })
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
+
+  useEffect(() => () => {
+    if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+  }, [coverPreviewUrl]);
+
+  function chooseCoverArt(next: File | null) {
+    setCoverPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return next ? URL.createObjectURL(next) : null;
+    });
+    setCoverArt(next);
+    setMessage("");
+  }
 
   function chooseFile(next: File | null) {
     setPreviewUrl((current) => {
@@ -151,6 +169,14 @@ export default function ArtistSubmissionForm({ artistId }: { artistId: string })
         : "Choose an MP4, MOV, M4V, or WebM video file.");
       return;
     }
+    if (kind === "song" && !coverArt) {
+      setMessage("Upload cover art for your release before submitting.");
+      return;
+    }
+    if (kind === "song" && coverArt && (!COVER_TYPES.includes(coverArt.type) || coverArt.size > MAX_COVER_BYTES || coverArt.size === 0)) {
+      setMessage("Cover art must be a JPG, PNG, or WebP image no larger than 15 MB.");
+      return;
+    }
     if (kind === "song" && !licensed) {
       setMessage("Confirm that you have the rights or proper clearance for the beat and recording.");
       return;
@@ -160,6 +186,7 @@ export default function ArtistSubmissionForm({ artistId }: { artistId: string })
     setBusy(true);
     setProgress(0);
     let uploadedPath: string | null = null;
+    let uploadedCoverPath: string | null = null;
 
     try {
       const [{ data: { user }, error: authError }, { data: { session }, error: sessionError }] = await Promise.all([
@@ -197,12 +224,22 @@ export default function ArtistSubmissionForm({ artistId }: { artistId: string })
         setProgress(100);
       }
 
-      setMessage("File uploaded. Saving your submission to the TMD review queue…");
+      if (kind === "song" && coverArt) {
+        uploadedCoverPath = `${user.id}/artwork/${crypto.randomUUID()}.${coverArt.type === "image/png" ? "png" : coverArt.type === "image/webp" ? "webp" : "jpg"}`;
+        setMessage("Audio uploaded. Uploading your cover art…");
+        const { error: coverUploadError } = await db.storage
+          .from("tmd-artist-submissions")
+          .upload(uploadedCoverPath, coverArt, { contentType: coverArt.type, upsert: false, cacheControl: "3600" });
+        if (coverUploadError) throw new Error(`Cover-art upload failed: ${coverUploadError.message}`);
+      }
+
+      setMessage("Files uploaded. Saving your submission to the TMD review queue…");
       const { error: insertError } = await db.from("submissions").insert({
         artist_id: artistId,
         title: title.trim(),
         submission_type: kind,
         file_url: uploadedPath,
+        cover_art_path: uploadedCoverPath,
         beat_license_confirmed: kind === "song" ? licensed : true,
         status: "pending",
       });
@@ -213,18 +250,19 @@ export default function ArtistSubmissionForm({ artistId }: { artistId: string })
 
       setTitle("");
       chooseFile(null);
+      chooseCoverArt(null);
+      if (coverInputRef.current) coverInputRef.current.value = "";
       setLicensed(false);
       if (inputRef.current) inputRef.current.value = "";
       setMessage("Submission received. It is now in TMD's review queue.");
       router.refresh();
     } catch (error) {
-      if (uploadedPath) {
+      const cleanupPaths = [uploadedPath, uploadedCoverPath].filter(Boolean) as string[];
+      if (cleanupPaths.length) {
         const { error: cleanupError } = await db.storage
           .from("tmd-artist-submissions")
-          .remove([uploadedPath]);
-        if (cleanupError) {
-          console.error("TMD submission cleanup failed:", cleanupError.message);
-        }
+          .remove(cleanupPaths);
+        if (cleanupError) console.error("TMD submission cleanup failed:", cleanupError.message);
       }
       setMessage(error instanceof Error ? error.message : "Upload failed. Please try again.");
       setProgress(0);
@@ -257,10 +295,16 @@ export default function ArtistSubmissionForm({ artistId }: { artistId: string })
             setKind("song"); chooseFile(null); if (inputRef.current) inputRef.current.value = "";
           }} className={`rounded-full px-4 py-2 text-xs font-bold ${kind === "song" ? "bg-red-300 text-black" : "border border-white/15 text-zinc-300"}`}>Music</button>
           <button type="button" disabled={busy} onClick={() => {
-            setKind("video"); chooseFile(null); if (inputRef.current) inputRef.current.value = "";
+            setKind("video"); chooseFile(null); chooseCoverArt(null); if (inputRef.current) inputRef.current.value = ""; if (coverInputRef.current) coverInputRef.current.value = "";
           }} className={`rounded-full px-4 py-2 text-xs font-bold ${kind === "video" ? "bg-red-300 text-black" : "border border-white/15 text-zinc-300"}`}>Video</button>
         </div>
       </div>
+
+      {kind === "song" && <div className="mt-5 rounded-2xl border border-red-300/20 bg-red-300/[.04] p-4">
+        <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold text-zinc-100">Release cover art <span className="text-red-300">· Required</span></p><p className="mt-1 text-[11px] leading-5 text-zinc-500">Choose an image from your phone or Files. JPG, PNG, or WebP · up to 15 MB.</p></div><span className="text-[10px] font-bold text-red-200">1:1 recommended</span></div>
+        <input ref={coverInputRef} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => chooseCoverArt(event.target.files?.[0] || null)} className="mt-3 block w-full text-xs text-zinc-300 file:mr-3 file:rounded-lg file:border-0 file:bg-red-300 file:px-3 file:py-2 file:text-xs file:font-bold file:text-black" />
+        {coverPreviewUrl && <div className="mt-4 flex items-center gap-4"><img src={coverPreviewUrl} alt="Cover art preview" className="h-24 w-24 rounded-xl border border-white/10 object-cover" /><div className="min-w-0"><p className="truncate text-xs font-semibold text-white">{coverArt?.name}</p><p className="mt-1 text-[10px] text-zinc-500">This artwork will appear with your release in TMD Music.</p><button type="button" disabled={busy} onClick={() => { chooseCoverArt(null); if (coverInputRef.current) coverInputRef.current.value = ""; }} className="mt-2 text-xs font-bold text-red-200">Remove artwork</button></div></div>}
+      </div>}
 
       <label className="mt-4 block text-xs font-semibold text-zinc-300">
         Choose file (up to 500 MB)

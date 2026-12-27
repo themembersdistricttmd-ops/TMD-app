@@ -44,18 +44,21 @@ export default async function SubmissionsPage({
   const db = await createClient();
   const [{ data: submissions, error }, { data: artists }] = await Promise.all([
     db.from("submissions")
-      .select("id,title,submission_type,artist_id,file_url,status,created_at,beat_license_confirmed")
+      .select("id,title,submission_type,artist_id,file_url,cover_art_path,status,created_at,beat_license_confirmed")
       .order("created_at", { ascending: false }),
     db.from("artist_profiles").select("id,stage_name"),
   ]);
 
   const artistNames = new Map((artists || []).map((artist) => [artist.id, artist.stage_name]));
   const submissionsWithMedia = await Promise.all((submissions || []).map(async (item) => {
-    if (!item.file_url) return { ...item, signed_file_url: null, artist_name: artistNames.get(item.artist_id) || "TMD Artist" };
-    const { data } = await db.storage.from("tmd-artist-submissions").createSignedUrl(item.file_url, 60 * 30);
+    const [{ data: media }, { data: artwork }] = await Promise.all([
+      item.file_url ? db.storage.from("tmd-artist-submissions").createSignedUrl(item.file_url, 60 * 30) : Promise.resolve({ data: null }),
+      item.cover_art_path ? db.storage.from("tmd-artist-submissions").createSignedUrl(item.cover_art_path, 60 * 30) : Promise.resolve({ data: null }),
+    ]);
     return {
       ...item,
-      signed_file_url: data?.signedUrl || null,
+      signed_file_url: media?.signedUrl || null,
+      signed_cover_art_url: artwork?.signedUrl || null,
       artist_name: artistNames.get(item.artist_id) || "TMD Artist",
     };
   }));
@@ -82,6 +85,7 @@ export default async function SubmissionsPage({
                 <span className="rounded-full border border-white/15 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-300">{item.status}</span>
               </div>
 
+              {item.signed_cover_art_url && <div className="mt-5 flex items-center gap-4 rounded-xl border border-white/10 bg-black/40 p-3"><img src={item.signed_cover_art_url} alt="Submitted cover art" className="h-24 w-24 rounded-lg object-cover"/><div><p className="text-[9px] font-black tracking-[.18em] text-red-200">RELEASE COVER ART</p><p className="mt-1 text-xs text-zinc-400">Artist-supplied artwork</p></div></div>}
               {item.signed_file_url && item.submission_type === "song" && <div className="mt-5 rounded-xl border border-white/10 bg-black/40 p-4"><p className="mb-3 text-[9px] font-black tracking-[.18em] text-zinc-500">TRACK PREVIEW</p><audio src={item.signed_file_url} controls preload="metadata" className="w-full"/></div>}
               {item.signed_file_url && item.submission_type === "video" && <video src={item.signed_file_url} controls playsInline preload="metadata" className="mt-5 max-h-[520px] w-full rounded-xl bg-black"/>}
               {!item.signed_file_url && <p className="mt-4 rounded-xl border border-amber-300/15 bg-amber-300/[.05] p-3 text-xs text-amber-100">The private media file could not be opened. Check storage permissions before approving.</p>}
