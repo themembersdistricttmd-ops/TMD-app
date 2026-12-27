@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,12 @@ export async function GET(
       return NextResponse.json({ error: "Cover art not found." }, { status: 404 });
     }
 
-    const { data, error: signingError } = await db.storage
+    // Approved catalog releases are public to all listeners. Use the server-only
+    // service client to sign their private artwork object, independent of which
+    // listener is signed in. The catalog lookup above still limits this to an
+    // approved public release.
+    const storage = createServiceClient();
+    const { data, error: signingError } = await storage.storage
       .from("tmd-artist-submissions")
       .createSignedUrl(release.artwork_path, 60 * 60 * 24);
 
