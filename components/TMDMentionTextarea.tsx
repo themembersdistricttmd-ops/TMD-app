@@ -14,7 +14,7 @@ export default function TMDMentionTextarea({ value, onChange, placeholder, rows 
   const [cursor, setCursor] = useState(0);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
-    const match = value.slice(0, cursor).match(/(^|\\s)@([a-zA-Z0-9_.-]{1,30})$/);
+    const match = value.slice(0, cursor).match(/(^|\s)@([a-zA-Z0-9_.-]{1,30})$/);
     if (!match) { setToken(""); setMembers([]); return; }
     const query = match[2];
     setToken(query);
@@ -30,7 +30,7 @@ export default function TMDMentionTextarea({ value, onChange, placeholder, rows 
   function choose(member: Member) {
     const before = value.slice(0, cursor);
     const after = value.slice(cursor);
-    const replaced = before.replace(/(^|\\s)@([a-zA-Z0-9_.-]{1,30})$/, (_all, prefix) => prefix + "@" + (member.username || member.display_name?.replace(/\\s+/g, "") || "member") + " ");
+    const replaced = before.replace(/(^|\s)@([a-zA-Z0-9_.-]{1,30})$/, (_all, prefix) => prefix + "@" + (member.username || member.display_name?.replace(/\s+/g, "") || "member") + " ");
     onChange((replaced + after).slice(0, maxLength));
     setToken("");
     setMembers([]);
