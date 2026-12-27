@@ -45,7 +45,9 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     setTrack(nextTrack);
     setCurrentTime(0);
     setPlaying(true);
-    setExpanded(true);
+    // Start as a persistent dock above the app navigation so the catalog stays visible.
+    // Users can tap the dock to expand the full-screen player.
+    setExpanded(false);
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
