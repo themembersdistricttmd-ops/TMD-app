@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import SeriesEpisodePlayer from "./series-episode-player";
+import TMDAdSlot from "@/components/TMDAdSlot";
 
 const pillars = [
   ["01", "The Studio", "Producers, recording sessions, collaborations, creative differences, and the work behind the records."],
@@ -39,6 +40,7 @@ export default async function SeriesPage() {
           <p className="mt-6 max-w-2xl text-sm leading-7 text-zinc-300">An unscripted look inside The Members District. Follow the artists, producers, relationships, culture, and real-life moments as the District is built—told by the people living it.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3"><span className="rounded-full bg-red-600 px-5 py-3 text-[10px] font-black tracking-[.16em]">TMD ORIGINAL PROGRAMMING</span><span className="text-[10px] font-bold tracking-[.2em] text-zinc-400">{seasons.length} SEASONS · {episodeRows.length} EPISODES</span></div>
         </section>
+        <TMDAdSlot placement="series" />
 
         <section className="mt-10">
           <p className="text-[9px] font-black tracking-[.34em] text-red-300">THE NETWORK</p><h2 className="mt-2 text-3xl font-black">Inside the District.</h2>

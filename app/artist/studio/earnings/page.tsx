@@ -24,7 +24,7 @@ export default async function ArtistEarningsPage() {
       .select("id,amount_cents,currency,status,created_at,paid_at")
       .eq("artist_id", artist.id).order("created_at", { ascending: false }).limit(20),
     db.from("creator_monthly_statements")
-      .select("id,period_start,period_end,music_stream_earnings_cents,episode_view_earnings_cents,sponsorship_earnings_cents,total_earnings_cents,currency,status,published_at")
+      .select("id,period_start,period_end,music_stream_earnings_cents,episode_view_earnings_cents,sponsorship_earnings_cents,advertising_earnings_cents,premium_content_earnings_cents,merchandise_earnings_cents,total_earnings_cents,currency,status,published_at")
       .eq("artist_id", artist.id).eq("status", "published")
       .order("period_start", { ascending: false }).limit(12),
   ]);
@@ -38,7 +38,7 @@ export default async function ArtistEarningsPage() {
   const sum = (type: string, rows = approved) => rows
     .filter((event) => event.event_type === type)
     .reduce((total, event) => total + Number(event.creator_earning_cents || 0), 0);
-  const approvedTotal = sum("music_stream") + sum("episode_view") + sum("sponsorship");
+  const approvedTotal = approved.reduce((total, event) => total + Number(event.creator_earning_cents || 0), 0);
   const pendingTotal = pending.reduce((total, event) => total + Number(event.creator_earning_cents || 0), 0);
   const paidTotal = payouts.filter((payout) => payout.status === "paid")
     .reduce((total, payout) => total + Number(payout.amount_cents || 0), 0);
@@ -48,6 +48,8 @@ export default async function ArtistEarningsPage() {
     { title: "Music streaming", description: "Verified plays of approved music released through TMD.", amount: sum("music_stream") },
     { title: "Episodes & video", description: "Qualified episode views and eligible watch time.", amount: sum("episode_view") },
     { title: "Sponsorships", description: "Approved brand campaigns and contracted creator placements.", amount: sum("sponsorship") },
+    { title: "Advertising", description: "Approved creator earnings from eligible TMD ad revenue.", amount: sum("advertising") },
+    { title: "Premium content", description: "Creator shares from verified paid content purchases.", amount: sum("premium_content") },
   ];
 
   return (
@@ -67,7 +69,7 @@ export default async function ArtistEarningsPage() {
           {!trackingReady && <p className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[.06] p-3 text-xs leading-5 text-amber-100">Creator monetization tables are not available yet. Apply the creator monetization Supabase migration to activate this reporting screen.</p>}
         </section>
 
-        <section className="mt-7 grid gap-3 sm:grid-cols-3">
+        <section className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {channels.map((item) => (
             <article key={item.title} className="rounded-2xl border border-red-300/15 bg-[#111111]/85 p-4">
               <h2 className="text-sm font-black">{item.title}</h2>
@@ -85,7 +87,7 @@ export default async function ArtistEarningsPage() {
 
         <section className="mt-8">
           <div className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-black tracking-[.28em] text-red-300/80">MONTHLY REPORTING</p><h2 className="mt-2 text-xl font-black">Creator statements</h2></div><span className="text-[10px] text-zinc-500">Published statements</span></div>
-          {!statements.length ? <p className="mt-4 rounded-2xl border border-white/10 p-5 text-sm leading-6 text-zinc-500">Your monthly statements will appear here after TMD closes and publishes a reporting period.</p> : <div className="mt-4 grid gap-3">{statements.map((statement) => <article key={statement.id} className="rounded-2xl border border-white/10 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{new Date(statement.period_start + "T00:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h3><strong>{money(Number(statement.total_earnings_cents), statement.currency)}</strong></div><div className="mt-3 grid grid-cols-3 gap-2 text-xs text-zinc-500"><span>Streams<br/><b className="text-zinc-200">{money(Number(statement.music_stream_earnings_cents), statement.currency)}</b></span><span>Episodes<br/><b className="text-zinc-200">{money(Number(statement.episode_view_earnings_cents), statement.currency)}</b></span><span>Sponsors<br/><b className="text-zinc-200">{money(Number(statement.sponsorship_earnings_cents), statement.currency)}</b></span></div></article>)}</div>}
+          {!statements.length ? <p className="mt-4 rounded-2xl border border-white/10 p-5 text-sm leading-6 text-zinc-500">Your monthly statements will appear here after TMD closes and publishes a reporting period.</p> : <div className="mt-4 grid gap-3">{statements.map((statement) => <article key={statement.id} className="rounded-2xl border border-white/10 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{new Date(statement.period_start + "T00:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h3><strong>{money(Number(statement.total_earnings_cents), statement.currency)}</strong></div><div className="mt-3 grid grid-cols-2 gap-2 text-xs text-zinc-500 sm:grid-cols-5"><span>Streams<br/><b className="text-zinc-200">{money(Number(statement.music_stream_earnings_cents), statement.currency)}</b></span><span>Episodes<br/><b className="text-zinc-200">{money(Number(statement.episode_view_earnings_cents), statement.currency)}</b></span><span>Sponsors<br/><b className="text-zinc-200">{money(Number(statement.sponsorship_earnings_cents), statement.currency)}</b></span><span>Ads<br/><b className="text-zinc-200">{money(Number(statement.advertising_earnings_cents || 0), statement.currency)}</b></span><span>Premium<br/><b className="text-zinc-200">{money(Number(statement.premium_content_earnings_cents || 0), statement.currency)}</b></span></div></article>)}</div>}
         </section>
 
         <section className="mt-8 rounded-2xl border border-white/10 p-5">

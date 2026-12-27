@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import TMDAdSlot from "@/components/TMDAdSlot";
 
 type Artist = { id: string; stage_name: string; bio: string | null; photo_url: string | null; avatar_url?: string | null; cover_url?: string | null; user_id?: string | null };
 type EventItem = { id: string; title: string; description: string | null; location: string | null; event_date: string | null; image_url: string | null };
@@ -164,6 +165,7 @@ export default function ExploreDistrictPage() {
           <div className="flex items-center gap-2"><span className="hidden rounded-full border border-red-300/30 px-3 py-1 text-[10px] font-semibold tracking-[0.2em] text-red-200 sm:inline">PRIVATE BETA</span><Link href="/apply" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">Join TMD</Link></div>
         </div>
       </header>
+      <div className="mx-auto max-w-7xl px-4 sm:px-8"><TMDAdSlot placement="explore" /></div>
 
       <section className="mx-auto max-w-7xl px-4 pb-16 pt-9 sm:px-8 sm:pt-14">
         <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[radial-gradient(ellipse_at_80%_20%,rgba(220, 38, 38,.22),transparent_45%),linear-gradient(120deg,#241010,#090909_65%)] p-7 sm:p-12">

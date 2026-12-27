@@ -2,6 +2,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "outputDirectory": ".next"
+  "outputDirectory": ".next",
+  "crons": [
+    { "path": "/api/cron/expire-order-reservations", "schedule": "17 3 * * *" }
+  ]
 }
 

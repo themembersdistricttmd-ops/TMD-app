@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import TMDAdSlot from "@/components/TMDAdSlot";
 
 type Product = {
   id: string; title: string; description: string | null; price: number | null;
@@ -81,6 +82,7 @@ export default function TMDClosetExperience() {
             Bag <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[9px] text-white">{cartCount}</span>
           </Link>
         </header>
+      <TMDAdSlot placement="closet" />
 
         <section className="grid gap-5 border-b border-white/10 py-7 md:grid-cols-[1fr_auto] md:items-end">
           <div>
