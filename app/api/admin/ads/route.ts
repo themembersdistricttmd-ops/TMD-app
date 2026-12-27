@@ -82,10 +82,30 @@ export async function PATCH(request: Request) {
   const status = clean(body.status, 20);
   if (!id || !statuses.includes(status as typeof statuses[number])) return NextResponse.json({ error: "Choose a valid campaign and status." }, { status: 400 });
   const db = await createClient();
-  const { data: current, error: readError } = await db.from("tmd_ad_campaigns").select("id,status,metadata").eq("id", id).single();
+  const { data: current, error: readError } = await db.from("tmd_ad_campaigns").select("id,status,metadata,starts_at,ends_at,budget_cents").eq("id", id).single();
   if (readError || !current) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
-  const metadata = { ...(current.metadata && typeof current.metadata === "object" ? current.metadata : {}), last_status_change_by: user.id, last_status_change_at: new Date().toISOString() };
-  const { data, error } = await db.from("tmd_ad_campaigns").update({ status, metadata, updated_at: new Date().toISOString() }).eq("id", id).select("id,status").single();
+  const existingMetadata = current.metadata && typeof current.metadata === "object" ? current.metadata : {};
+  if (body.approval_status !== undefined) {
+    if (!["approved", "rejected"].includes(String(body.approval_status))) return NextResponse.json({ error: "Choose a valid approval decision." }, { status: 400 });
+    const metadata = {
+      ...existingMetadata,
+      approval_status: body.approval_status,
+      approved_by: body.approval_status === "approved" ? user.id : null,
+      approved_at: body.approval_status === "approved" ? new Date().toISOString() : null,
+    };
+    const { data, error } = await db.from("tmd_ad_campaigns").update({ metadata, updated_at: new Date().toISOString() }).eq("id", id).select("id,status,metadata").single();
+    if (error || !data) return NextResponse.json({ error: "Campaign approval could not be saved." }, { status: 500 });
+    return NextResponse.json({ campaign: data });
+  }
+  if (status === "active") {
+    if (existingMetadata.approval_status !== "approved") return NextResponse.json({ error: "A CEO approval is required before activating this campaign." }, { status: 409 });
+    if (Number(current.budget_cents || 0) <= 0) return NextResponse.json({ error: "Add a campaign budget before activation." }, { status: 409 });
+    const now = Date.now();
+    if (current.starts_at && new Date(current.starts_at).getTime() > now) return NextResponse.json({ error: "This campaign is scheduled to start later. Use Scheduled until its start time." }, { status: 409 });
+    if (current.ends_at && new Date(current.ends_at).getTime() <= now) return NextResponse.json({ error: "This campaign's end date has passed." }, { status: 409 });
+  }
+  const metadata = { ...existingMetadata, last_status_change_by: user.id, last_status_change_at: new Date().toISOString() };
+  const { data, error } = await db.from("tmd_ad_campaigns").update({ status, metadata, updated_at: new Date().toISOString() }).eq("id", id).select("id,status,metadata").single();
   if (error || !data) return NextResponse.json({ error: "Campaign status could not be updated." }, { status: 500 });
   return NextResponse.json({ campaign: data });
 }
