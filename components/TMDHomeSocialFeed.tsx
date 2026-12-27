@@ -98,7 +98,7 @@ export default function TMDHomeSocialFeed() {
         const profile=storyProfileMap.get(story.user_id);
         const artist=storyArtistMap.get(story.user_id);
         if(!groupedStories.has(story.user_id))groupedStories.set(story.user_id,{user_id:story.user_id,display_name:artist?.stage_name||profile?.display_name||"District Member",username:profile?.username||"member",avatar_url:profile?.avatar_url||null,verified:Boolean(artist),items:[]});
-        groupedStories.get(story.user_id)!.items.push({id:story.id,media_url:story.media_url,media_type:story.media_type,created_at:story.created_at});
+        groupedStories.get(story.user_id)!.items.push({id:story.id,media_url:story.media_url,media_type:story.media_type,overlay_text:story.overlay_text||null,created_at:story.created_at});
       });
       const nextStoryGroups=[...groupedStories.values()].sort((a,b)=>a.user_id===user?.id?-1:b.user_id===user?.id?1:new Date(b.items[b.items.length-1].created_at).getTime()-new Date(a.items[a.items.length-1].created_at).getTime());
       setStoryGroups(nextStoryGroups);
