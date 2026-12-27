@@ -97,7 +97,7 @@ export default function TMDProductDetail({ productId }: { productId: string }) {
             <p className="mt-3 text-[9px] text-zinc-500">{product.stock_quantity > 0 ? product.stock_quantity + " available" : "Currently sold out"}</p>
             {notice && <p className={"mt-4 text-xs " + (notice.startsWith("Added") ? "text-emerald-300" : "text-red-300")}>{notice}</p>}
             <button onClick={addToBag} disabled={product.stock_quantity <= 0 || product.price == null} className="mt-5 w-full rounded-full bg-white px-6 py-4 text-[10px] font-black uppercase tracking-[.18em] text-black transition hover:bg-red-300 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">{product.stock_quantity <= 0 ? "Sold out" : product.price == null ? "Price coming soon" : "Add to bag · $" + (Number(product.price) * quantity).toFixed(2)}</button>
-            <p className="mt-3 text-center text-[8px] leading-4 text-zinc-600">Checkout is in preview while TMD payment processing is connected.</p>
+            <p className="mt-3 text-center text-[8px] leading-4 text-zinc-600">Secure Square checkout appears when TMD payment processing is enabled.</p>
             <div className="mt-7 border-t border-white/10 pt-5"><p className="text-[9px] font-black uppercase tracking-widest text-zinc-400">The Members District</p><p className="mt-2 text-[10px] leading-5 text-zinc-500">Official TMD merchandise. A Killa Ken Folk Experience.</p></div>
           </section>
         </div>

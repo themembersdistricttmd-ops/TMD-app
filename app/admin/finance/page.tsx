@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireTmdAdmin } from "@/lib/supabase/require-admin";
+import MonetizationControls from "./monetization-controls";
+import MonetizationOperations from "@/components/MonetizationOperations";
 
 export const dynamic = "force-dynamic";
 const money = (cents: number, currency = "USD") => new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
@@ -8,13 +10,14 @@ const money = (cents: number, currency = "USD") => new Intl.NumberFormat("en-US"
 export default async function FinanceOperationsPage() {
   await requireTmdAdmin();
   const db = await createClient();
-  const [events, payouts, statements, sponsorships, beats, gear] = await Promise.all([
+  const [events, payouts, statements, sponsorships, beats, gear, monetization] = await Promise.all([
     db.from("creator_earning_events").select("id,artist_id,event_type,event_key,quantity,creator_earning_cents,gross_revenue_cents,currency,status,occurred_at").order("occurred_at", { ascending: false }).limit(200),
     db.from("creator_payouts").select("id,artist_id,statement_id,amount_cents,currency,status,provider,created_at,paid_at").order("created_at", { ascending: false }).limit(100),
     db.from("creator_monthly_statements").select("id,artist_id,period_start,period_end,total_earnings_cents,currency,status,published_at").order("period_start", { ascending: false }).limit(100),
     db.from("creator_sponsorships").select("id,artist_id,title,sponsor_name,gross_fee_cents,creator_share_cents,currency,status,starts_at,ends_at").order("created_at", { ascending: false }).limit(100),
     db.from("producer_beats").select("id", { count: "exact", head: true }).eq("status", "published"),
     db.from("merch_items").select("id", { count: "exact", head: true }).eq("status", "published"),
+    db.from("tmd_monetization_settings").select("*").eq("id", "default").maybeSingle(),
   ]);
   const errors = [events.error, payouts.error, statements.error, sponsorships.error].filter(Boolean);
   const rows = events.data || [], pay = payouts.data || [], reports = statements.data || [], brands = sponsorships.data || [];
@@ -30,9 +33,11 @@ export default async function FinanceOperationsPage() {
     <h1 className="mt-2 text-4xl font-black">Revenue & Creator Finance<span className="text-red-400">.</span></h1>
     <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Read-only oversight of recorded creator earnings, monthly statements, sponsorship agreements and payout records. No sales or payment activity is assumed.</p>
     {errors.length > 0 && <p className="mt-5 rounded-xl border border-amber-300/20 bg-amber-300/[.06] p-3 text-xs text-amber-100">Some finance tables could not be read. Affected sections are incomplete; no missing data is treated as zero.</p>}
+    <MonetizationControls initialSettings={monetization.data ?? null} />
     <section className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
       {[["APPROVED EARNINGS", formatTotal(approved, "creator_earning_cents")], ["PENDING REVIEW", formatTotal(pending, "creator_earning_cents")], ["PAID PAYOUTS", formatTotal(paid, "amount_cents")], ["PAYOUT QUEUE", queued.length]].map(([label, value]) => <div key={label} className="rounded-2xl border border-white/10 bg-[#111] p-4"><p className="text-[9px] font-black tracking-[.16em] text-zinc-500">{label}</p><p className="mt-3 text-xl font-black tabular-nums sm:text-2xl">{value}</p></div>)}
     </section>
+    <MonetizationOperations events={pending} statements={reports} payouts={pay} />
     <section className="mt-9"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[9px] font-black tracking-[.2em] text-red-300">CREATOR ACTIVITY</p><h2 className="mt-1 text-2xl font-black">Earning events</h2></div><span className="text-[10px] text-zinc-500">Latest {rows.length} records</span></div>
       {!rows.length ? <p className="mt-4 rounded-xl border border-dashed border-white/10 p-5 text-sm text-zinc-500">No creator earning events recorded. Streams and views do not create earnings automatically.</p> : <div className="mt-4 overflow-x-auto rounded-2xl border border-white/10"><table className="w-full min-w-[680px] text-left text-xs"><thead className="bg-white/[.04] text-[9px] tracking-wider text-zinc-500"><tr>{["TYPE", "STATUS", "QUANTITY", "CREATOR SHARE", "DATE", "EVENT KEY"].map(x => <th key={x} className="px-4 py-3">{x}</th>)}</tr></thead><tbody>{rows.map(x => <tr key={x.id} className="border-t border-white/[.07]"><td className="px-4 py-3 font-bold capitalize">{x.event_type.replaceAll("_", " ")}</td><td className="px-4 py-3 capitalize text-zinc-400">{x.status}</td><td className="px-4 py-3 tabular-nums">{x.quantity}</td><td className="px-4 py-3 font-bold">{money(Number(x.creator_earning_cents), x.currency)}</td><td className="px-4 py-3 text-zinc-500">{new Date(x.occurred_at).toLocaleDateString()}</td><td className="max-w-44 truncate px-4 py-3 font-mono text-[10px] text-zinc-600">{x.event_key}</td></tr>)}</tbody></table></div>}
     </section>
