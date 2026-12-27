@@ -93,11 +93,11 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Prom
       {producerError||accountsError ? <p className="mt-4 text-sm text-amber-100">The live member list could not be loaded.</p> : <form action={addProducerFromMember} className="mt-5 flex flex-col gap-3 sm:flex-row">
         <select name="user_id" required defaultValue="" className="min-w-0 flex-1 rounded-xl border border-white/15 bg-[#191919] px-4 py-4 text-sm text-white outline-none focus:border-red-300">
           <option value="" disabled>Select a free TMD member…</option>
-          {accountRows.filter(account=>!producers?.some(producer=>producer.user_id===account.user_id)).map(account=><option key={account.user_id} value={account.user_id}>{account.display_name||account.username||"TMD Member"} · {account.email||"Email unavailable"}</option>)}
+          {accountRows.map(account=>{const existing=producers?.find(producer=>producer.user_id===account.user_id);return <option key={account.user_id} value={account.user_id}>{account.display_name||account.username||"TMD Member"} · {account.email||"Email unavailable"}{existing?` · Already ${existing.role.replaceAll("_"," ")}`:""}</option>;})}
         </select>
         <button className="rounded-xl bg-red-400 px-6 py-4 text-xs font-black text-black">ADD PRODUCER</button>
       </form>}
-      <p className="mt-3 text-[11px] text-zinc-500">{accountRows.filter(account=>!producers?.some(producer=>producer.user_id===account.user_id)).length} eligible member accounts available. Existing producers and CEO accounts are excluded.</p>
+      <p className="mt-3 text-[11px] text-zinc-500">{accountRows.length} registered member accounts available. Existing producer assignments are labeled and preserved; CEO accounts are excluded.</p>
     </section>
 
     <section className="mt-8 rounded-2xl border border-red-300/20 bg-[#101010] p-5 sm:p-6">
