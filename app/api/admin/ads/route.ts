@@ -80,7 +80,8 @@ export async function PATCH(request: Request) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid update." }, { status: 400 }); }
   const id = clean(body.id, 64);
   const status = clean(body.status, 20);
-  if (!id || !statuses.includes(status as typeof statuses[number])) return NextResponse.json({ error: "Choose a valid campaign and status." }, { status: 400 });
+  const hasApprovalDecision = body.approval_status !== undefined;
+  if (!id || (!hasApprovalDecision && !statuses.includes(status as typeof statuses[number]))) return NextResponse.json({ error: "Choose a valid campaign, status, or approval decision." }, { status: 400 });
   const db = await createClient();
   const { data: current, error: readError } = await db.from("tmd_ad_campaigns").select("id,status,metadata,starts_at,ends_at,budget_cents").eq("id", id).single();
   if (readError || !current) return NextResponse.json({ error: "Campaign not found." }, { status: 404 });
