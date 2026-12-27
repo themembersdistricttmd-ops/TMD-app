@@ -5,6 +5,7 @@ import { requireTmdAdmin } from "@/lib/supabase/require-admin";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import DeleteSubmissionButton from "./delete-submission-button";
 
 async function updateSubmission(formData: FormData) {
   "use server";
@@ -135,10 +136,7 @@ export default async function SubmissionsPage({
                   <button type="submit" name="status" value="approved" disabled={!item.signed_file_url} className="rounded-xl bg-red-300 px-5 py-3 text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-40">Approve & publish</button>
                   <button type="submit" name="status" value="rejected" className="rounded-xl border border-white/15 px-5 py-3 text-xs font-bold text-zinc-200 hover:border-red-300/50 hover:text-white">Reject submission</button>
                 </form>}
-                <form action={deleteSubmission} onSubmit={(event) => { if (!window.confirm("Permanently delete this release and its uploaded audio and cover art? This also removes it from public TMD Music.")) event.preventDefault(); }} className="flex">
-                  <input type="hidden" name="id" value={item.id}/>
-                  <button type="submit" className="rounded-xl border border-red-400/30 px-5 py-3 text-xs font-bold text-red-200 hover:border-red-300 hover:bg-red-300/10">Delete release</button>
-                </form>
+                <DeleteSubmissionButton id={item.id} action={deleteSubmission}/>
               </div>
             </article>
           ))}
