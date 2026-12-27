@@ -154,7 +154,9 @@ function DistrictThoughtCards() {
   const [dragX, setDragX] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [videoMuted, setVideoMuted] = useState(false);
+  const [expandedVideo, setExpandedVideo] = useState(false);
   const activeVideoRef = useRef<HTMLVideoElement | null>(null);
+  const expandedVideoRef = useRef<HTMLVideoElement | null>(null);
   const submittingRef = useRef(false);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const db = createClient();
@@ -388,8 +390,20 @@ function DistrictThoughtCards() {
   const card = deck[active] || null;
   useEffect(() => {
     setVideoMuted(false);
+    setExpandedVideo(false);
     if (activeVideoRef.current) activeVideoRef.current.muted = false;
+    if (expandedVideoRef.current) expandedVideoRef.current.muted = false;
   }, [card?.id]);
+  useEffect(() => {
+    const inlineVideo = activeVideoRef.current;
+    const expanded = expandedVideoRef.current;
+    if (expandedVideo) {
+      inlineVideo?.pause();
+      if (expanded) void expanded.play().catch(() => {});
+    } else if (inlineVideo) {
+      void inlineVideo.play().catch(() => {});
+    }
+  }, [expandedVideo]);
   const selectedMediaIsVideo = Boolean(mediaFile && (
     mediaFile.type.startsWith("video/") || ["mp4", "mov", "m4v", "webm", "3gp"].some(ext => mediaFile.name.toLowerCase().endsWith("." + ext))
   ));
@@ -462,7 +476,7 @@ function DistrictThoughtCards() {
                 </div>
               </div>
               <div className="relative mt-2 aspect-[1/0.82] overflow-hidden border-[3px] border-[#72552f] bg-[#160e0c]">
-                {card.mediaUrl && card.mediaType === "image" ? <img src={card.mediaUrl} alt={card.name + " thought"} draggable={false} className="h-full w-full object-cover" /> : card.mediaUrl && card.mediaType === "video" ? <><video ref={activeVideoRef} src={card.mediaUrl} autoPlay playsInline loop muted={videoMuted} preload="auto" className="h-full w-full object-cover" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()} /><button type="button" aria-label={videoMuted ? "Turn video sound on" : "Mute video"} aria-pressed={!videoMuted} onPointerDown={event => event.stopPropagation()} onPointerMove={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()} onPointerCancel={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); const nextMuted = !videoMuted; setVideoMuted(nextMuted); if (activeVideoRef.current) activeVideoRef.current.muted = nextMuted; }} className="absolute bottom-3 right-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white shadow-lg backdrop-blur-sm transition hover:bg-black" title={videoMuted ? "Turn sound on" : "Mute video"}>{videoMuted ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m17 9 5 6m0-6-5 6" /></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" /></svg>}</button></> : card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
+                {card.mediaUrl && card.mediaType === "image" ? <img src={card.mediaUrl} alt={card.name + " thought"} draggable={false} className="h-full w-full object-cover" /> : card.mediaUrl && card.mediaType === "video" ? <><video ref={activeVideoRef} src={card.mediaUrl} autoPlay playsInline loop muted={videoMuted} preload="auto" className="h-full w-full cursor-zoom-in object-contain" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setExpandedVideo(true); }} /><button type="button" aria-label={videoMuted ? "Turn video sound on" : "Mute video"} aria-pressed={!videoMuted} onPointerDown={event => event.stopPropagation()} onPointerMove={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()} onPointerCancel={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); const nextMuted = !videoMuted; setVideoMuted(nextMuted); if (activeVideoRef.current) activeVideoRef.current.muted = nextMuted; if (expandedVideoRef.current) expandedVideoRef.current.muted = nextMuted; }} className="absolute bottom-3 right-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white shadow-lg backdrop-blur-sm transition hover:bg-black" title={videoMuted ? "Turn sound on" : "Mute video"}>{videoMuted ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m17 9 5 6m0-6-5 6" /></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" /></svg>}</button></> : card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
               </div>
               <div className="mt-2 flex items-center justify-between border-b border-[#72552f]/50 px-1 pb-1">
@@ -484,6 +498,17 @@ function DistrictThoughtCards() {
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-[#a17b43] bg-[#d7c18d] text-4xl text-[#72552f]">✦</div>
             <h3 className="mt-4 text-lg font-black">No artist thoughts yet.</h3>
             <p className="mt-2 text-xs leading-5 text-zinc-500">Artist cards appear here only after an approved artist shares a thought.</p>
+          </div>
+        )}
+        {expandedVideo && card?.mediaUrl && card.mediaType === "video" && (
+          <div role="dialog" aria-modal="true" aria-label={card.name + " video"} onClick={() => setExpandedVideo(false)} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-3 sm:p-6">
+            <button type="button" aria-label="Close expanded video" onClick={() => setExpandedVideo(false)} className="absolute right-4 top-4 z-[102] flex h-10 w-10 items-center justify-center rounded-full bg-black/70 text-2xl text-white">×</button>
+            <div className="relative flex h-full w-full items-center justify-center" onClick={event => event.stopPropagation()}>
+              <video ref={expandedVideoRef} src={card.mediaUrl} autoPlay playsInline loop muted={videoMuted} preload="auto" className="max-h-full max-w-full object-contain" onClick={event => event.stopPropagation()} />
+              <button type="button" aria-label={videoMuted ? "Turn video sound on" : "Mute video"} aria-pressed={!videoMuted} onClick={() => { const nextMuted = !videoMuted; setVideoMuted(nextMuted); if (activeVideoRef.current) activeVideoRef.current.muted = nextMuted; if (expandedVideoRef.current) expandedVideoRef.current.muted = nextMuted; }} className="absolute bottom-4 right-4 z-[101] flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white shadow-lg backdrop-blur-sm">
+                {videoMuted ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m17 9 5 6m0-6-5 6" /></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" /></svg>}
+              </button>
+            </div>
           </div>
         )}
         {notice && <p role="status" className="mt-3 text-xs text-red-200">{notice}</p>}
