@@ -84,6 +84,8 @@ export default function DistrictPage() {
           <Link href="/profile" className="rounded-full border border-white/15 bg-white/[.04] px-4 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-red-400/40">Your profile ↗</Link>
         </header>
 
+        <DistrictThoughtCards />
+
         <div className="mt-7 space-y-8">
           <section aria-label="District pulse">
             <div className="mb-3 flex items-center justify-between gap-3">
