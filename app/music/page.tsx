@@ -34,8 +34,8 @@ export default async function MusicPage() {
   }));
 
   return (
-    <main className="min-h-screen bg-[#070707] px-4 pb-44 pt-4 text-white sm:px-6">
-      <div className="mx-auto max-w-6xl">
+    <main className="h-[calc(100dvh-162px)] overflow-hidden bg-[#070707] px-4 pt-4 text-white sm:px-6">
+      <div className="mx-auto h-full max-w-6xl overflow-y-auto overscroll-contain pb-40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {error ? (
           <div className="mt-8 rounded-2xl border border-amber-300/20 bg-amber-300/[.05] p-5">
             <h2 className="font-bold text-amber-100">TMD Music is temporarily unavailable</h2>
