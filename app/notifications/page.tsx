@@ -9,6 +9,7 @@ type NotificationRow = {
   actor_id: string | null;
   type: string;
   post_id: string | null;
+  thought_id: string | null;
   read_at: string | null;
   created_at: string;
 };
@@ -29,6 +30,7 @@ function activityText(type: string) {
     post_like: "liked your post.",
     post_comment: "commented on your post.",
     post_repost: "reposted your post.",
+    thought_mention: "mentioned you in an Artist Thought.",
     post_share: "shared your post.",
     content_report: "submitted a content report for review.",
   };
@@ -55,7 +57,7 @@ export default function NotificationsPage() {
     }
     setSignedIn(true);
     const { data, error: queryError } = await db.from("member_notifications")
-      .select("id,actor_id,type,post_id,read_at,created_at")
+      .select("id,actor_id,type,post_id,thought_id,read_at,created_at")
       .eq("recipient_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100);
@@ -167,7 +169,7 @@ export default function NotificationsPage() {
               {rows.map((row) => {
                 const actor = row.actor_id ? actors[row.actor_id] : undefined;
                 const profileHref = actor?.username ? `/member/${encodeURIComponent(actor.username)}` : null;
-                const activityHref = row.post_id ? "/#post-" + encodeURIComponent(row.post_id) : profileHref;
+                const activityHref = row.post_id ? "/#post-" + encodeURIComponent(row.post_id) : row.thought_id ? "/district" : profileHref;
                 return (
                   <div key={row.id} className={`flex items-center gap-3 border-b border-white/[.06] py-3 ${row.read_at ? "" : "bg-red-400/[.045]"}`}>
                     {profileHref ? (
@@ -180,7 +182,7 @@ export default function NotificationsPage() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm leading-5 text-zinc-200"><strong className="font-bold text-white">{actor?.display_name || "A member"}</strong>{" "}{activityText(row.type)}<span className="ml-1 whitespace-nowrap text-xs text-zinc-500">{timeAgo(row.created_at)}</span></p>
                     </div>
-                    {activityHref && <Link href={activityHref} className="shrink-0 rounded-md border border-white/15 px-3 py-2 text-xs font-bold text-white transition hover:border-red-400/60">{row.post_id ? "View post" : "View"}</Link>}
+                    {activityHref && <Link href={activityHref} className="shrink-0 rounded-md border border-white/15 px-3 py-2 text-xs font-bold text-white transition hover:border-red-400/60">{row.post_id ? "View post" : row.thought_id ? "View thought" : "View"}</Link>}
                     {!row.read_at && <span className="h-2 w-2 shrink-0 rounded-full bg-[#e53945]" aria-label="Unread"/>}
                   </div>
                 );
