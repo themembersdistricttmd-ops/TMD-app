@@ -55,19 +55,23 @@ export async function POST(request: Request) {
   if (starts && ends && Date.parse(ends) <= Date.parse(starts)) return NextResponse.json({ error: "End date must be after start date." }, { status: 400 });
   const creative = clean(body.creative_url, 1000);
   const destination = clean(body.destination_url, 1000);
+  const publish = body.publish === true;
+  if (publish && (!creative || budget <= 0)) return NextResponse.json({ error: "Upload an ad creative and enter a campaign budget before publishing." }, { status: 400 });
+  if (publish && ends && Date.parse(ends) <= Date.now()) return NextResponse.json({ error: "Choose an end date in the future before publishing." }, { status: 400 });
   for (const [label, value] of [["Creative URL", creative], ["Destination URL", destination]] as const) {
     if (value) { try { const url = new URL(value); if (!["https:", "http:"].includes(url.protocol)) throw new Error(); } catch { return NextResponse.json({ error: label + " must be a valid http or https URL." }, { status: 400 }); } }
   }
   const metadata = {
     format,
     ad_breaks: Array.isArray(body.ad_breaks) ? body.ad_breaks.slice(0, 12).map(v => Math.max(0, Math.min(2700, Number(v) || 0))) : [],
-    approval_status: "pending",
+    approval_status: publish ? "approved" : "pending",
+    ...(publish ? { approved_by: user.id, approved_at: new Date().toISOString(), published_by: user.id, published_at: new Date().toISOString() } : {}),
   };
   const db = await createClient();
   const { data, error } = await db.from("tmd_ad_campaigns").insert({
     title, sponsor_name: sponsor, description: clean(body.description, 2000),
     creative_url: creative || null, destination_url: destination || null,
-    placement, status: "draft", budget_cents: budget, currency: "USD",
+    placement, status: publish ? (starts && Date.parse(starts) > Date.now() ? "scheduled" : "active") : "draft", budget_cents: budget, currency: "USD",
     starts_at: starts, ends_at: ends, created_by: user.id, metadata,
   }).select("id,title,sponsor_name,description,creative_url,destination_url,placement,status,budget_cents,spent_cents,currency,starts_at,ends_at,metadata,created_at,updated_at").single();
   if (error || !data) return NextResponse.json({ error: "Campaign could not be saved." }, { status: 500 });
