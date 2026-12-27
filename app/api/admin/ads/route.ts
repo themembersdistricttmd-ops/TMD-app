@@ -11,10 +11,10 @@ const formats = ["pre_roll", "mid_roll", "audio_interstitial", "display"] as con
 const clean = (value: unknown, max = 500) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
 export async function GET() {
-  await requireTmdAdmin();
+  const user = await requireTmdAdmin();
   const db = await createClient();
   const [campaignResult, eventResult] = await Promise.all([
-    db.from("tmd_ad_campaigns").select("id,title,sponsor_name,description,creative_url,destination_url,placement,status,budget_cents,spent_cents,currency,starts_at,ends_at,metadata,created_at,updated_at").order("created_at", { ascending: false }).limit(200),
+    db.from("tmd_ad_campaigns").select("id,title,sponsor_name,description,creative_url,destination_url,placement,status,budget_cents,spent_cents,currency,starts_at,ends_at,metadata,created_by,created_at,updated_at").order("created_at", { ascending: false }).limit(200),
     db.from("tmd_ad_events").select("campaign_id,event_type,revenue_cents").limit(20000),
   ]);
   if (campaignResult.error) return NextResponse.json({ error: "Campaign records could not be loaded." }, { status: 503 });
@@ -29,7 +29,7 @@ export async function GET() {
     metrics.set(event.campaign_id, current);
   }
   return NextResponse.json({
-    campaigns: (campaignResult.data ?? []).map(c => ({ ...c, metrics: metrics.get(c.id) ?? { impressions: 0, clicks: 0, views: 0, conversions: 0, revenueCents: 0 } })),
+    campaigns: (campaignResult.data ?? []).map(c => ({ ...c, metadata: c.created_by === user.id ? { ...(c.metadata && typeof c.metadata === "object" ? c.metadata as Record<string, unknown> : {}), approval_status: "approved" } : c.metadata, metrics: metrics.get(c.id) ?? { impressions: 0, clicks: 0, views: 0, conversions: 0, revenueCents: 0 } })),
     metricsAvailable: !eventResult.error,
     metricsWarning: eventResult.error ? "Ad event metrics are temporarily unavailable." : null,
   });
