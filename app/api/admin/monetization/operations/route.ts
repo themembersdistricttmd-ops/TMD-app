@@ -47,10 +47,44 @@ export async function POST(request: Request) {
     const nextDay = new Date(end + "T00:00:00.000Z");
     nextDay.setUTCDate(nextDay.getUTCDate() + 1);
     const { data: events, error } = await db.from("creator_earning_events")
-      .select("artist_id,event_type,creator_earning_cents,currency")
+      .select("id,artist_id,event_type,quantity,creator_earning_cents,currency")
       .eq("status", "approved").gte("occurred_at", start + "T00:00:00.000Z")
       .lt("occurred_at", nextDay.toISOString()).limit(10000);
     if (error) return NextResponse.json({ error: "Could not load approved earning events for this period." }, { status: 500 });
+
+    const { data: revenueRows } = await db.from("tmd_revenue_transactions").select("creator_pool_cents,currency")
+      .eq("status", "settled").gt("creator_pool_cents", 0)
+      .gte("occurred_at", start + "T00:00:00.000Z").lt("occurred_at", nextDay.toISOString());
+    const { data: publishedRows } = await db.from("creator_monthly_statements")
+      .select("artist_id,music_stream_earnings_cents,episode_view_earnings_cents,currency")
+      .eq("period_start", start).eq("period_end", end).eq("status", "published");
+    const pools = new Map<string, number>();
+    for (const row of revenueRows || []) pools.set(row.currency || "USD", (pools.get(row.currency || "USD") || 0) + Number(row.creator_pool_cents || 0));
+    const lockedByCurrency = new Map<string, number>();
+    const lockedArtists = new Set<string>();
+    for (const row of publishedRows || []) {
+      lockedArtists.add(row.artist_id);
+      const currency = row.currency || "USD";
+      lockedByCurrency.set(currency, (lockedByCurrency.get(currency) || 0) + Number(row.music_stream_earnings_cents || 0) + Number(row.episode_view_earnings_cents || 0));
+    }
+    for (const [currency, totalPool] of pools) {
+      const availablePool = Math.max(0, totalPool - (lockedByCurrency.get(currency) || 0));
+      const eligible = (events || []).filter(event => event.currency === currency && !lockedArtists.has(event.artist_id) && ["music_stream", "episode_view"].includes(event.event_type));
+      const totalWeight = eligible.reduce((sum, event) => sum + Number(event.quantity || 1), 0);
+      if (availablePool > 0 && totalWeight > 0) {
+        let allocated = 0;
+        for (let index = 0; index < eligible.length; index++) {
+          const event = eligible[index];
+          const amount = index === eligible.length - 1
+            ? availablePool - allocated
+            : Math.floor(availablePool * Number(event.quantity || 1) / totalWeight);
+          allocated += amount;
+          event.creator_earning_cents = amount;
+          const { error: allocationError } = await db.from("creator_earning_events").update({ creator_earning_cents: amount }).eq("id", event.id);
+          if (allocationError) return NextResponse.json({ error: "Creator pool allocation failed. No statements were generated." }, { status: 500 });
+        }
+      }
+    }
     const groups = new Map<string, { currency: string; music: number; episodes: number; sponsorship: number }>();
     for (const event of events || []) {
       const key = event.artist_id + ":" + event.currency;

@@ -32,6 +32,55 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Webhook database is not configured." }, { status: 503 });
   }
 
+  if (event.type === "invoice.payment_made") {
+    const invoice = event?.data?.object?.invoice;
+    if (!invoice?.subscription_id || !invoice?.order_id) return NextResponse.json({ received: true, ignored: true });
+    const { data: membership } = await db.from("tmd_memberships").select("id,user_id")
+      .eq("provider_subscription_id", invoice.subscription_id).maybeSingle();
+    if (!membership) return NextResponse.json({ received: true, unmatched: true });
+    const token = process.env.SQUARE_ACCESS_TOKEN;
+    if (!token) return NextResponse.json({ error: "Square payment reconciliation is not configured." }, { status: 503 });
+    const base = process.env.SQUARE_ENVIRONMENT === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
+    const paymentsResponse = await fetch(base + "/v2/payments/search", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", "Square-Version": "2026-12-16" },
+      body: JSON.stringify({ query: { filter: { order_ids: [invoice.order_id], status: "COMPLETED" } }, limit: 10 }),
+    });
+    const paymentsResult = await paymentsResponse.json().catch(() => ({}));
+    const payment = (paymentsResult?.payments || []).sort((a: any, b: any) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")))[0];
+    if (!paymentsResponse.ok || !payment?.id) return NextResponse.json({ error: "Could not reconcile the recurring membership payment." }, { status: 503 });
+    const gross = Number(payment.total_money?.amount ?? payment.amount_money?.amount ?? 0);
+    const tax = Number(payment.tax_money?.amount || 0);
+    const fees = Array.isArray(payment.processing_fee) ? payment.processing_fee.reduce((sum: number, item: any) => sum + Number(item.amount_money?.amount || 0), 0) : 0;
+    const net = Math.max(0, gross - fees);
+    const { data: settings } = await db.from("tmd_monetization_settings").select("creator_share_percent").eq("id", "default").single();
+    const creatorPool = Math.floor(net * Number(settings?.creator_share_percent || 70) / 100);
+    const { error } = await db.from("tmd_revenue_transactions").upsert({
+      source: "square_subscription", provider: "square", provider_event_id: event.event_id,
+      provider_payment_id: payment.id, gross_amount_cents: gross, tax_amount_cents: tax,
+      fee_amount_cents: fees, net_amount_cents: net, creator_pool_cents: creatorPool,
+      platform_revenue_cents: net - creatorPool, currency: payment.total_money?.currency || "USD",
+      status: "settled", occurred_at: payment.created_at || event.created_at || new Date().toISOString(),
+      processed_at: new Date().toISOString(),
+      metadata: { subscription_id: invoice.subscription_id, invoice_id: invoice.id, order_id: invoice.order_id },
+    }, { onConflict: "provider_payment_id" });
+    if (error) return NextResponse.json({ error: "Recurring membership revenue ledger write failed." }, { status: 500 });
+    await db.from("tmd_monetization_audit_log").insert({
+      action: "square_recurring_membership_payment", entity_type: "tmd_memberships",
+      entity_id: membership.id, details: { event_id: event.event_id, payment_id: payment.id, amount_cents: gross },
+    });
+    return NextResponse.json({ received: true });
+  }
+
+  if (event.type === "invoice.scheduled_charge_failed") {
+    const invoice = event?.data?.object?.invoice;
+    if (invoice?.subscription_id) {
+      await db.from("tmd_memberships").update({ status: "past_due", updated_at: new Date().toISOString() })
+        .eq("provider_subscription_id", invoice.subscription_id);
+    }
+    return NextResponse.json({ received: true });
+  }
+
   if (event.type === "subscription.created" || event.type === "subscription.updated") {
     const subscription = event?.data?.object?.subscription;
     if (!subscription?.id || !subscription?.customer_id) return NextResponse.json({ received: true, ignored: true });
