@@ -243,7 +243,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
             </div>
           )}
         </div>
-      )}}
+      )}
     </PlayerContext.Provider>
   );
 }
