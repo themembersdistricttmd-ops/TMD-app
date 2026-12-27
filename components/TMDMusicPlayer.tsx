@@ -33,7 +33,21 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [playbackSessionToken, setPlaybackSessionToken] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+
+  const beginPlaybackTracking = useCallback(async (trackId: string) => {
+    setPlaybackSessionToken(null);
+    try {
+      const response = await fetch("/api/monetization/playback/start", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType: "music", contentId: trackId }),
+      });
+      if (!response.ok) return;
+      const result = await response.json();
+      if (result.tracking && typeof result.sessionToken === "string") setPlaybackSessionToken(result.sessionToken);
+    } catch { /* Playback must continue if monetization tracking is unavailable. */ }
+  }, []);
 
   const playTrack = useCallback((nextTrack: TMDTrack, nextQueue?: TMDTrack[]) => {
     const list = nextQueue?.length ? nextQueue : [nextTrack];
@@ -43,6 +57,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     setTrack(nextTrack);
     setCurrentTime(0);
     setPlaying(true);
+    void beginPlaybackTracking(nextTrack.id);
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
@@ -50,7 +65,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
       audio.currentTime = 0;
       void audio.play().catch(() => setPlaying(false));
     }
-  }, []);
+  }, [beginPlaybackTracking]);
 
   const playAt = useCallback((index: number) => {
     const item = queue[index];
@@ -59,6 +74,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     setTrack(item);
     setCurrentTime(0);
     setPlaying(true);
+    void beginPlaybackTracking(item.id);
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
@@ -66,7 +82,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
       audio.currentTime = 0;
       void audio.play().catch(() => setPlaying(false));
     }
-  }, [queue]);
+  }, [beginPlaybackTracking, queue]);
 
   const toggle = useCallback(() => {
     const audio = audioRef.current;
@@ -99,6 +115,20 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     audioRef.current.currentTime = time;
     setCurrentTime(time);
   }, []);
+
+  useEffect(() => {
+    if (!playing || !playbackSessionToken) return;
+    const sendHeartbeat = () => {
+      const audio = audioRef.current;
+      if (!audio || audio.paused) return;
+      void fetch("/api/monetization/playback/heartbeat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionToken: playbackSessionToken, mediaPositionSeconds: audio.currentTime || 0 }),
+      }).catch(() => undefined);
+    };
+    const timer = window.setInterval(sendHeartbeat, 15000);
+    return () => window.clearInterval(timer);
+  }, [playing, playbackSessionToken]);
 
   useEffect(() => {
     const audio = audioRef.current;

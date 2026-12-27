@@ -58,3 +58,24 @@ Do not add a thin webview wrapper as a shortcut. TMD should retain meaningful na
 - [ ] Add server-side verified event ingestion and tests before enabling monetization.
 - [ ] Test iPhone Safari layout and all routes.
 - [ ] Complete native iOS packaging and TestFlight before App Store submission.
+
+
+## Platform-wide monetization build
+
+The platform-wide ledger migration is `20261227_tmd_platform_monetization.sql`. It adds CEO-controlled source switches, rights approvals, playback sessions, a platform revenue ledger, creator allocations, orders, memberships, payment-webhook idempotency, payout onboarding status, advertising campaigns, and an audit log. The separate playback-position migration adds a media-position checkpoint used alongside server timestamps.
+
+All new ledger and payment tables are server-write only. Artists can read only their own creator allocations, earning records, statements, payouts, and payout-onboarding status. Members can read only their own orders and membership status. CEO-only settings and platform revenue remain restricted to TMD admins.
+
+### Playback qualification
+
+The music player and direct-hosted series player request a server-issued playback session. Heartbeats are accepted only when media position advances plausibly over a short server-timed interval. Once CEO-configured thresholds are met, the server creates a deduplicated pending activity record with zero earnings. A qualified play is not itself revenue: money is allocated only after actual settled revenue enters the platform ledger and an approved rights/revenue allocation process runs.
+
+Third-party YouTube/Vimeo embeds are not treated as qualified TMD playback because TMD cannot independently verify their playback position. Direct-hosted episode media is required for TMD-side watch-time qualification.
+
+### Server configuration still required
+
+- `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`) must be configured as a server-only Vercel environment variable for trusted event and payment processing. Never prefix it with `NEXT_PUBLIC_`.
+- Square setup uses `SQUARE_ACCESS_TOKEN`, `SQUARE_LOCATION_ID`, `SQUARE_WEBHOOK_SIGNATURE_KEY`, and `SQUARE_WEBHOOK_NOTIFICATION_URL`; keep secrets server-only. Use Square Sandbox until checkout, webhook signatures, refunds, membership cancellation, and idempotency have passed tests.
+- A creator payout provider and its verified onboarding/tax process must be selected separately. Square Checkout handles TMD's customer payments; do not assume it automatically splits and pays independent creators.
+- CEO must set the creator percentage, qualification thresholds, payout minimum/schedule, rights approvals, and source switches before any real earnings or payout can be activated. No creator split is preselected in code.
+- The current $4.99 monthly District membership price is configured as a plan value, but checkout remains disabled until a Square subscription plan variation is linked and end-to-end tested. Native iOS digital membership checkout requires the applicable Apple in-app purchase flow.
