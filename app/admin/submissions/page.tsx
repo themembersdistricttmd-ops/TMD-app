@@ -93,7 +93,7 @@ export default async function SubmissionsPage({
               <p className="mt-4 text-xs text-zinc-500">Beat/license confirmation: {item.beat_license_confirmed ? "Confirmed" : "Not confirmed / not applicable"}</p>
               {item.status === "pending" && <form action={updateSubmission} className="mt-5 flex flex-wrap gap-3">
                 <input type="hidden" name="id" value={item.id}/>
-                <button type="submit" name="status" value="approved" disabled={!item.signed_file_url || (item.submission_type === "song" && !item.signed_cover_art_url)} className="rounded-xl bg-red-300 px-5 py-3 text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-40">Approve & publish</button>
+                <button type="submit" name="status" value="approved" disabled={!item.signed_file_url} className="rounded-xl bg-red-300 px-5 py-3 text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-40">Approve & publish</button>
                 <button type="submit" name="status" value="rejected" className="rounded-xl border border-white/15 px-5 py-3 text-xs font-bold text-zinc-200 hover:border-red-300/50 hover:text-white">Reject submission</button>
               </form>}
             </article>
