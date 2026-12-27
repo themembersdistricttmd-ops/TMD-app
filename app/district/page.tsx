@@ -147,6 +147,8 @@ function DistrictThoughtCards() {
   const [deck, setDeck] = useState<DeckCard[]>([]);
   const [active, setActive] = useState(0);
   const [draft, setDraft] = useState("");
+  const [mentionResults, setMentionResults] = useState<{ user_id: string; username: string; display_name: string }[]>([]);
+  const [mentionOpen, setMentionOpen] = useState(false);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [cropSource, setCropSource] = useState<string | null>(null);
   const [cropOriginalFile, setCropOriginalFile] = useState<File | null>(null);
@@ -226,6 +228,35 @@ function DistrictThoughtCards() {
     void load();
     return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    const match = draft.match(/(?:^|\s)@([a-zA-Z0-9_]{1,24})$/);
+    if (!match || !db || !userId) { setMentionResults([]); setMentionOpen(false); return; }
+    let alive = true;
+    const query = match[1];
+    const timer = window.setTimeout(async () => {
+      const { data } = await db.from("member_profiles")
+        .select("user_id,username,display_name")
+        .not("username", "is", null)
+        .ilike("username", query + "%")
+        .neq("user_id", userId)
+        .order("username")
+        .limit(8);
+      if (!alive) return;
+      setMentionResults((data || []) as { user_id: string; username: string; display_name: string }[]);
+      setMentionOpen(Boolean(data?.length));
+    }, 180);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [draft, userId]);
+
+  function insertMention(member: { user_id: string; username: string; display_name: string }) {
+    const match = draft.match(/(?:^|\s)@([a-zA-Z0-9_]{1,24})$/);
+    if (!match) return;
+    const tokenStart = draft.length - match[0].length + (match[0].startsWith(" ") ? 1 : 0);
+    setDraft((draft.slice(0, tokenStart) + "@" + member.username + " ").slice(0, 500));
+    setMentionResults([]);
+    setMentionOpen(false);
+  }
 
   function selectThoughtMedia(file: File | null) {
     if (!file) return;
@@ -478,7 +509,15 @@ function DistrictThoughtCards() {
       {canPost && (
         <form onSubmit={event => { event.preventDefault(); void publish(); }} className="mb-4 rounded-[20px] border border-white/10 bg-[#0b0b0b] p-4">
           <label htmlFor="district-daily-thought" className="block text-[9px] font-black tracking-[.18em] text-zinc-400">ADD A NEW DAILY THOUGHT</label>
-          <textarea id="district-daily-thought" value={draft} onChange={event => setDraft(event.target.value.slice(0, 500))} maxLength={500} rows={3} placeholder="What's on your mind today?" className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black/50 p-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-600 focus:border-red-500/50" />
+          <div className="relative mt-2">
+            <textarea id="district-daily-thought" value={draft} onChange={event => setDraft(event.target.value.slice(0, 500))} maxLength={500} rows={3} placeholder="What's on your mind today? Type @ to mention any TMD member." className="w-full resize-none rounded-xl border border-white/10 bg-black/50 p-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-600 focus:border-red-500/50" />
+            {mentionOpen && <div role="listbox" aria-label="TMD member mentions" className="absolute left-2 right-2 top-full z-40 mt-1 max-h-52 overflow-y-auto rounded-xl border border-white/15 bg-[#171717] p-1 shadow-2xl">
+              {mentionResults.map(member => <button key={member.user_id} type="button" role="option" onClick={() => insertMention(member)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-red-500/15">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-xs font-black text-red-200">{member.display_name.slice(0,1).toUpperCase()}</span>
+                <span className="min-w-0"><span className="block truncate text-xs font-bold text-white">{member.display_name}</span><span className="block text-[10px] text-zinc-400">@{member.username}</span></span>
+              </button>)}
+            </div>}
+          </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-zinc-200 transition hover:border-red-400/60 hover:text-white">
               <span aria-hidden="true">＋</span> Add photo or video
