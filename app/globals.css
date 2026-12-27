@@ -281,13 +281,13 @@ button:hover, a:hover { text-shadow: none; }
 /* Profile account menu: true neutral Liquid Glass, protected from global theme overrides. */
 .tmd-profile-glass-menu {
   color: rgba(255,255,255,.96) !important;
-  background: linear-gradient(145deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.105) 24%, rgba(25,25,25,.58) 62%, rgba(8,8,8,.72) 100%) !important;
-  background-color: rgba(18,18,18,.42) !important;
-  background-image: linear-gradient(145deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.105) 24%, rgba(25,25,25,.58) 62%, rgba(8,8,8,.72) 100%) !important;
-  border: 1px solid rgba(255,255,255,.30) !important;
-  -webkit-backdrop-filter: blur(38px) saturate(185%);
-  backdrop-filter: blur(38px) saturate(185%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.09), 0 28px 90px rgba(0,0,0,.66), 0 0 0 1px rgba(255,255,255,.035) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.15) 0%, rgba(255,255,255,.055) 25%, rgba(25,25,25,.20) 62%, rgba(8,8,8,.30) 100%) !important;
+  background-color: rgba(18,18,18,.16) !important;
+  background-image: linear-gradient(145deg, rgba(255,255,255,.15) 0%, rgba(255,255,255,.055) 25%, rgba(25,25,25,.20) 62%, rgba(8,8,8,.30) 100%) !important;
+  border: 1px solid rgba(255,255,255,.34) !important;
+  -webkit-backdrop-filter: blur(46px) saturate(205%);
+  backdrop-filter: blur(46px) saturate(205%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(255,255,255,.10), 0 28px 90px rgba(0,0,0,.48), 0 0 0 1px rgba(255,255,255,.035) !important;
   isolation: isolate;
 }
 .tmd-profile-glass-menu > div:first-child {
