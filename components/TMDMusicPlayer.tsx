@@ -43,6 +43,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     setTrack(nextTrack);
     setCurrentTime(0);
     setPlaying(true);
+    setExpanded(true);
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
