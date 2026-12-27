@@ -450,9 +450,9 @@ function DistrictThoughtCards() {
         ) : card ? (
           <div className="relative mx-auto h-[570px] w-full max-w-[390px] select-none" style={{ touchAction: "pan-y" }}>
             {deck.slice(active + 1, active + 3).map((underCard, index) => (
-              <div key={underCard.id} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px] border border-white/15 bg-[#151515] shadow-xl" style={{ zIndex: 2 - index, transform: "translateY(" + ((index + 1) * 11) + "px) scale(" + (1 - (index + 1) * 0.025) + ")", transformOrigin: "top center" }}>
-                <div className="flex items-center justify-between px-4 py-3 text-sm font-black text-white"><span className="truncate">{underCard.name}</span><span className="rounded-full border border-red-500/40 bg-red-500/10 px-2 py-1 text-[8px] font-black tracking-[.16em] text-red-300">COLLECTOR</span></div>
-                <div className="mx-3 aspect-[1/0.82] overflow-hidden rounded-lg border border-white/15 bg-black">{underCard.mediaUrl && underCard.mediaType === "image" ? <img src={underCard.mediaUrl} alt="" className="h-full w-full object-cover" /> : underCard.mediaUrl && underCard.mediaType === "video" ? <video src={underCard.mediaUrl} muted playsInline className="h-full w-full object-cover" /> : underCard.avatar && <img src={underCard.avatar} alt="" className="h-full w-full object-cover" />}</div>
+              <div key={underCard.id} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[18px] border-[5px] border-[#bda77c] bg-[#e6d5ae] p-1 text-[#17120d] shadow-xl" style={{ zIndex: 2 - index, transform: "translateY(" + ((index + 1) * 11) + "px) scale(" + (1 - (index + 1) * 0.025) + ")", transformOrigin: "top center" }}>
+                <div className="flex items-center justify-between border-b-2 border-[#8f2020] bg-[#a82727] px-3 py-2 text-sm font-black text-[#fff2d5]"><span className="truncate">{underCard.name}</span><span className="text-[8px] font-black tracking-[.12em]">ARTIST COLLECTION</span></div>
+                <div className="mx-2 aspect-[1/0.82] overflow-hidden border-2 border-[#3a2b20] bg-black">{underCard.mediaUrl && underCard.mediaType === "image" ? <img src={underCard.mediaUrl} alt="" className="h-full w-full object-cover" /> : underCard.mediaUrl && underCard.mediaType === "video" ? <video src={underCard.mediaUrl} muted playsInline className="h-full w-full object-cover" /> : underCard.avatar && <img src={underCard.avatar} alt="" className="h-full w-full object-cover" />}</div>
               </div>
             ))}
 
@@ -462,30 +462,36 @@ function DistrictThoughtCards() {
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerCancel}
-              className="absolute inset-0 z-10 cursor-grab overflow-hidden rounded-[22px] border border-white/20 bg-[linear-gradient(155deg,#202020_0%,#090909_72%)] p-2 text-white shadow-[0_20px_60px_rgba(0,0,0,.55)] active:cursor-grabbing"
+              className="absolute inset-0 z-10 cursor-grab overflow-hidden rounded-[18px] border-[5px] border-[#d2bd91] bg-[#eadbb8] p-2 text-[#1b1712] shadow-[0_20px_60px_rgba(0,0,0,.65)] active:cursor-grabbing"
               style={{ transform: "translateX(" + dragX + "px) rotate(" + (dragX / 22) + "deg)", transition: leaving || !pointerStart.current ? "transform 220ms ease-out" : "none", touchAction: "pan-y" }}
             >
-              <div className="flex min-h-9 items-center justify-between gap-2 border-b border-white/10 px-2 pb-2 pt-1">
+              <div className="flex min-h-9 items-center justify-between gap-2 border-b-[3px] border-[#8d2020] bg-[#a82727] px-2 pb-2 pt-1 text-[#fff0d0]">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate text-sm font-black">{card.name}</span>
                   <VerifiedBadge className="h-[15px] w-[15px]" label="Verified TMD artist" />
                 </div>
-                <span className="shrink-0 rounded-full border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-[8px] font-black tracking-[.18em] text-red-300">COLLECTOR</span>
+                <span className="shrink-0 text-[8px] font-black tracking-[.12em] text-[#fff0d0]">ARTIST COLLECTION</span>
               </div>
-              <div className="relative mt-2 aspect-[1/0.82] overflow-hidden rounded-lg border border-white/15 bg-black">
+              <div className="relative mt-2 aspect-[1/0.82] overflow-hidden border-[3px] border-[#33271c] bg-black shadow-inner">
                 {card.mediaUrl && card.mediaType === "image" ? <img src={card.mediaUrl} alt={card.name + " thought"} draggable={false} className="h-full w-full object-cover" /> : card.mediaUrl && card.mediaType === "video" ? <><video ref={activeVideoRef} src={card.mediaUrl} autoPlay playsInline loop muted={videoMuted} preload="auto" className="h-full w-full object-cover" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setExpandedVideo(true); }} /><button type="button" aria-label={videoMuted ? "Turn video sound on" : "Mute video"} aria-pressed={!videoMuted} onPointerDown={event => event.stopPropagation()} onPointerMove={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()} onPointerCancel={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); const nextMuted = !videoMuted; setVideoMuted(nextMuted); if (activeVideoRef.current) activeVideoRef.current.muted = nextMuted; if (expandedVideoRef.current) expandedVideoRef.current.muted = nextMuted; }} className="absolute bottom-3 right-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white shadow-lg backdrop-blur-sm transition hover:bg-black" title={videoMuted ? "Turn sound on" : "Mute video"}>{videoMuted ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m17 9 5 6m0-6-5 6" /></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" /></svg>}</button></> : card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-[#e6cfa0]/10" />
               </div>
-              <div className="mt-2 flex items-center justify-between border-b border-white/10 px-1 pb-1">
-                <span className="text-[9px] font-black tracking-[.16em] text-red-300">TMD ARTIST CARD</span><span className="text-[8px] font-bold tracking-[.12em] text-zinc-500">ARTIST EDITION</span>
+              <div className="mt-2 flex items-center justify-between border-b-2 border-[#8d2020] px-1 pb-1">
+                <span className="text-[9px] font-black tracking-[.16em] text-[#8d2020]">TMD ARTIST CARD</span><span className="text-[8px] font-black tracking-[.12em] text-[#66543d]">ARTIST EDITION</span>
               </div>
-              <div className="mt-2 min-h-[112px] rounded-lg border border-red-500/25 bg-[#171717] p-3">
-                <p className="text-[8px] font-black tracking-[.16em] text-red-300">THE THOUGHT</p>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-5 text-zinc-100">{card.thought}</p>
+              <div className="mt-2 grid min-h-[112px] grid-cols-[1fr_104px] gap-2">
+                <div className="min-w-0 rounded-md border-2 border-[#b9a47b] bg-[#f5e8c9] p-2">
+                  <p className="text-[8px] font-black tracking-[.16em] text-[#9b2525]">ARTIST THOUGHT</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-[12px] font-semibold leading-[1.35] text-[#211a13]">{card.thought}</p>
+                </div>
+                <div className="rounded-md border-2 border-[#29221a] bg-[#171411] p-2 text-[#f4e4c2]">
+                  <p className="mb-1 text-[8px] font-black tracking-[.12em] text-[#e2b978]">ATTRIBUTES</p>
+                  {([["GRIT","95"],["FOCUS","96"],["LOYALTY","97"],["LEGACY","98"]] as const).map(([label,value]) => <div key={label} className="flex justify-between border-t border-[#766044] py-1 text-[8px] font-black"><span>{label}</span><span>{value}</span></div>)}
+                </div>
               </div>
-              <div className="flex items-center justify-between px-1 pb-1 pt-2 text-[8px] font-black tracking-[.14em] text-zinc-500">
-                <span>THE MEMBERS DISTRICT</span>
-                <span>COLLECTOR · {new Date(card.createdAt).getFullYear()}</span>
+              <div className="mt-2 flex items-end justify-between border-t-2 border-[#8d2020] px-1 pt-2">
+                <div className="h-6 w-[62%] border border-[#c8b48d] bg-[#f7edda]" style={{backgroundImage:"repeating-linear-gradient(90deg,#17120d 0,#17120d 1px,transparent 1px,transparent 3px,#17120d 3px,#17120d 5px,transparent 5px,transparent 7px)"}} aria-label={"Barcode " + card.id} />
+                <span className="text-[8px] font-black tracking-[.12em] text-[#6d5940]">THE MEMBERS DISTRICT · {new Date(card.createdAt).getFullYear()}</span>
               </div>
             </div>
           </div>
