@@ -99,7 +99,7 @@ export default function DistrictPage() {
 
         <nav aria-label="District sections" className="sticky top-0 z-30 -mx-4 mt-4 border-y border-white/10 bg-black/95 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
           <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto">
-            {tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} aria-pressed={activeTab === tab.id} className={"flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-black transition " + (activeTab === tab.id ? "border-red-500/50 bg-red-600 text-white shadow-[0_6px_24px_rgba(220,38,38,.18)]" : "border-white/10 bg-[#101010] text-zinc-400 hover:border-white/25 hover:text-white")}><span>{tab.mark}</span>{tab.label}</button>)}
+            {tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} aria-pressed={activeTab === tab.id} className={"flex shrink-0 items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-black transition " + (activeTab === tab.id ? "!border-red-500/60 !bg-red-600 !text-white shadow-[0_6px_24px_rgba(220,38,38,.18)]" : "border-white/10 bg-[#101010] text-zinc-400 hover:border-red-500/40 hover:text-white")}><span>{tab.mark}</span>{tab.label}</button>)}
           </div>
         </nav>
 
@@ -149,6 +149,7 @@ function DistrictThoughtCards() {
   const [notice, setNotice] = useState("");
   const [dragX, setDragX] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const submittingRef = useRef(false);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const db = createClient();
 
@@ -215,7 +216,8 @@ function DistrictThoughtCards() {
   async function publish() {
     const body = draft.trim();
     const file = mediaFile;
-    if ((!body && !file) || !db || !userId || !canPost || saving) return;
+    if ((!body && !file) || !db || !userId || !canPost || saving || submittingRef.current) return;
+    submittingRef.current = true;
     if (file && !file.type.startsWith("image/") && !file.type.startsWith("video/")) {
       setNotice("Choose a photo or video for your thought.");
       return;
@@ -259,14 +261,15 @@ function DistrictThoughtCards() {
     setDeck(current => [optimisticCard, ...current]);
     setActive(0);
     setDragX(0);
-    setDraft("");
-    setMediaFile(null);
     setSaving(true);
     setUploadProgress(0);
     setNotice("");
 
     let storagePath: string | null = null;
     try {
+      const { data: authData, error: authError } = await db.auth.getUser();
+      if (authError) throw authError;
+      if (!authData.user || authData.user.id !== userId) throw new Error("Your sign-in expired. Sign in again and retry.");
       let mediaUrl: string | null = null;
       const mediaType = file ? (isVideo ? "video" : "image") : null;
       if (file) {
@@ -318,13 +321,17 @@ function DistrictThoughtCards() {
         createdAt: data.created_at,
       };
       setDeck(current => current.map(item => item.id === optimisticId ? savedCard : item));
+      setDraft("");
+      setMediaFile(null);
+      setNotice("Thought card added to the deck.");
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     } catch (error) {
       if (storagePath) await db.storage.from("tmd-thoughts").remove([storagePath]);
       setDeck(current => current.filter(item => item.id !== optimisticId));
       if (previewUrl) URL.revokeObjectURL(previewUrl);
-      setNotice(error instanceof Error ? error.message : "Your thought couldn't be saved. Please try again.");
+      setNotice(error instanceof Error ? "Couldn't publish the thought: " + error.message : "Your thought couldn't be saved. Please try again.");
     } finally {
+      submittingRef.current = false;
       setSaving(false);
       setUploadProgress(0);
     }
