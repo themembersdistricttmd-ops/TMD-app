@@ -169,66 +169,85 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
       {children}
       <audio ref={audioRef} preload="metadata" />
       {track && !expanded && (
-        <aside aria-label="TMD Now Playing" className="fixed bottom-[calc(86px+env(safe-area-inset-bottom))] left-2 right-2 z-[110] mx-auto max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-[#171717]/[.98] shadow-xl shadow-black/50 backdrop-blur-xl">
+        <aside
+          aria-label="TMD MiniPlayer"
+          className="fixed bottom-[calc(78px+env(safe-area-inset-bottom))] left-3 right-3 z-[110] mx-auto max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-[#202020]/[.98] shadow-[0_8px_30px_rgba(0,0,0,.5)] backdrop-blur-2xl"
+        >
           <div
             role="button"
             tabIndex={0}
             onClick={() => setExpanded(true)}
             onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpanded(true); } }}
             aria-label={`Open Now Playing: ${track.title} by ${track.artist}`}
-            className="flex h-[62px] cursor-pointer items-center gap-3 px-3"
+            className="flex h-[66px] cursor-pointer items-center gap-3 px-3"
           >
-            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)]">
+            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md bg-[#303030]">
               {track.artworkUrl ? <img src={track.artworkUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs font-black tracking-tighter">TMD</div>}
             </div>
             <div className="min-w-0 flex-1 text-left">
-              <p className="truncate text-sm font-semibold text-white">{track.title}</p>
-              <p className="truncate text-xs text-zinc-400">{track.artist}</p>
+              <p className="truncate text-[13px] font-semibold text-white">{track.title}</p>
+              <p className="truncate text-xs text-white/60">{track.artist}</p>
             </div>
-            <button type="button" onClick={event => { event.stopPropagation(); toggle(); }} aria-label={playing ? "Pause" : "Play"} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl text-white hover:bg-white/10">
+            <button type="button" onClick={event => { event.stopPropagation(); toggle(); }} aria-label={playing ? "Pause" : "Play"} className="grid h-10 w-9 shrink-0 place-items-center text-xl text-white">
               {playing ? "Ⅱ" : "▶"}
+            </button>
+            <button type="button" onClick={event => { event.stopPropagation(); next(); }} aria-label="Next track" className="grid h-10 w-9 shrink-0 place-items-center text-xl text-white">
+              ▶|
             </button>
           </div>
           <div className="h-[2px] w-full bg-white/10">
-            <div className="h-full bg-red-500" style={{ width: duration > 0 ? `${Math.min(100, (currentTime / duration) * 100)}%` : "0%" }} />
+            <div className="h-full bg-red-500 transition-[width] duration-300" style={{ width: duration > 0 ? `${Math.min(100, (currentTime / duration) * 100)}%` : "0%" }} />
           </div>
         </aside>
       )}
       {expanded && track && (
-        <div role="dialog" aria-modal="true" aria-label="Now playing" className="fixed inset-0 z-[2147483647] h-[100dvh] w-screen overflow-hidden overscroll-none bg-[#080808] text-white">
-          {track.artworkUrl ? <img src={track.artworkUrl} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_35%_25%,#7f1d1d,#171717_48%,#050505_100%)]" />}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/5 to-black/95" />
-          <div className="absolute inset-0 flex flex-col justify-between px-5" style={{ paddingTop: "max(16px, env(safe-area-inset-top))", paddingBottom: "max(18px, env(safe-area-inset-bottom))" }}>
-            <header className="flex items-center justify-between">
-              <button type="button" onClick={() => setExpanded(false)} aria-label="Minimize player" className="grid h-11 w-11 place-items-center rounded-full bg-black/25 text-2xl text-white backdrop-blur-md">⌄</button>
-              <div className="rounded-full bg-black/25 px-4 py-2 text-center backdrop-blur-md"><p className="text-[9px] font-black tracking-[.25em] text-white/70">PLAYING FROM</p><p className="text-xs font-bold">TMD MUSIC</p></div>
-              <button type="button" onClick={() => setQueueOpen(true)} aria-label="Open queue" className="grid h-11 w-11 place-items-center rounded-full bg-black/25 text-xl text-white backdrop-blur-md">☷</button>
-            </header>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Now Playing"
+          onTouchStart={event => { (event.currentTarget as HTMLDivElement).dataset.touchY = String(event.touches[0]?.clientY ?? 0); }}
+          onTouchEnd={event => {
+            const startY = Number((event.currentTarget as HTMLDivElement).dataset.touchY || 0);
+            if (event.changedTouches[0] && event.changedTouches[0].clientY - startY > 90) setExpanded(false);
+          }}
+          className="fixed inset-x-0 top-0 bottom-[calc(78px+env(safe-area-inset-bottom))] z-[90] overflow-y-auto overscroll-contain bg-[#101010] text-white"
+        >
+          <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 pb-5 pt-[max(12px,env(safe-area-inset-top))]">
+            <div className="flex h-8 items-center justify-center">
+              <button type="button" onClick={() => setExpanded(false)} aria-label="Minimize Now Playing" className="h-1.5 w-10 rounded-full bg-white/35" />
+            </div>
 
-            <main className="mx-auto w-full max-w-xl">
-              <section className="mb-5 flex min-w-0 items-end justify-between gap-4">
-                <div className="min-w-0"><h2 className="truncate text-2xl font-black tracking-tight drop-shadow-lg">{track.title}</h2><p className="mt-1 truncate text-base font-medium text-white/75 drop-shadow">{track.artist}</p></div>
-                <span className="shrink-0 text-2xl text-white/80" aria-hidden="true">＋</span>
-              </section>
-              <section>
+            <div className="flex flex-1 flex-col justify-center">
+              <div className="mx-auto my-4 aspect-square w-full max-w-[min(78vw,390px)] overflow-hidden rounded-lg bg-[#242424] shadow-[0_18px_55px_rgba(0,0,0,.55)]">
+                {track.artworkUrl ? <img src={track.artworkUrl} alt={`Cover art for ${track.title}`} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center bg-[radial-gradient(circle_at_35%_25%,#7f1d1d,#171717_55%,#080808)] text-4xl font-black tracking-tighter">TMD</div>}
+              </div>
+
+              <div className="mt-5 flex min-w-0 items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-xl font-bold tracking-tight">{track.title}</h2>
+                  <p className="mt-1 truncate text-sm text-white/60">{track.artist}</p>
+                </div>
+                <button type="button" aria-label="Open queue" onClick={() => setQueueOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl text-white/75">☷</button>
+              </div>
+
+              <section className="mt-6">
                 <input aria-label="Track progress" type="range" min={0} max={duration || 0} step={0.1} value={Math.min(currentTime, duration || 0)} onChange={event => seek(Number(event.target.value))} className="h-1 w-full accent-red-500" />
-                <div className="mt-2 flex justify-between text-[10px] font-medium tabular-nums text-white/70"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
+                <div className="mt-2 flex justify-between text-[11px] font-medium tabular-nums text-white/55"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
               </section>
-              <section className="mt-5 flex items-center justify-between">
-                <button type="button" onClick={() => setQueueOpen(true)} aria-label="Queue" className="w-10 text-xl text-white/70">☷</button>
-                <button type="button" onClick={previous} aria-label="Previous track" className="text-3xl text-white">|◀</button>
-                <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="grid h-[68px] w-[68px] place-items-center rounded-full bg-white text-2xl font-black text-black shadow-xl">{playing ? "Ⅱ" : "▶"}</button>
-                <button type="button" onClick={next} aria-label="Next track" className="text-3xl text-white">▶|</button>
-                <span className="w-10 text-center text-xs text-white/60">{queueIndex + 1}/{queue.length}</span>
+
+              <section className="mt-5 flex items-center justify-between px-2">
+                <button type="button" onClick={previous} aria-label="Previous track" className="grid h-14 w-14 place-items-center text-3xl text-white">|◀</button>
+                <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="grid h-[70px] w-[70px] place-items-center rounded-full bg-white text-2xl font-black text-black shadow-xl">{playing ? "Ⅱ" : "▶"}</button>
+                <button type="button" onClick={next} aria-label="Next track" className="grid h-14 w-14 place-items-center text-3xl text-white">▶|</button>
               </section>
-            </main>
+            </div>
           </div>
 
           {queueOpen && (
             <div className="absolute inset-0 z-10 flex items-end bg-black/65" onClick={() => setQueueOpen(false)}>
               <section role="dialog" aria-label="Up next queue" className="max-h-[72%] w-full overflow-hidden rounded-t-3xl border-t border-white/10 bg-[#181818] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4" onClick={event => event.stopPropagation()}>
                 <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/25" />
-                <div className="mb-3 flex items-center justify-between"><h3 className="text-lg font-black">Up next</h3><button type="button" onClick={() => setQueueOpen(false)} className="rounded-full px-3 py-1 text-sm text-zinc-400">Done</button></div>
+                <div className="mb-3 flex items-center justify-between"><h3 className="text-lg font-black">Up Next</h3><button type="button" onClick={() => setQueueOpen(false)} className="rounded-full px-3 py-1 text-sm text-zinc-400">Done</button></div>
                 <div className="max-h-[55vh] space-y-1 overflow-y-auto">
                   {queue.map((item, index) => <button key={item.id} type="button" onClick={() => { playTrack(item, queue); setQueueOpen(false); }} className={"flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left " + (item.id === track.id ? "bg-white/10" : "hover:bg-white/[.05]")}>
                     <span className="w-5 text-center text-xs text-zinc-500">{index + 1}</span>
