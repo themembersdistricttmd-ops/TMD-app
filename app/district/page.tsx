@@ -578,7 +578,7 @@ function DistrictThoughtCards() {
               </div>
               <div className="mt-2 min-h-[112px] rounded-md border-2 border-[#747c87] bg-[#252930] p-3 shadow-inner">
                 <p className="text-[8px] font-black tracking-[.16em] text-[#e45b70]">ARTIST THOUGHT</p>
-                <p className="mt-1 whitespace-pre-wrap break-words text-[12px] font-semibold leading-[1.4] text-white">{card.thought}</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-[12px] font-semibold leading-[1.4] text-white">{card.thought.split(/(@[A-Za-z0-9_]{3,24})/g).map((part, index) => part.startsWith("@") ? <Link key={index} href={"/member/" + part.slice(1)} onPointerDown={event => event.stopPropagation()} className="font-black text-red-300 underline decoration-red-300/40 underline-offset-2">{part}</Link> : part)}</p>
               </div>
               <div className="pointer-events-none absolute bottom-0 left-0 h-[54px] w-[48%]" style={{backgroundImage:"repeating-linear-gradient(90deg,#ff2438 0,#ff2438 2px,transparent 2px,transparent 4px,#ff2438 4px,#ff2438 5px,transparent 5px,transparent 8px,#ff2438 8px,#ff2438 11px,transparent 11px,transparent 13px)"}} aria-label={"Red barcode " + card.id} />
               <span className="absolute bottom-3 right-3 text-[8px] font-black tracking-[.12em] text-[#c1c6ce]">THE MEMBERS DISTRICT · {new Date(card.createdAt).getFullYear()}</span>
