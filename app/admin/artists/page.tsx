@@ -28,6 +28,18 @@ async function assignProducerAccount(formData: FormData) {
   redirect("/admin/artists?success=producer-assigned");
 }
 
+async function addProducerFromMember(formData: FormData) {
+  "use server";
+  const db = await adminClient();
+  const accountId = String(formData.get("user_id") || "");
+  if (!accountId) redirect("/admin/artists?error=producer-member");
+  const { error } = await db.rpc("tmd_admin_add_producer_from_member", { p_user_id: accountId });
+  if (error) redirect("/admin/artists?error=producer-member");
+  revalidatePath("/admin/artists");
+  revalidatePath("/producer/studio");
+  redirect("/admin/artists?success=producer-created");
+}
+
 async function assignArtist(formData: FormData) {
   "use server";
   const db = await adminClient();
@@ -73,6 +85,20 @@ export default async function ArtistsPage({ searchParams }: { searchParams: Prom
     {params.success==="producer-assigned"&&<p className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-200">Producer account assignment saved. The selected account now carries the producer role.</p>}
     {params.success==="home"&&<p className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/10 p-3 text-sm text-emerald-200">Home Artist updated for every member.</p>}
     {params.error&&<p className="mt-5 rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-sm text-rose-200">{params.error==="missing"?"Enter the artist's registered email.":params.error==="producer-assign"?"Could not assign that account. It may already belong to another producer, or the database migration is not installed.":"Could not complete that account change. Check the selected profile and database permissions."}</p>}
+
+    <section className="mt-8 rounded-2xl border border-red-300/30 bg-[#101010] p-5 sm:p-6">
+      <p className="text-[10px] font-black tracking-[.25em] text-red-200">CEO · ADD PRODUCER FROM MEMBERS</p>
+      <h2 className="mt-2 text-xl font-black">Choose any free TMD member</h2>
+      <p className="mt-2 text-sm leading-6 text-zinc-400">This list comes from registered TMD login accounts. Pick a member by their profile name and actual signup email. Their existing free account is granted Producer Studio access—no second login, subscription, or artist application.</p>
+      {producerError||accountsError ? <p className="mt-4 text-sm text-amber-100">The live member list could not be loaded.</p> : <form action={addProducerFromMember} className="mt-5 flex flex-col gap-3 sm:flex-row">
+        <select name="user_id" required defaultValue="" className="min-w-0 flex-1 rounded-xl border border-white/15 bg-[#191919] px-4 py-4 text-sm text-white outline-none focus:border-red-300">
+          <option value="" disabled>Select a free TMD member…</option>
+          {accountRows.filter(account=>!producers?.some(producer=>producer.user_id===account.user_id)).map(account=><option key={account.user_id} value={account.user_id}>{account.display_name||account.username||"TMD Member"} · {account.email||"Email unavailable"}</option>)}
+        </select>
+        <button className="rounded-xl bg-red-400 px-6 py-4 text-xs font-black text-black">ADD PRODUCER</button>
+      </form>}
+      <p className="mt-3 text-[11px] text-zinc-500">{accountRows.filter(account=>!producers?.some(producer=>producer.user_id===account.user_id)).length} eligible member accounts available. Existing producers and CEO accounts are excluded.</p>
+    </section>
 
     <section className="mt-8 rounded-2xl border border-red-300/20 bg-[#101010] p-5 sm:p-6">
       <p className="text-[10px] font-black tracking-[.25em] text-red-200">PRODUCER ACCOUNT CONTROL</p><h2 className="mt-2 text-xl font-black">Assign an existing member as a producer</h2>
