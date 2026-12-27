@@ -84,8 +84,6 @@ export default function DistrictPage() {
           <Link href="/profile" className="rounded-full border border-white/15 bg-white/[.04] px-4 py-2.5 text-xs font-bold text-zinc-200 transition hover:border-red-400/40">Your profile ↗</Link>
         </header>
 
-        <DistrictThoughtCards />
-
         <div className="mt-7 space-y-8">
           <section aria-label="District pulse">
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -100,7 +98,7 @@ export default function DistrictPage() {
           </section>
 
           <section className="overflow-hidden rounded-[22px] border border-red-500/20 bg-[radial-gradient(ellipse_at_100%_0%,rgba(220,38,38,.16),transparent_55%),#0c0c0c] p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-3"><p className="text-[9px] font-black tracking-[.28em] text-red-300">THE CONVERSATION</p><span className="text-lg text-red-300">✳</span></div>
+            <div className="flex items-center justify-between gap-3"><p className="text-[9px] font-black tracking-[.28em] text-red-300">THE CONVERSATION</p></div>
             <h2 className="mt-3 max-w-xl text-xl font-black leading-tight sm:text-2xl">What are you building that the world hasn't seen yet?</h2>
             <p className="mt-2 max-w-xl text-xs leading-5 text-zinc-400">A space for the ideas, work-in-progress, and conversations shaping the culture inside The Members District.</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
