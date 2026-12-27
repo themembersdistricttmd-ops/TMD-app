@@ -33,6 +33,7 @@ export default function MusicCatalog({ tracks, artists }: { tracks: CatalogTrack
   const [addingTrack, setAddingTrack] = useState<CatalogTrack | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [playbackSessionId, setPlaybackSessionId] = useState<string | null>(null);
 
   const refreshLibrary = async (uid: string) => {
     const [{ data: favs }, { data: lists }] = await Promise.all([
@@ -68,6 +69,45 @@ export default function MusicCatalog({ tracks, artists }: { tracks: CatalogTrack
     });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [db]);
+
+  useEffect(() => {
+    if (!userId || !player.track?.id || !player.playing) return;
+    let active = true;
+    let sessionId: string | null = null;
+    fetch("/api/monetization/playback", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "start", releaseId: player.track.id }),
+    }).then(response => response.ok ? response.json() : null).then(result => {
+      if (result?.sessionId) {
+        sessionId = result.sessionId;
+        if (active) setPlaybackSessionId(result.sessionId);
+      }
+    }).catch(() => {});
+    return () => {
+      active = false;
+      if (sessionId) void fetch("/api/monetization/playback", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "stop", sessionId }),
+      }).catch(() => {});
+      setPlaybackSessionId(current => current === sessionId ? null : current);
+    };
+  }, [userId, player.track?.id, player.playing]);
+
+  useEffect(() => {
+    if (!playbackSessionId || !player.playing) return;
+    const heartbeat = () => {
+      void fetch("/api/monetization/playback", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "heartbeat", sessionId: playbackSessionId }),
+      }).then(async response => {
+        if (!response.ok) return;
+        const result = await response.json();
+        if (result.qualified) setNotice("Qualified play recorded for creator review.");
+      }).catch(() => {});
+    };
+    const timer = window.setInterval(heartbeat, 15000);
+    return () => window.clearInterval(timer);
+  }, [playbackSessionId, player.playing]);
 
   const filteredTracks = useMemo(() => {
     const term = query.trim().toLowerCase();

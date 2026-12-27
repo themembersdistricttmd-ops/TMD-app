@@ -46,6 +46,12 @@ export async function PATCH(request: Request) {
       if (!Number.isFinite(percent) || percent < 1 || percent > 100) return NextResponse.json({ error: "Series qualification must be between 1 and 100 percent." }, { status: 400 });
       patch.series_qualification_percent = percent;
     }
+    if (body.square_membership_plan_variation_id !== undefined) {
+      if (typeof body.square_membership_plan_variation_id !== "string" || body.square_membership_plan_variation_id.length > 255) {
+        return NextResponse.json({ error: "Square membership plan variation ID is invalid." }, { status: 400 });
+      }
+      patch.square_membership_plan_variation_id = body.square_membership_plan_variation_id.trim() || null;
+    }
     if (body.payout_schedule !== undefined) {
       if (!["monthly", "quarterly", "manual"].includes(String(body.payout_schedule))) return NextResponse.json({ error: "Choose a supported payout schedule." }, { status: 400 });
       patch.payout_schedule = body.payout_schedule;

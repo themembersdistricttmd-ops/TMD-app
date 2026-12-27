@@ -93,7 +93,7 @@ export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
   const squareResponse = await fetch(squareBase() + "/v2/online-checkout/payment-links", {
     method: "POST",
-    headers: { "Authorization": "Bearer " + accessToken, "Content-Type": "application/json", "Square-Version": "2025-10-16" },
+    headers: { "Authorization": "Bearer " + accessToken, "Content-Type": "application/json", "Square-Version": "2026-12-16" },
     body: JSON.stringify({
       idempotency_key: idempotencyKey,
       order: { location_id: settings.square_location_id, line_items: lineItems },

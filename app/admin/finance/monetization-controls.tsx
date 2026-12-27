@@ -18,6 +18,7 @@ type Settings = {
   music_qualification_seconds: number;
   series_qualification_percent: number;
   square_connection_status: string;
+  square_membership_plan_variation_id?: string | null;
   payout_provider_status: string;
 };
 
@@ -51,6 +52,7 @@ export default function MonetizationControls({ initialSettings }: { initialSetti
           payout_schedule: settings.payout_schedule,
           music_qualification_seconds: settings.music_qualification_seconds,
           series_qualification_percent: settings.series_qualification_percent,
+          square_membership_plan_variation_id: settings.square_membership_plan_variation_id || "",
         }),
       });
       const result = await response.json();
@@ -91,6 +93,7 @@ export default function MonetizationControls({ initialSettings }: { initialSetti
         {field("Qualified series watch", "series_qualification_percent", "% of runtime")}
         <label className="block"><span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-zinc-500">Payout schedule</span><select value={settings.payout_schedule} onChange={event => update({ payout_schedule: event.target.value })} className="w-full rounded-xl border border-white/10 bg-[#080808] px-3 py-3 text-sm text-white"><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="manual">Manual CEO review</option></select></label>
       </div></div>
+      <label className="mt-4 block"><span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-zinc-500">Square $4.99 monthly membership plan variation ID</span><input type="text" value={settings.square_membership_plan_variation_id || ""} onChange={event => update({ square_membership_plan_variation_id: event.target.value } as Partial<Settings>)} placeholder="Square catalog subscription plan variation ID" className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-3 text-sm text-white outline-none focus:border-red-400/50" /><span className="mt-1 block text-[10px] text-zinc-600">Checkout verifies this Square plan is monthly and priced at $4.99 before creating a subscription link.</span></label>
       <div className="mt-6 grid gap-2 sm:grid-cols-2"><div className="rounded-xl border border-white/10 bg-black/30 p-3"><p className="text-[9px] font-bold tracking-wider text-zinc-500">SQUARE CUSTOMER PAYMENTS</p><p className="mt-2 text-sm font-black capitalize">{settings.square_connection_status.replaceAll("_", " ")}</p><p className="mt-1 text-[10px] text-zinc-500">Square connection and bank settlement remain separate final setup steps.</p></div><div className="rounded-xl border border-white/10 bg-black/30 p-3"><p className="text-[9px] font-bold tracking-wider text-zinc-500">CREATOR PAYOUTS</p><p className="mt-2 text-sm font-black capitalize">{settings.payout_provider_status.replaceAll("_", " ")}</p><p className="mt-1 text-[10px] text-zinc-500">Creator payout processing requires its own verified payment route.</p></div></div>
       {error && <p role="alert" className="mt-4 rounded-xl border border-red-400/20 p-3 text-xs text-red-100">{error}</p>}
       {message && <p role="status" className="mt-4 rounded-xl border border-white/10 p-3 text-xs text-zinc-200">{message}</p>}

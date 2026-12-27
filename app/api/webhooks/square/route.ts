@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       cancelled_at: subscription.canceled_date || null,
       updated_at: new Date().toISOString(),
     }).eq("provider_customer_id", subscription.customer_id)
-      .eq("provider_plan_variation_id", subscription.plan_id || subscription.plan_variation_id || "");
+      .eq("provider_plan_variation_id", subscription.plan_variation_id || "");
     if (error) return NextResponse.json({ error: "Membership subscription sync failed." }, { status: 500 });
     return NextResponse.json({ received: true });
   }

@@ -30,6 +30,17 @@ export async function POST(request: Request) {
     .eq("user_id", user.id).in("status", ["active", "past_due"]).limit(1).maybeSingle();
   if (active?.status === "active") return NextResponse.json({ error: "You already have an active TMD membership." }, { status: 409 });
 
+  const squareBase = process.env.SQUARE_ENVIRONMENT === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
+  const planResponse = await fetch(squareBase + "/v2/catalog/object/" + encodeURIComponent(settings.square_membership_plan_variation_id) + "?include_related_objects=false", {
+    headers: { "Authorization": "Bearer " + token, "Square-Version": "2026-12-16" },
+  });
+  const planResult = await planResponse.json().catch(() => ({}));
+  const phase = planResult?.object?.subscription_plan_variation_data?.phases?.[0];
+  const planPrice = Number(phase?.pricing?.price_money?.amount);
+  if (!planResponse.ok || phase?.cadence !== "MONTHLY" || planPrice !== 499) {
+    return NextResponse.json({ error: "The Square subscription plan must be configured for exactly $4.99 monthly before checkout can open." }, { status: 409 });
+  }
+
   const idempotencyKey = randomUUID();
   const { data: membership, error: membershipError } = await db.from("tmd_memberships").insert({
     user_id: user.id, plan_name: "TMD Member", plan_price_cents: 499,
@@ -50,8 +61,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not create your membership order." }, { status: 500 });
   }
 
-  const base = process.env.SQUARE_ENVIRONMENT === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
-  const response = await fetch(base + "/v2/online-checkout/payment-links", {
+  const response = await fetch(squareBase + "/v2/online-checkout/payment-links", {
     method: "POST",
     headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", "Square-Version": "2026-12-16" },
     body: JSON.stringify({
