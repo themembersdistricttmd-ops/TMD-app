@@ -213,7 +213,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
             const startY = Number((event.currentTarget as HTMLDivElement).dataset.touchY || 0);
             if (event.changedTouches[0] && event.changedTouches[0].clientY - startY > 90) setExpanded(false);
           }}
-          className="fixed inset-x-0 top-0 bottom-[calc(78px+env(safe-area-inset-bottom))] z-[9998] overflow-y-auto overscroll-contain bg-[#101010] text-white"
+          className="fixed inset-0 z-[10000] overflow-y-auto overscroll-contain bg-[#101010] text-white"
         >
           <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 pb-5 pt-[max(12px,env(safe-area-inset-top))]">
             <div className="flex h-8 items-center justify-center">
