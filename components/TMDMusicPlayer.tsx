@@ -156,7 +156,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     <PlayerContext.Provider value={value}>
       {children}
       <audio ref={audioRef} preload="metadata" />
-      {track && (
+      {track && !expanded && (
         <aside aria-label="TMD music player" className="fixed bottom-[76px] left-2 right-2 z-[70] mx-auto max-w-3xl rounded-2xl border border-white/10 bg-[#111]/95 p-3 shadow-2xl shadow-black/60 backdrop-blur-xl sm:bottom-5 sm:left-auto sm:right-5 sm:w-[390px]">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setExpanded(true)} aria-label="Expand now playing" className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)]">
@@ -179,10 +179,10 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
         </aside>
       )}
       {expanded && track && (
-        <div className="fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-[#070707] px-5 pb-10 pt-8 text-white">
+        <div role="dialog" aria-modal="true" aria-label="Now playing" className="fixed inset-0 z-[9999] flex h-[100dvh] flex-col overflow-y-auto overscroll-contain bg-[#070707] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-white">
           <div className="mx-auto flex w-full max-w-xl items-center justify-between"><span className="text-[9px] font-black tracking-[.3em] text-red-300">TMD MUSIC · NOW PLAYING</span><button type="button" onClick={() => setExpanded(false)} className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold">Minimize ×</button></div>
-          <div className="mx-auto my-auto w-full max-w-xl py-8">
-            <div className="mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-[28px] bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)] shadow-2xl shadow-red-950/30">{track.artworkUrl ? <img src={track.artworkUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full flex-col justify-between p-8"><span className="text-xs font-black tracking-[.35em] text-white/60">THE MEMBERS DISTRICT</span><span className="text-7xl font-black tracking-[-.1em]">TMD<span className="text-red-500">.</span></span><span className="text-xs font-bold tracking-[.3em] text-white/60">OFFICIAL MUSIC</span></div>}</div>
+          <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center py-4">
+            <div className="mx-auto aspect-square w-full max-w-[min(78vw,380px)] overflow-hidden rounded-[28px] bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)] shadow-2xl shadow-red-950/30">{track.artworkUrl ? <img src={track.artworkUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full flex-col justify-between p-8"><span className="text-xs font-black tracking-[.35em] text-white/60">THE MEMBERS DISTRICT</span><span className="text-7xl font-black tracking-[-.1em]">TMD<span className="text-red-500">.</span></span><span className="text-xs font-bold tracking-[.3em] text-white/60">OFFICIAL MUSIC</span></div>}</div>
             <div className="mt-8"><h2 className="text-2xl font-black">{track.title}</h2><p className="mt-1 text-sm text-zinc-400">{track.artist}</p></div>
             <div className="mt-6 flex items-center gap-3 text-[10px] tabular-nums text-zinc-500"><span>{formatTime(currentTime)}</span><input aria-label="Track progress" type="range" min={0} max={duration || 0} step={0.1} value={Math.min(currentTime, duration || 0)} onChange={event => seek(Number(event.target.value))} className="h-1 min-w-0 flex-1 accent-red-500" /><span>{formatTime(duration)}</span></div>
             <div className="mt-6 flex items-center justify-center gap-8"><button type="button" onClick={previous} aria-label="Previous track" className="text-2xl text-zinc-300">|◀</button><button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="h-16 w-16 rounded-full bg-red-500 text-2xl font-black">{playing ? "Ⅱ" : "▶"}</button><button type="button" onClick={next} aria-label="Next track" className="text-2xl text-zinc-300">▶|</button></div>
