@@ -62,7 +62,7 @@ Do not add a thin webview wrapper as a shortcut. TMD should retain meaningful na
 
 ## Platform-wide monetization build
 
-The platform-wide ledger migration is `20261227_tmd_platform_monetization.sql`. It adds CEO-controlled source switches, rights approvals, playback sessions, a platform revenue ledger, creator allocations, orders, memberships, payment-webhook idempotency, payout onboarding status, advertising campaigns, and an audit log. The separate playback-position migration adds a media-position checkpoint used alongside server timestamps.
+The platform-wide ledger migration is `20261227070000_tmd_platform_monetization.sql`. It adds CEO-controlled source switches, rights approvals, playback sessions, a platform revenue ledger, creator allocations, orders, memberships, payment-webhook idempotency, payout onboarding status, advertising campaigns, and an audit log. The separate playback-position migration adds a media-position checkpoint used alongside server timestamps.
 
 All new ledger and payment tables are server-write only. Artists can read only their own creator allocations, earning records, statements, payouts, and payout-onboarding status. Members can read only their own orders and membership status. CEO-only settings and platform revenue remain restricted to TMD admins.
 
@@ -75,7 +75,7 @@ Third-party YouTube/Vimeo embeds are not treated as qualified TMD playback becau
 ### Server configuration still required
 
 - `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`) must be configured as a server-only Vercel environment variable for trusted event and payment processing. Never prefix it with `NEXT_PUBLIC_`.
-- Square setup uses `SQUARE_ACCESS_TOKEN`, `SQUARE_LOCATION_ID`, `SQUARE_WEBHOOK_SIGNATURE_KEY`, and `SQUARE_WEBHOOK_NOTIFICATION_URL`; keep secrets server-only. Use Square Sandbox until checkout, webhook signatures, refunds, membership cancellation, and idempotency have passed tests.
+- Square OAuth is wired for CEO authorization. Configure `SQUARE_APPLICATION_ID`, `SQUARE_APPLICATION_SECRET`, `SQUARE_OAUTH_REDIRECT_URL`, `SQUARE_ENVIRONMENT=sandbox`, and a random 32-byte `SQUARE_TOKEN_ENCRYPTION_KEY` in Vercel. Register the exact callback URL `/api/admin/square/callback` in the Square Developer Dashboard. The OAuth callback encrypts access/refresh tokens at rest and stores the available merchant locations; CEO selects the checkout location. The webhook path still requires `SQUARE_WEBHOOK_SIGNATURE_KEY` and `SQUARE_WEBHOOK_NOTIFICATION_URL` before payments can be verified.
 - A creator payout provider and its verified onboarding/tax process must be selected separately. Square Checkout handles TMD's customer payments; do not assume it automatically splits and pays independent creators.
 - CEO must set the creator percentage, qualification thresholds, payout minimum/schedule, rights approvals, and source switches before any real earnings or payout can be activated. No creator split is preselected in code.
 - The current $4.99 monthly District membership price is configured as a plan value, but checkout remains disabled until a Square subscription plan variation is linked and end-to-end tested. Native iOS digital membership checkout requires the applicable Apple in-app purchase flow.
