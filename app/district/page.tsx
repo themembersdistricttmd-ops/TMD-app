@@ -412,10 +412,10 @@ function DistrictThoughtCards() {
     <section className="mt-5" aria-label="Artist Daily Thoughts">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
-          <p className="text-[9px] font-black tracking-[.3em] text-red-300">THE MEMBERS DISTRICT · ARTIST DECK</p>
+          
           <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Daily Thoughts<span className="text-red-400">.</span></h2>
         </div>
-        <span className="rounded-full border border-red-500/30 bg-red-500/[.08] px-3 py-1.5 text-[9px] font-black tracking-[.15em] text-red-200">ARTIST THOUGHT DECK</span>
+        
       </div>
 
       {canPost && (
