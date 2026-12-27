@@ -35,9 +35,8 @@ export default function MonetizationControls({ initialSettings }: { initialSetti
   const [settingUpPlan, setSettingUpPlan] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const currentSettings = settings;
-
-  if (!currentSettings) return <section className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.04] p-5"><h2 className="font-black">Monetization controls</h2><p className="mt-2 text-sm leading-6 text-zinc-400">The platform monetization migration must be applied before these controls can be used. No monetization is active.</p></section>;
+  if (!settings) return <section className="mt-7 rounded-2xl border border-amber-300/20 bg-amber-300/[.04] p-5"><h2 className="font-black">Monetization controls</h2><p className="mt-2 text-sm leading-6 text-zinc-400">The platform monetization migration must be applied before these controls can be used. No monetization is active.</p></section>;
+  const currentSettings: Settings = settings;
 
   const update = (patch: Partial<Settings>) => setSettings(current => current ? { ...current, ...patch } : current);
   const toggle = (key: keyof Settings, label: string) => (

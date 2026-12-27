@@ -22,6 +22,10 @@ export async function POST(request: Request) {
     if (!["merch","membership","premium_content"].includes(orderType)) return NextResponse.json({ error: "Unsupported checkout type." }, { status: 400 });
 
     const db = createMonetizationAdminClient();
+    if (orderType === "merch") {
+      const { error: cleanupError } = await db.rpc("tmd_expire_order_stock_reservations");
+      if (cleanupError) return NextResponse.json({ error: "Inventory reservations could not be reconciled. Please try again shortly." }, { status: 503 });
+    }
     const { data: settings } = await db.from("tmd_monetization_settings").select("*").eq("id", true).single();
     if (!settings || !["test","live"].includes(settings.monetization_status) || settings.square_connection_status !== "connected" || !settings.square_location_id) {
       return NextResponse.json({ error: "TMD checkout is not configured yet." }, { status: 503 });
