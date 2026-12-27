@@ -483,10 +483,8 @@ function DistrictThoughtCards() {
                 <p className="text-[8px] font-black tracking-[.16em] text-[#e45b70]">ARTIST THOUGHT</p>
                 <p className="mt-1 whitespace-pre-wrap break-words text-[12px] font-semibold leading-[1.4] text-white">{card.thought}</p>
               </div>
-              <div className="mt-2 flex items-end justify-between border-t-2 border-[#aeb5bf] px-1 pt-2">
-                <div className="h-6 w-[62%] border border-[#aeb5bf] bg-white" style={{backgroundImage:"repeating-linear-gradient(90deg,#101216 0,#101216 1px,transparent 1px,transparent 3px,#101216 3px,#101216 5px,transparent 5px,transparent 7px)"}} aria-label={"Barcode " + card.id} />
-                <span className="text-[8px] font-black tracking-[.12em] text-[#c1c6ce]">THE MEMBERS DISTRICT · {new Date(card.createdAt).getFullYear()}</span>
-              </div>
+              <div className="pointer-events-none absolute bottom-0 left-0 h-[54px] w-[48%]" style={{backgroundImage:"repeating-linear-gradient(90deg,#ff2438 0,#ff2438 2px,transparent 2px,transparent 4px,#ff2438 4px,#ff2438 5px,transparent 5px,transparent 8px,#ff2438 8px,#ff2438 11px,transparent 11px,transparent 13px)"}} aria-label={"Red barcode " + card.id} />
+              <span className="absolute bottom-3 right-3 text-[8px] font-black tracking-[.12em] text-[#c1c6ce]">THE MEMBERS DISTRICT · {new Date(card.createdAt).getFullYear()}</span>
             </div>
           </div>
         ) : (
