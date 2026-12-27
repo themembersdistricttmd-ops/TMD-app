@@ -153,6 +153,8 @@ function DistrictThoughtCards() {
   const [notice, setNotice] = useState("");
   const [dragX, setDragX] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const [videoMuted, setVideoMuted] = useState(false);
+  const activeVideoRef = useRef<HTMLVideoElement | null>(null);
   const submittingRef = useRef(false);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const db = createClient();
@@ -384,6 +386,10 @@ function DistrictThoughtCards() {
 
   const orbMarks = ["✦", "✧", "✥", "✣", "✤", "✺", "✷"];
   const card = deck[active] || null;
+  useEffect(() => {
+    setVideoMuted(false);
+    if (activeVideoRef.current) activeVideoRef.current.muted = false;
+  }, [card?.id]);
   const selectedMediaIsVideo = Boolean(mediaFile && (
     mediaFile.type.startsWith("video/") || ["mp4", "mov", "m4v", "webm", "3gp"].some(ext => mediaFile.name.toLowerCase().endsWith("." + ext))
   ));
@@ -456,7 +462,7 @@ function DistrictThoughtCards() {
                 </div>
               </div>
               <div className="relative mt-2 aspect-[1/0.82] overflow-hidden border-[3px] border-[#72552f] bg-[#160e0c]">
-                {card.mediaUrl && card.mediaType === "image" ? <img src={card.mediaUrl} alt={card.name + " thought"} draggable={false} className="h-full w-full object-cover" /> : card.mediaUrl && card.mediaType === "video" ? <video src={card.mediaUrl} autoPlay playsInline loop muted preload="auto" className="h-full w-full object-cover" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()} /> : card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
+                {card.mediaUrl && card.mediaType === "image" ? <img src={card.mediaUrl} alt={card.name + " thought"} draggable={false} className="h-full w-full object-cover" /> : card.mediaUrl && card.mediaType === "video" ? <><video ref={activeVideoRef} src={card.mediaUrl} autoPlay playsInline loop muted={videoMuted} preload="auto" className="h-full w-full object-cover" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()} /><button type="button" aria-label={videoMuted ? "Turn video sound on" : "Mute video"} aria-pressed={!videoMuted} onPointerDown={event => event.stopPropagation()} onPointerMove={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()} onPointerCancel={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); const nextMuted = !videoMuted; setVideoMuted(nextMuted); if (activeVideoRef.current) activeVideoRef.current.muted = nextMuted; }} className="absolute bottom-3 right-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white shadow-lg backdrop-blur-sm transition hover:bg-black" title={videoMuted ? "Turn sound on" : "Mute video"}>{videoMuted ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m17 9 5 6m0-6-5 6" /></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" /></svg>}</button></> : card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
               </div>
               <div className="mt-2 flex items-center justify-between border-b border-[#72552f]/50 px-1 pb-1">
