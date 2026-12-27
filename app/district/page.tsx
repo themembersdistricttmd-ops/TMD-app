@@ -6,6 +6,7 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 import * as tus from "tus-js-client";
 import { SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase/config";
+import TMDMentionTextarea from "@/components/TMDMentionTextarea";
 
 type Artist = {
   id: string;
@@ -421,7 +422,7 @@ function DistrictThoughtCards() {
       {canPost && (
         <form onSubmit={event => { event.preventDefault(); void publish(); }} className="mb-4 rounded-[20px] border border-white/10 bg-[#0b0b0b] p-4">
           <label htmlFor="district-daily-thought" className="block text-[9px] font-black tracking-[.18em] text-zinc-400">ADD A NEW DAILY THOUGHT</label>
-          <textarea id="district-daily-thought" value={draft} onChange={event => setDraft(event.target.value.slice(0, 500))} maxLength={500} rows={3} placeholder="What's on your mind today?" className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black/50 p-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-600 focus:border-red-500/50" />
+          <TMDMentionTextarea value={draft} onChange={setDraft} maxLength={500} rows={3} placeholder="What's on your mind today? Type @ to tag a member." className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black/50 p-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-600 focus:border-red-500/50" />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-zinc-200 transition hover:border-red-400/60 hover:text-white">
               <span aria-hidden="true">＋</span> Add photo or video

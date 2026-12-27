@@ -89,6 +89,7 @@ export default function ExecutiveDashboard({ data }: { data: DashboardData }) {
             <Link href="/admin/operations" className="rounded-xl bg-orange-300 px-4 py-3 text-xs font-black text-black transition hover:bg-orange-200">Open Command Center ↗</Link>
             <Link href="/admin/members" className="rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-xs font-bold text-white hover:bg-white/10">Member directory</Link>
             <Link href="/admin/finance" className="rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-xs font-bold text-white hover:bg-white/10">Creator finance</Link>
+            <Link href="/admin/ads" className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-xs font-black text-red-100 hover:bg-red-500/20">Ads Manager ↗</Link>
           </div>
         </div>
       </header>
