@@ -5,6 +5,7 @@ import { requireTmdAdmin } from "@/lib/supabase/require-admin";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import DeleteSubmissionButton from "./delete-submission-button";
 
 async function updateSubmission(formData: FormData) {
   "use server";
@@ -34,10 +35,47 @@ async function updateSubmission(formData: FormData) {
   redirect("/admin/submissions?updated=1");
 }
 
+async function deleteSubmission(formData: FormData) {
+  "use server";
+  const db = await createClient();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) redirect("/admin/login");
+
+  const { data: admin } = await db.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (!admin) redirect("/admin/login?error=unauthorized");
+
+  const id = String(formData.get("id") || "");
+  if (!id) redirect("/admin/submissions?error=delete");
+
+  const { data: item, error: readError } = await db.from("submissions")
+    .select("id,file_url,cover_art_path")
+    .eq("id", id)
+    .maybeSingle();
+  if (readError || !item) redirect("/admin/submissions?error=delete");
+
+  const paths = [item.file_url, item.cover_art_path].filter((path): path is string => Boolean(path));
+  if (paths.length) {
+    const { error: storageError } = await db.storage.from("tmd-artist-submissions").remove(paths);
+    if (storageError) redirect("/admin/submissions?error=delete-files");
+  }
+
+  const { data: deleted, error: deleteError } = await db.from("submissions")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (deleteError || !deleted) redirect("/admin/submissions?error=delete");
+
+  revalidatePath("/admin/submissions");
+  revalidatePath("/admin/operations");
+  revalidatePath("/music");
+  redirect("/admin/submissions?deleted=1");
+}
+
 export default async function SubmissionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; updated?: string }>;
+  searchParams: Promise<{ error?: string; updated?: string; deleted?: string }>;
 }) {
   await requireTmdAdmin();
   const params = await searchParams;
@@ -71,8 +109,9 @@ export default async function SubmissionsPage({
         <h1 className="mt-2 text-3xl font-black sm:text-4xl">Music & Video Review</h1>
         <p className="mt-2 text-sm text-zinc-400">Listen to the actual submitted track or watch the video, then approve or reject it for the official catalog.</p>
 
+        {params.deleted && <p role="status" className="mt-5 rounded-xl border border-emerald-300/20 bg-emerald-300/[.07] p-3 text-sm text-emerald-100">Release removed from TMD Music and its uploaded audio and cover art were deleted.</p>}
         {params.updated && <p role="status" className="mt-5 rounded-xl border border-red-300/20 bg-red-300/[.07] p-3 text-sm text-red-100">Submission review decision saved.</p>}
-        {params.error && <p role="alert" className="mt-5 rounded-xl border border-red-300/20 bg-red-300/[.07] p-3 text-sm text-red-100">The submission could not be updated. Refresh and confirm it is still pending.</p>}
+        {params.error && <p role="alert" className="mt-5 rounded-xl border border-red-300/20 bg-red-300/[.07] p-3 text-sm text-red-100">{params.error === "delete-files" ? "The uploaded audio or artwork could not be removed, so the release was left in place." : "The requested music action could not be completed. Refresh and try again."}</p>}
         {error && <p role="alert" className="mt-5 rounded-xl border border-red-300/20 bg-red-300/[.07] p-3 text-sm text-red-100">The submission queue could not load: {error.message}</p>}
 
         {!error && !submissionsWithMedia.length && <section className="mt-7 rounded-2xl border border-dashed border-white/15 bg-white/[.02] p-8 text-center"><h2 className="font-bold">No submissions yet</h2><p className="mt-2 text-sm text-zinc-500">When an approved artist submits music or video, it will appear here for review.</p></section>}
@@ -91,11 +130,14 @@ export default async function SubmissionsPage({
               {!item.signed_file_url && <p className="mt-4 rounded-xl border border-amber-300/15 bg-amber-300/[.05] p-3 text-xs text-amber-100">The private media file could not be opened. Check storage permissions before approving.</p>}
 
               <p className="mt-4 text-xs text-zinc-500">Beat/license confirmation: {item.beat_license_confirmed ? "Confirmed" : "Not confirmed / not applicable"}</p>
-              {item.status === "pending" && <form action={updateSubmission} className="mt-5 flex flex-wrap gap-3">
-                <input type="hidden" name="id" value={item.id}/>
-                <button type="submit" name="status" value="approved" disabled={!item.signed_file_url} className="rounded-xl bg-red-300 px-5 py-3 text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-40">Approve & publish</button>
-                <button type="submit" name="status" value="rejected" className="rounded-xl border border-white/15 px-5 py-3 text-xs font-bold text-zinc-200 hover:border-red-300/50 hover:text-white">Reject submission</button>
-              </form>}
+              <div className="mt-5 flex flex-wrap gap-3">
+                {item.status === "pending" && <form action={updateSubmission} className="flex flex-wrap gap-3">
+                  <input type="hidden" name="id" value={item.id}/>
+                  <button type="submit" name="status" value="approved" disabled={!item.signed_file_url} className="rounded-xl bg-red-300 px-5 py-3 text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-40">Approve & publish</button>
+                  <button type="submit" name="status" value="rejected" className="rounded-xl border border-white/15 px-5 py-3 text-xs font-bold text-zinc-200 hover:border-red-300/50 hover:text-white">Reject submission</button>
+                </form>}
+                <DeleteSubmissionButton id={item.id} action={deleteSubmission}/>
+              </div>
             </article>
           ))}
         </div>
