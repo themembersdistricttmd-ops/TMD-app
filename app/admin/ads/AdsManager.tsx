@@ -8,7 +8,7 @@ type Campaign = {
   id: string; title: string; sponsor_name: string; description: string; creative_url: string | null;
   destination_url: string | null; placement: string; status: string; budget_cents: number;
   spent_cents: number; starts_at: string | null; ends_at: string | null;
-  metadata: { format?: string; ad_breaks?: number[] } | null; metrics: Metrics;
+  metadata: { format?: string; ad_breaks?: number[]; approval_status?: string; approved_at?: string | null } | null; metrics: Metrics;
 };
 const placements = [{ value: "series", label: "Series" }, { value: "music", label: "Music" }, { value: "feed", label: "Feed" }, { value: "story", label: "Stories" }, { value: "explore", label: "Explore" }, { value: "all", label: "All placements" }];
 const formats = [{ value: "pre_roll", label: "Pre-roll · before trailer / track" }, { value: "mid_roll", label: "Mid-roll · episode commercial break" }, { value: "audio_interstitial", label: "Audio commercial · between songs" }, { value: "display", label: "Display / sponsored card" }];
@@ -66,6 +66,18 @@ export default function AdsManager() {
     finally { setSaving(false); }
   }
 
+  async function approveCampaign(campaign: Campaign) {
+    setBusyId(campaign.id); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/ads", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: campaign.id, approval_status: "approved" }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Campaign approval could not be saved.");
+      setNotice("Campaign approved. You can activate it once its dates and budget are ready.");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Campaign approval could not be saved."); }
+    finally { setBusyId(""); }
+  }
+
   async function changeStatus(campaign: Campaign, status: string) {
     setBusyId(campaign.id); setError(""); setNotice("");
     try {
@@ -110,10 +122,10 @@ export default function AdsManager() {
     </form>}
 
     <section className="mt-8"><div className="flex items-center justify-between gap-3"><div><p className="text-[9px] font-black tracking-[.2em] text-red-300">CAMPAIGN CONTROL</p><h2 className="mt-1 text-2xl font-black">Your campaigns</h2></div><button onClick={() => void load()} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-zinc-300 hover:bg-white/5">Refresh</button></div>
-      {loading ? <p className="mt-4 text-sm text-zinc-500">Loading campaign records…</p> : campaigns.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-white/10 p-8 text-center"><p className="font-bold">No campaigns yet</p><p className="mt-2 text-xs text-zinc-500">Create your first sponsor campaign when you're ready.</p></div> : <div className="mt-4 space-y-3">{campaigns.map(c => <article key={c.id} className="rounded-2xl border border-white/10 bg-[#101010] p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-[9px] font-black tracking-wider text-red-300">{c.sponsor_name}</p><h3 className="mt-1 text-lg font-black">{c.title}</h3><p className="mt-1 text-xs text-zinc-500">{c.placement.toUpperCase()} · {(c.metadata?.format || "display").replaceAll("_", " ").toUpperCase()}</p></div><span className="rounded-full border border-white/10 px-3 py-1 text-[9px] font-black uppercase tracking-wider text-zinc-300">{c.status}</span></div>
+      {loading ? <p className="mt-4 text-sm text-zinc-500">Loading campaign records…</p> : campaigns.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-white/10 p-8 text-center"><p className="font-bold">No campaigns yet</p><p className="mt-2 text-xs text-zinc-500">Create your first sponsor campaign when you're ready.</p></div> : <div className="mt-4 space-y-3">{campaigns.map(c => <article key={c.id} className="rounded-2xl border border-white/10 bg-[#101010] p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-[9px] font-black tracking-wider text-red-300">{c.sponsor_name}</p><h3 className="mt-1 text-lg font-black">{c.title}</h3><p className="mt-1 text-xs text-zinc-500">{c.placement.toUpperCase()} · {(c.metadata?.format || "display").replaceAll("_", " ").toUpperCase()}</p></div><div className="flex flex-wrap gap-2"><span className="rounded-full border border-white/10 px-3 py-1 text-[9px] font-black uppercase tracking-wider text-zinc-300">{c.status}</span><span className="rounded-full border border-white/10 px-3 py-1 text-[9px] font-black uppercase tracking-wider text-zinc-400">{c.metadata?.approval_status || "pending approval"}</span></div></div>
         {c.description && <p className="mt-3 text-xs leading-5 text-zinc-400">{c.description}</p>}
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">{[["BUDGET", money(c.budget_cents)], ["SPENT", money(c.spent_cents)], ["IMPRESSIONS", c.metrics.impressions.toLocaleString()], ["CLICKS", c.metrics.clicks.toLocaleString()], ["CTR", c.metrics.impressions ? (c.metrics.clicks / c.metrics.impressions * 100).toFixed(2) + "%" : "—"]].map(([label,value]) => <div key={label} className="rounded-lg bg-white/[.035] p-3"><p className="text-[8px] font-black tracking-wider text-zinc-600">{label}</p><p className="mt-1 text-sm font-black">{value}</p></div>)}</div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[10px] text-zinc-600">Starts: {dateLabel(c.starts_at)} · Ends: {dateLabel(c.ends_at)}</p><div className="flex flex-wrap gap-2">{c.status !== "active" && <button disabled={busyId === c.id} onClick={() => void changeStatus(c, "active")} className="rounded-lg bg-red-600 px-3 py-2 text-[10px] font-black disabled:opacity-50">Activate</button>}{c.status === "active" && <button disabled={busyId === c.id} onClick={() => void changeStatus(c, "paused")} className="rounded-lg border border-white/15 px-3 py-2 text-[10px] font-black disabled:opacity-50">Pause</button>}{!["completed","cancelled"].includes(c.status) && <button disabled={busyId === c.id} onClick={() => void changeStatus(c, "cancelled")} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-zinc-400 disabled:opacity-50">Stop</button>}</div></div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-[10px] text-zinc-600">Starts: {dateLabel(c.starts_at)} · Ends: {dateLabel(c.ends_at)}</p><div className="flex flex-wrap gap-2">{c.metadata?.approval_status !== "approved" && <button disabled={busyId === c.id} onClick={() => void approveCampaign(c)} className="rounded-lg border border-white/15 px-3 py-2 text-[10px] font-black disabled:opacity-50">{busyId === c.id ? "Saving…" : "Approve campaign"}</button>}{c.status !== "active" && <button disabled={busyId === c.id} onClick={() => void changeStatus(c, "active")} className="rounded-lg bg-red-600 px-3 py-2 text-[10px] font-black disabled:opacity-50">Activate</button>}{c.status === "active" && <button disabled={busyId === c.id} onClick={() => void changeStatus(c, "paused")} className="rounded-lg border border-white/15 px-3 py-2 text-[10px] font-black disabled:opacity-50">Pause</button>}{!["completed","cancelled"].includes(c.status) && <button disabled={busyId === c.id} onClick={() => void changeStatus(c, "cancelled")} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-zinc-400 disabled:opacity-50">Stop</button>}</div></div>
       </article>)}</div>}
     </section>
     <p className="mt-8 rounded-xl border border-amber-300/15 bg-amber-300/[.04] p-4 text-[10px] leading-5 text-amber-100/70">Important: this dashboard manages campaign records and status. Actual ad insertion, player break scheduling, file uploads, billing, and verified impression/click collection are separate delivery integrations and are not activated by this screen alone.</p>
