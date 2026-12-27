@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export type TMDTrack = {
   id: string;
@@ -168,10 +169,12 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     <PlayerContext.Provider value={value}>
       {children}
       <audio ref={audioRef} preload="metadata" />
-      {track && !expanded && (
+      {typeof document !== "undefined" && createPortal(
+        <>
+        {track && !expanded && (
         <aside
           aria-label="TMD MiniPlayer"
-          className="fixed bottom-[calc(78px+env(safe-area-inset-bottom))] left-3 right-3 z-[110] mx-auto max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-[#202020]/[.98] shadow-[0_8px_30px_rgba(0,0,0,.5)] backdrop-blur-2xl"
+          className="fixed bottom-[calc(78px+env(safe-area-inset-bottom))] left-3 right-3 z-[9999] mx-auto max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-[#202020]/[.98] shadow-[0_8px_30px_rgba(0,0,0,.5)] backdrop-blur-2xl"
         >
           <div
             role="button"
@@ -200,7 +203,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
           </div>
         </aside>
       )}
-      {expanded && track && (
+        {expanded && track && (
         <div
           role="dialog"
           aria-modal="true"
@@ -210,7 +213,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
             const startY = Number((event.currentTarget as HTMLDivElement).dataset.touchY || 0);
             if (event.changedTouches[0] && event.changedTouches[0].clientY - startY > 90) setExpanded(false);
           }}
-          className="fixed inset-x-0 top-0 bottom-[calc(78px+env(safe-area-inset-bottom))] z-[90] overflow-y-auto overscroll-contain bg-[#101010] text-white"
+          className="fixed inset-x-0 top-0 bottom-[calc(78px+env(safe-area-inset-bottom))] z-[9998] overflow-y-auto overscroll-contain bg-[#101010] text-white"
         >
           <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-5 pb-5 pt-[max(12px,env(safe-area-inset-top))]">
             <div className="flex h-8 items-center justify-center">
@@ -260,6 +263,9 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
             </div>
           )}
         </div>
+      )}
+        </>,
+        document.body
       )}
     </PlayerContext.Provider>
   );
