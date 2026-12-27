@@ -43,7 +43,7 @@ export default function MonetizationControls({ initialSettings }: { initialSetti
   const toggle = (key: keyof Settings, label: string) => (
     <label key={String(key)} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-3">
       <span className="text-sm font-semibold">{label}</span>
-      <input type="checkbox" checked={Boolean(settings[key])} onChange={event => update({ [key]: event.target.checked } as Partial<Settings>)} className="h-5 w-5 accent-red-500" />
+      <input type="checkbox" checked={Boolean(currentSettings[key])} onChange={event => update({ [key]: event.target.checked } as Partial<Settings>)} className="h-5 w-5 accent-red-500" />
     </label>
   );
   const field = (label: string, value: number | null, onChange: (value: string) => void, suffix = "") => (
