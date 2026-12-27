@@ -153,7 +153,7 @@ function DistrictThoughtCards() {
   const [notice, setNotice] = useState("");
   const [dragX, setDragX] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  const [videoMuted, setVideoMuted] = useState(true);
+  const [videoMuted, setVideoMuted] = useState(false);
   const activeVideoRef = useRef<HTMLVideoElement | null>(null);
   const submittingRef = useRef(false);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
@@ -387,8 +387,8 @@ function DistrictThoughtCards() {
   const orbMarks = ["✦", "✧", "✥", "✣", "✤", "✺", "✷"];
   const card = deck[active] || null;
   useEffect(() => {
-    setVideoMuted(true);
-    if (activeVideoRef.current) activeVideoRef.current.muted = true;
+    setVideoMuted(false);
+    if (activeVideoRef.current) activeVideoRef.current.muted = false;
   }, [card?.id]);
   const selectedMediaIsVideo = Boolean(mediaFile && (
     mediaFile.type.startsWith("video/") || ["mp4", "mov", "m4v", "webm", "3gp"].some(ext => mediaFile.name.toLowerCase().endsWith("." + ext))
