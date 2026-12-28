@@ -156,7 +156,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
       {children}
       <audio ref={audioRef} preload="metadata" />
       {track && (
-        <aside aria-label="TMD music player" className="w-full rounded-t-2xl border-x-0 border-b-0 border-t border-white/10 bg-[#111]/[.98] p-3 shadow-[0_-12px_32px_rgba(0,0,0,.55)] backdrop-blur-xl" style={{ position: "fixed", left: 0, right: 0, bottom: "calc(72px + env(safe-area-inset-bottom, 0px))", zIndex: 99998 }}>
+        <aside aria-label="TMD music player" className="w-full rounded-none border-x-0 border-b-0 border-t border-white/10 bg-[#111]/[.98] p-3 shadow-[0_-12px_32px_rgba(0,0,0,.55)] backdrop-blur-xl" style={{ position: "fixed", left: 0, right: 0, bottom: "calc(72px + env(safe-area-inset-bottom, 0px))", zIndex: 100000, borderRadius: 0, width: "100vw", margin: 0 }}>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setExpanded(true)} aria-label="Expand now playing" className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)]">
               {track.artworkUrl ? <img src={track.artworkUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-sm font-black tracking-tighter">TMD</div>}
