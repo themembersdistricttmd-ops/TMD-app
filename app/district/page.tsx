@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 import * as tus from "tus-js-client";
+import Cropper from "react-easy-crop";
+import TMDMentionTextarea from "@/components/TMDMentionTextarea";
 import { SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase/config";
 
 type Artist = {
@@ -147,6 +149,11 @@ function DistrictThoughtCards() {
   const [active, setActive] = useState(0);
   const [draft, setDraft] = useState("");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [cropSource, setCropSource] = useState<string | null>(null);
+  const [cropOriginalFile, setCropOriginalFile] = useState<File | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [cropZoom, setCropZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -220,6 +227,46 @@ function DistrictThoughtCards() {
     void load();
     return () => { alive = false; };
   }, []);
+
+  function selectThoughtMedia(file: File | null) {
+    if (!file) return;
+    setNotice("");
+    if (file.type.startsWith("image/") || /\\.(jpg|jpeg|png|webp|gif|heic|heif|avif)$/i.test(file.name)) {
+      if (file.size > 100 * 1024 * 1024) { setNotice("Photos and videos must be 100 MB or smaller."); return; }
+      if (cropSource) URL.revokeObjectURL(cropSource);
+      setCropOriginalFile(file);
+      setCropSource(URL.createObjectURL(file));
+      setCrop({ x: 0, y: 0 });
+      setCropZoom(1);
+      setCroppedAreaPixels(null);
+      return;
+    }
+    setMediaFile(file);
+  }
+
+  async function applyPhotoCrop() {
+    if (!cropSource || !cropOriginalFile || !croppedAreaPixels) return;
+    try {
+      const image = new Image();
+      image.src = cropSource;
+      await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("This photo format can't be cropped in this browser.")); });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(croppedAreaPixels.width);
+      canvas.height = Math.round(croppedAreaPixels.height);
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Photo crop isn't supported on this device.");
+      context.drawImage(image, croppedAreaPixels.x, croppedAreaPixels.y, croppedAreaPixels.width, croppedAreaPixels.height, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("Couldn't create the cropped photo.")), "image/jpeg", 0.94));
+      const baseName = cropOriginalFile.name.replace(/\\.[^.]+$/, "") || "tmd-photo";
+      setMediaFile(new File([blob], baseName + "-cropped.jpg", { type: "image/jpeg", lastModified: Date.now() }));
+      URL.revokeObjectURL(cropSource);
+      setCropSource(null);
+      setCropOriginalFile(null);
+      setCroppedAreaPixels(null);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Couldn't crop that photo.");
+    }
+  }
 
   async function publish() {
     const body = draft.trim();
@@ -386,7 +433,6 @@ function DistrictThoughtCards() {
     if (!leaving) setDragX(0);
   }
 
-  const orbMarks = ["✦", "✧", "✥", "✣", "✤", "✺", "✷"];
   const card = deck[active] || null;
   useEffect(() => {
     setVideoMuted(false);
@@ -413,19 +459,31 @@ function DistrictThoughtCards() {
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
           
-          <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Daily Thoughts<span className="text-red-400">.</span></h2>
+          <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Artist Thoughts<span className="text-red-400">.</span></h2>
         </div>
         
       </div>
 
+      {cropSource && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/95 p-4" role="dialog" aria-modal="true" aria-label="Crop photo before publishing">
+          <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#101010] p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between"><div><p className="text-[9px] font-black tracking-[.22em] text-red-300">PHOTO EDITOR</p><h3 className="mt-1 text-lg font-black text-white">Crop before posting</h3></div><button type="button" onClick={() => { URL.revokeObjectURL(cropSource); setCropSource(null); setCropOriginalFile(null); }} className="rounded-full px-3 py-1 text-sm text-zinc-400 hover:text-white">Cancel</button></div>
+            <div className="relative h-[min(62vh,440px)] w-full overflow-hidden rounded-xl bg-black"><Cropper image={cropSource} crop={crop} zoom={cropZoom} aspect={1 / 0.82} onCropChange={setCrop} onZoomChange={setCropZoom} onCropComplete={(_, pixels) => setCroppedAreaPixels(pixels)} /></div>
+            <div className="mt-4 flex items-center gap-3"><span className="text-[10px] font-bold tracking-wider text-zinc-400">ZOOM</span><input aria-label="Photo zoom" type="range" min={1} max={3} step={0.01} value={cropZoom} onChange={event => setCropZoom(Number(event.target.value))} className="w-full accent-red-500" /></div>
+            <p className="mt-2 text-[10px] text-zinc-500">Drag the photo to reposition it. This crop matches the Artist Thoughts card frame.</p>
+            <button type="button" onClick={() => void applyPhotoCrop()} disabled={!croppedAreaPixels} className="mt-4 w-full rounded-full bg-red-600 px-5 py-3 text-xs font-black tracking-wider text-white hover:bg-red-500 disabled:opacity-40">USE CROPPED PHOTO</button>
+          </div>
+        </div>
+      )}
+
       {canPost && (
         <form onSubmit={event => { event.preventDefault(); void publish(); }} className="mb-4 rounded-[20px] border border-white/10 bg-[#0b0b0b] p-4">
           <label htmlFor="district-daily-thought" className="block text-[9px] font-black tracking-[.18em] text-zinc-400">ADD A NEW DAILY THOUGHT</label>
-          <textarea id="district-daily-thought" value={draft} onChange={event => setDraft(event.target.value.slice(0, 500))} maxLength={500} rows={3} placeholder="What's on your mind today?" className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black/50 p-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-600 focus:border-red-500/50" />
+          <div className="mt-2"><TMDMentionTextarea id="district-daily-thought" value={draft} onChange={next => setDraft(next.slice(0, 500))} maxLength={500} rows={3} placeholder="What's on your mind today? Type @ to mention any TMD member." className="w-full resize-none rounded-xl border border-white/10 bg-black/50 p-3 text-sm leading-5 text-white outline-none placeholder:text-zinc-600 focus:border-red-500/50"/></div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-xs font-bold text-zinc-200 transition hover:border-red-400/60 hover:text-white">
               <span aria-hidden="true">＋</span> Add photo or video
-              <input type="file" accept="image/*,video/*,.heic,.heif,.avif,.mov,.m4v,.3gp" className="sr-only" onChange={event => { setMediaFile(event.target.files?.[0] || null); setNotice(""); event.currentTarget.value = ""; }} />
+              <input type="file" accept="image/*,video/*,.heic,.heif,.avif,.mov,.m4v,.3gp" className="sr-only" onChange={event => { selectThoughtMedia(event.target.files?.[0] || null); event.currentTarget.value = ""; }} />
             </label>
             <span className="text-[10px] text-zinc-600">{draft.length}/500</span>
           </div>
@@ -451,9 +509,9 @@ function DistrictThoughtCards() {
         ) : card ? (
           <div className="relative mx-auto h-[570px] w-full max-w-[390px] select-none" style={{ touchAction: "pan-y" }}>
             {deck.slice(active + 1, active + 3).map((underCard, index) => (
-              <div key={underCard.id} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px] border-[4px] border-[#80623a] bg-[#cbb47e] shadow-xl" style={{ zIndex: 2 - index, transform: "translateY(" + ((index + 1) * 11) + "px) scale(" + (1 - (index + 1) * 0.025) + ")", transformOrigin: "top center" }}>
-                <div className="flex items-center justify-between px-4 py-3 text-sm font-black text-[#261b0e]"><span className="truncate">{underCard.name}</span><span className="text-[10px]">✦ ✦ ✦</span></div>
-                <div className="mx-3 aspect-[1/0.82] overflow-hidden border-[3px] border-[#72552f] bg-[#160e0c]">{underCard.mediaUrl && underCard.mediaType === "image" ? <img src={underCard.mediaUrl} alt="" className="h-full w-full object-cover" /> : underCard.mediaUrl && underCard.mediaType === "video" ? <video src={underCard.mediaUrl} muted playsInline className="h-full w-full object-cover" /> : underCard.avatar && <img src={underCard.avatar} alt="" className="h-full w-full object-cover" />}</div>
+              <div key={underCard.id} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[18px] border-[5px] border-[#9da4ad] bg-[#17191d] p-1 text-white shadow-xl" style={{ zIndex: 2 - index, transform: "translateY(" + ((index + 1) * 11) + "px) scale(" + (1 - (index + 1) * 0.025) + ")", transformOrigin: "top center" }}>
+                <div className="flex items-center justify-between border-b-2 border-[#c1c6ce] bg-[#8f1729] px-3 py-2 text-sm font-black text-white"><span className="truncate">{underCard.name}</span><span className="text-[8px] font-black tracking-[.12em] text-white/90">ARTIST COLLECTION</span></div>
+                <div className="mx-2 aspect-[1/0.82] overflow-hidden border-2 border-[#aeb5bf] bg-black">{underCard.mediaUrl && underCard.mediaType === "image" ? <img src={underCard.mediaUrl} alt="" className="h-full w-full object-contain" /> : underCard.mediaUrl && underCard.mediaType === "video" ? <video src={underCard.mediaUrl} muted playsInline className="h-full w-full object-contain" /> : underCard.avatar && <img src={underCard.avatar} alt="" className="h-full w-full object-contain" />}</div>
               </div>
             ))}
 
@@ -463,39 +521,34 @@ function DistrictThoughtCards() {
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerCancel}
-              className="absolute inset-0 z-10 cursor-grab overflow-hidden rounded-[22px] border-[4px] border-[#a17b43] bg-[#d7c18d] p-2 text-[#261b0e] shadow-[0_20px_60px_rgba(0,0,0,.55)] active:cursor-grabbing"
+              className="absolute inset-0 z-10 cursor-grab overflow-hidden rounded-[18px] border-[5px] border-[#c0c6cf] bg-[#17191d] p-2 text-white shadow-[0_20px_60px_rgba(0,0,0,.65)] active:cursor-grabbing"
               style={{ transform: "translateX(" + dragX + "px) rotate(" + (dragX / 22) + "deg)", transition: leaving || !pointerStart.current ? "transform 220ms ease-out" : "none", touchAction: "pan-y" }}
             >
-              <div className="flex min-h-9 items-center justify-between gap-2 border-b border-[#72552f]/60 px-2 pb-2 pt-1">
+              <div className="flex min-h-9 items-center justify-between gap-2 border-b-[3px] border-[#c4c9d1] bg-[#941b2d] px-2 pb-2 pt-1 text-white">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate text-sm font-black">{card.name}</span>
                   <VerifiedBadge className="h-[15px] w-[15px]" label="Verified TMD artist" />
                 </div>
-                <div className="flex shrink-0 items-center gap-0.5" aria-label="Seven original wish orbs">
-                  {orbMarks.map((mark, index) => <span key={index} className="flex h-[18px] w-[18px] items-center justify-center rounded-full border border-[#9b6824] text-[9px] text-[#783d0c] shadow-[inset_0_1px_4px_rgba(255,255,255,.8),0_1px_3px_rgba(0,0,0,.3)]" style={{ background: "radial-gradient(circle at 32% 26%, #fff4bf 0%, #f6c75d 34%, #d88720 72%, #8d4d13 100%)" }}>{mark}</span>)}
-                </div>
+                <span className="shrink-0 text-[8px] font-black tracking-[.12em] text-white/90">ARTIST COLLECTION</span>
               </div>
-              <div className="relative mt-2 aspect-[1/0.82] overflow-hidden border-[3px] border-[#72552f] bg-[#160e0c]">
-                {card.mediaUrl && card.mediaType === "image" ? <img src={card.mediaUrl} alt={card.name + " thought"} draggable={false} className="h-full w-full object-cover" /> : card.mediaUrl && card.mediaType === "video" ? <><video ref={activeVideoRef} src={card.mediaUrl} autoPlay playsInline loop muted={videoMuted} preload="auto" className="h-full w-full object-cover" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setExpandedVideo(true); }} /><button type="button" aria-label={videoMuted ? "Turn video sound on" : "Mute video"} aria-pressed={!videoMuted} onPointerDown={event => event.stopPropagation()} onPointerMove={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()} onPointerCancel={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); const nextMuted = !videoMuted; setVideoMuted(nextMuted); if (activeVideoRef.current) activeVideoRef.current.muted = nextMuted; if (expandedVideoRef.current) expandedVideoRef.current.muted = nextMuted; }} className="absolute bottom-3 right-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white shadow-lg backdrop-blur-sm transition hover:bg-black" title={videoMuted ? "Turn sound on" : "Mute video"}>{videoMuted ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m17 9 5 6m0-6-5 6" /></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" /></svg>}</button></> : card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
+              <div className="relative mt-2 aspect-[1/0.82] overflow-hidden border-[3px] border-[#b7bec8] bg-black shadow-[inset_0_0_18px_rgba(255,255,255,.12)]">
+                {card.mediaUrl && card.mediaType === "image" ? <img src={card.mediaUrl} alt={card.name + " thought"} draggable={false} className="h-full w-full object-contain" /> : card.mediaUrl && card.mediaType === "video" ? <><video ref={activeVideoRef} src={card.mediaUrl} autoPlay playsInline loop muted={videoMuted} preload="auto" className="h-full w-full object-contain" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setExpandedVideo(true); }} /><button type="button" aria-label={videoMuted ? "Turn video sound on" : "Mute video"} aria-pressed={!videoMuted} onPointerDown={event => event.stopPropagation()} onPointerMove={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()} onPointerCancel={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); const nextMuted = !videoMuted; setVideoMuted(nextMuted); if (activeVideoRef.current) activeVideoRef.current.muted = nextMuted; if (expandedVideoRef.current) expandedVideoRef.current.muted = nextMuted; }} className="absolute bottom-3 right-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/75 text-white shadow-lg backdrop-blur-sm transition hover:bg-black" title={videoMuted ? "Turn sound on" : "Mute video"}>{videoMuted ? <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="m17 9 5 6m0-6-5 6" /></svg> : <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" /></svg>}</button></> : card.avatar ? <img src={card.avatar} alt={card.name + " profile"} draggable={false} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-7xl text-[#c4a66c]">{card.name.slice(0, 1).toUpperCase()}</div>}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-white/[.08]" />
               </div>
-              <div className="mt-2 flex items-center justify-between border-b border-[#72552f]/50 px-1 pb-1">
-                <span className="text-[9px] font-black tracking-[.12em]">DAILY THOUGHT</span>
-                <span className="text-[8px] font-black">[ARTIST / STATUS]</span>
+              <div className="mt-2 flex items-center justify-between border-b-2 border-[#aeb5bf] px-1 pb-1">
+                <span className="text-[9px] font-black tracking-[.16em] text-[#e5e8ed]">TMD ARTIST CARD</span><span className="text-[8px] font-black tracking-[.12em] text-[#aeb5bf]">ARTIST EDITION</span>
               </div>
-              <div className="mt-2 min-h-[112px] border border-[#80623a] bg-[#f0e4c2] p-3">
-                <p className="text-[8px] font-black tracking-[.14em] text-[#72552f]">THOUGHT OF THE DAY</p>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-5 text-[#241b10]">{card.thought}</p>
+              <div className="mt-2 min-h-[112px] rounded-md border-2 border-[#747c87] bg-[#252930] p-3 shadow-inner">
+                <p className="text-[8px] font-black tracking-[.16em] text-[#e45b70]">ARTIST THOUGHT</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-[12px] font-semibold leading-[1.4] text-white">{card.thought.split(/(@[A-Za-z0-9_]{3,24})/g).map((part, index) => part.startsWith("@") ? <Link key={index} href={"/member/" + part.slice(1)} onPointerDown={event => event.stopPropagation()} className="font-black text-red-300 underline decoration-red-300/40 underline-offset-2">{part}</Link> : part)}</p>
               </div>
-              <div className="flex items-center justify-between px-1 pb-1 pt-2 text-[8px] font-black tracking-[.12em] text-[#5c4729]">
-                <span>THE MEMBERS DISTRICT</span>
-                <span>ATK {card.name.toLowerCase() === "wayne35" ? "3500" : "0000"} · DEF {card.name.toLowerCase() === "wayne35" ? "3500" : "0000"}</span>
-              </div>
+              <div className="pointer-events-none absolute bottom-0 left-0 h-[54px] w-[48%]" style={{backgroundImage:"repeating-linear-gradient(90deg,#ff2438 0,#ff2438 2px,transparent 2px,transparent 4px,#ff2438 4px,#ff2438 5px,transparent 5px,transparent 8px,#ff2438 8px,#ff2438 11px,transparent 11px,transparent 13px)"}} aria-label={"Red barcode " + card.id} />
+              <span className="absolute bottom-3 right-3 text-[8px] font-black tracking-[.12em] text-[#c1c6ce]">THE MEMBERS DISTRICT · {new Date(card.createdAt).getFullYear()}</span>
             </div>
           </div>
         ) : (
           <div className="mx-auto max-w-sm py-12 text-center">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-[#a17b43] bg-[#d7c18d] text-4xl text-[#72552f]">✦</div>
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-red-500/30 bg-[#171717] text-[10px] font-black tracking-[.18em] text-red-300">TMD</div>
             <h3 className="mt-4 text-lg font-black">No artist thoughts yet.</h3>
             <p className="mt-2 text-xs leading-5 text-zinc-500">Artist cards appear here only after an approved artist shares a thought.</p>
           </div>
