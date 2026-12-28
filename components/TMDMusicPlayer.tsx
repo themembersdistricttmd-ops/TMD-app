@@ -156,7 +156,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
       {children}
       <audio ref={audioRef} preload="metadata" />
       {track && (
-        <aside aria-label="TMD music player" className="fixed bottom-[76px] left-2 right-2 z-[70] mx-auto max-w-3xl rounded-2xl border border-white/10 bg-[#111]/95 p-3 shadow-2xl shadow-black/60 backdrop-blur-xl sm:bottom-5 sm:left-auto sm:right-5 sm:w-[390px]">
+        <aside aria-label="TMD music player" className="fixed bottom-[calc(72px+env(safe-area-inset-bottom,0px))] left-0 right-0 z-[70] w-full rounded-t-2xl border-x-0 border-b-0 border-t border-white/10 bg-[#111]/[.98] p-3 shadow-[0_-12px_32px_rgba(0,0,0,.55)] backdrop-blur-xl">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setExpanded(true)} aria-label="Expand now playing" className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)]">
               {track.artworkUrl ? <img src={track.artworkUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-sm font-black tracking-tighter">TMD</div>}
@@ -178,7 +178,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
         </aside>
       )}
       {expanded && track && (
-        <div className="fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-[#070707] px-5 pb-10 pt-8 text-white">
+        <div className="fixed inset-0 z-[100000] flex h-[100dvh] min-h-[100svh] flex-col overflow-y-auto overscroll-contain bg-[#070707] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))] text-white" style={{ isolation: "isolate" }}>
           <div className="mx-auto flex w-full max-w-xl items-center justify-between"><span className="text-[9px] font-black tracking-[.3em] text-red-300">TMD MUSIC · NOW PLAYING</span><button type="button" onClick={() => setExpanded(false)} className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold">Minimize ×</button></div>
           <div className="mx-auto my-auto w-full max-w-xl py-8">
             <div className="mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-[28px] bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)] shadow-2xl shadow-red-950/30">{track.artworkUrl ? <img src={track.artworkUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full flex-col justify-between p-8"><span className="text-xs font-black tracking-[.35em] text-white/60">THE MEMBERS DISTRICT</span><span className="text-7xl font-black tracking-[-.1em]">TMD<span className="text-red-500">.</span></span><span className="text-xs font-bold tracking-[.3em] text-white/60">OFFICIAL MUSIC</span></div>}</div>
