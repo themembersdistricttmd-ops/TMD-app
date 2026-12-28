@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import TMDMentionTextarea from "./TMDMentionTextarea";
 
 type Post = { id: string; body: string | null; display_name: string };
 type Comment = { id: string; author_id: string; body: string; created_at: string; display_name: string; avatar_url: string | null };
