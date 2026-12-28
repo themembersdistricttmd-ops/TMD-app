@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 
 export type TMDTrack = {
   id: string;
@@ -27,6 +28,8 @@ const PlayerContext = createContext<PlayerContextValue | null>(null);
 
 export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const pathname = usePathname();
+  const isMusicPage = pathname === "/music" || pathname.startsWith("/music/");
   const [track, setTrack] = useState<TMDTrack | null>(null);
   const [queue, setQueue] = useState<TMDTrack[]>([]);
   const [queueIndex, setQueueIndex] = useState(0);
@@ -34,6 +37,10 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    if (!isMusicPage) setExpanded(false);
+  }, [isMusicPage]);
 
   const playTrack = useCallback((nextTrack: TMDTrack, nextQueue?: TMDTrack[]) => {
     const list = nextQueue?.length ? nextQueue : [nextTrack];
@@ -155,7 +162,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
     <PlayerContext.Provider value={value}>
       {children}
       <audio ref={audioRef} preload="metadata" />
-      {track && (
+      {track && isMusicPage && (
         <aside aria-label="TMD music player" className="w-full rounded-none border-x-0 border-b-0 border-t border-white/10 bg-[#111]/[.98] p-3 shadow-[0_-12px_32px_rgba(0,0,0,.55)] backdrop-blur-xl" style={{ position: "fixed", left: 0, right: 0, bottom: "calc(72px + env(safe-area-inset-bottom, 0px))", zIndex: 100000, borderRadius: 0, width: "100vw", margin: 0 }}>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setExpanded(true)} aria-label="Expand now playing" className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_30%_20%,#7f1d1d,#171717_70%)]">
@@ -177,7 +184,7 @@ export function TMDMusicPlayerProvider({ children }: { children: React.ReactNode
           {queue.length > 1 && <p className="mt-1 truncate text-[9px] text-zinc-600">UP NEXT · {queue[(queueIndex + 1) % queue.length]?.title || "End of queue"}</p>}
         </aside>
       )}
-      {expanded && track && (
+      {expanded && track && isMusicPage && (
         <div className="flex h-[100dvh] min-h-[100svh] w-screen flex-col overflow-y-auto overscroll-contain bg-[#070707] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))] text-white" style={{ position: "fixed", inset: 0, zIndex: 2147483647, width: "100vw", height: "100dvh", isolation: "isolate" }}>
           <div className="mx-auto flex w-full max-w-xl items-center justify-between"><span className="text-[9px] font-black tracking-[.3em] text-red-300">TMD MUSIC · NOW PLAYING</span><button type="button" onClick={() => setExpanded(false)} aria-label="Collapse now playing" title="Collapse" className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></button></div>
           <div className="mx-auto my-auto w-full max-w-xl py-8">
