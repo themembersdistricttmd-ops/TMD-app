@@ -30,7 +30,9 @@ export async function GET(request: Request) {
     return response;
   };
   if (!code || !state || !stateCookie || state !== stateCookie) return failure("invalid_state");
-  const base = process.env.SQUARE_ENVIRONMENT === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
+  // Keep the authorization and token exchange environments identical.
+  const squareEnvironment = process.env.SQUARE_ENVIRONMENT ?? (process.env.VERCEL_ENV === "production" ? "production" : "sandbox");
+  const base = squareEnvironment === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
   const tokenResponse = await fetch(base + "/oauth2/token", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ client_id: process.env.SQUARE_APPLICATION_ID, client_secret: process.env.SQUARE_APPLICATION_SECRET, code, grant_type: "authorization_code", redirect_uri: process.env.SQUARE_REDIRECT_URI }),
