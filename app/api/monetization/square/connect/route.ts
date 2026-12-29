@@ -18,7 +18,10 @@ export async function GET(request: Request) {
   }
 
   const state = randomBytes(24).toString("hex");
-  const base = process.env.SQUARE_ENVIRONMENT === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
+  // Production deployments must authorize against the live Square seller environment.
+  // Preview/development remain on Sandbox unless explicitly overridden.
+  const squareEnvironment = process.env.SQUARE_ENVIRONMENT ?? (process.env.VERCEL_ENV === "production" ? "production" : "sandbox");
+  const base = squareEnvironment === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
   const response = NextResponse.redirect(base + "/oauth2/authorize?client_id=" + encodeURIComponent(clientId) + "&scope=" + encodeURIComponent("MERCHANT_PROFILE_READ ORDERS_READ ORDERS_WRITE PAYMENTS_READ PAYMENTS_WRITE ITEMS_READ SUBSCRIPTIONS_READ") + "&session=false&state=" + state + "&redirect_uri=" + encodeURIComponent(redirectUri));
   response.cookies.set("tmd_square_oauth_state", state, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
   return response;
